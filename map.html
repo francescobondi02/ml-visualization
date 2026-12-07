@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The whole model: a tour · Inside a tiny GPT</title>
+<link rel="stylesheet" href="ui.css">
 <style>
 :root{--bg:#0b0d10;--fg:#ececec;--blue:#58C4DD;--teal:#5CD0B3;--yellow:#F4D345;--orange:#FF862F;--red:#FC6255;--violet:#B189FF;--line:#2a2f3c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
-canvas.drag{cursor:grabbing}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#c.hot{cursor:pointer}
+#c.drag{cursor:grabbing}
+.ui{cursor:default}
 .ui{position:fixed;z-index:2}
 button,.btn{font:inherit;color:var(--fg);background:#15171ecc;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;backdrop-filter:blur(6px);text-decoration:none;display:inline-block}
 button:hover,.btn:hover{border-color:var(--blue)}
@@ -23,7 +26,7 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #crumb h1{margin:0 4px;font-size:14px;font-weight:600;color:var(--blue)}
 #crumb button[aria-current]{color:var(--blue);border-color:var(--blue)}
 #crumb span{opacity:.4}
-#dock{bottom:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+#dock{bottom:14px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
 #dock>*{pointer-events:auto}
 #ctrl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:calc(100vw - 16px)}
 #ctrl select{font:inherit;color:var(--fg);background:#15171e;border:1px solid var(--line);border-radius:999px;padding:8px 10px;min-width:0}
@@ -50,7 +53,8 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #lesson{margin:0 0 10px;font-size:14px;padding:6px 14px}
 a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weight:600}
 #prow{display:inline-flex;align-items:center;gap:10px;margin:0 8px 4px 0}
-#prun{background:var(--blue);border-color:var(--blue);color:#0b0d10;font-weight:600;font-size:13px;padding:6px 14px;white-space:nowrap}
+#prun,#pfocus{font-size:13px;padding:6px 14px;white-space:nowrap}
+#pfocus{background:var(--blue);border-color:var(--blue);color:#0b0d10;font-weight:600}
 #phint{font-size:13px;opacity:.7}
 #play:not([hidden]){display:inline}   /* Output: Run this part shares the Generate row */
 #soon{margin-left:8px;font-size:12px;opacity:.6}
@@ -68,10 +72,20 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 #math p{margin:6px 2px 0;font-size:12px;opacity:.6}
 #note{bottom:20px;left:14px;font-size:12px;opacity:.5}
 #hint{top:12px;left:50%;transform:translateX(-50%);padding:5px 14px;cursor:pointer;border:1px solid var(--yellow);border-radius:999px;background:#11131add;color:#fff3c4;white-space:nowrap}
-#cap{width:min(760px,calc(100vw - 16px));height:68px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 18px;font-size:16px;line-height:1.4;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);transition:opacity .25s}
-#cap b{color:var(--yellow);font-weight:600}
+#cap{left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 16px));max-width:none;height:80px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 16px;background:#0b0d10d0;border-radius:12px;transition:opacity .25s,top .4s}
 #cap a,#desc a{color:var(--blue);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#cap{transition:none}}
+#focus{padding:0;border:1px solid var(--line);border-radius:16px;background:#11131a;color:var(--fg);width:min(980px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);overflow:auto}
+#focus::backdrop{background:#0b0d10a8;backdrop-filter:blur(6px)}
+#fbox{padding:12px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#fbox header{display:flex;align-items:center;gap:10px;width:100%}
+#ftitle{margin:0;font-size:17px;font-weight:600}
+#fstep{font-size:13px;opacity:.6}
+#fclose{margin-left:auto;padding:4px 12px}
+#fc{width:100%;display:block}
+#fcap{height:72px;display:flex;align-items:center;justify-content:center;text-align:center}
+#fctrl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#fnext{background:#58C4DD26;border-color:var(--blue);font-weight:600}
 @media (orientation:portrait){#jump{display:block}}
 @media (max-width:640px){
   #panel{top:76px;left:8px;right:8px;width:auto;max-height:40vh}
@@ -79,7 +93,9 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   #note{bottom:auto;top:12px}
   #hint{top:40px;font-size:13px}
   #crumb:not([hidden])~#note{display:none}
-  #cap{height:96px;font-size:14.5px;padding:6px 12px}
+  #cap{height:94px;padding:4px 10px}
+  #fbox{padding:10px 8px 12px}
+  #fcap{height:92px}
   #crumb,#kids{max-width:94vw}
   #jump{display:block}
   #try button{font-size:12px}
@@ -94,7 +110,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 <aside id="panel" class="ui closed" aria-live="polite" hidden>
   <div id="phead"><h2 id="ptitle">Model</h2><button id="ptog" aria-expanded="false" aria-controls="pbody">Details</button></div>
   <div id="pbody">
-    <div id="prow" hidden><button id="prun">▶ Run this part</button><span id="phint">Run just this part, or press Run for the whole model.</span></div>
+    <div id="prow" hidden><button id="pfocus" title="Open this part alone, large (or double-click it)">⤢ Focus</button><button id="prun">▶ Run this part</button><span id="phint">Run just this part, or press Run for the whole model.</span></div>
     <p id="desc"></p>
     <div id="play" role="group" aria-label="Play with the next token" hidden>
       <button id="gen">Generate next token</button>
@@ -108,17 +124,17 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
     </div>
     <div id="lessonSlot"></div>
     <div id="attnUI" hidden>
-      <p>Pick a query token. Its attention weights on each key. <b>Demo scores:</b> the weights come from hand-set scores, not Q·K (real formula under Show math).</p>
+      <p>Pick a query token. <b>Demo scores</b>: hand-set, not Q·K.</p>
       <div id="qpick" role="group" aria-label="Query token"></div>
       <ol id="wlist"></ol>
       <p id="wsum"></p>
     </div>
-    <button id="mathBtn" aria-expanded="false" aria-controls="math">Show math</button><span id="soon"></span>
+    <button id="mathBtn" aria-expanded="false" aria-controls="math">More</button><span id="soon"></span>
     <div id="math" hidden></div>
   </div>
 </aside>
+<div id="cap" class="ui say" aria-live="polite"></div>
 <div id="dock" class="ui">
-<div id="cap" aria-live="polite"></div>
 <div id="ctrl">
   <select id="preset" aria-label="Prompt"></select>
   <button id="run">▶ Run</button>
@@ -129,10 +145,19 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 <button id="jump" class="ui" hidden>Jump to output ⇥</button>
 <div id="note" class="ui">Toy model · drag to pan, scroll to zoom</div>
 <div id="hint" class="ui" role="note" title="Dismiss">Click any part to look inside, or press Run.</div>
+<dialog id="focus" aria-labelledby="ftitle">
+<div id="fbox">
+  <header><h2 id="ftitle"></h2><span id="fstep"></span><button id="fclose" aria-label="Close focus view (Escape)">✕</button></header>
+  <canvas id="fc" role="img"></canvas>
+  <div id="fcap" class="say" aria-live="polite"></div>
+  <div id="fctrl"><button id="fback">← Back</button><button id="freplay">↻ Replay</button><button id="fnext">Next →</button><button id="frun">▶ Run in map</button><span id="flesson"></span></div>
+</div>
+</dialog>
 <script src="topics.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const C = $('#c'), X = C.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+const C = $('#c'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+let X = C.getContext('2d');   // the focus view borrows the drawing helpers by swapping X
 const COL = {blue:'#58C4DD', yel:'#F4D345', teal:'#5CD0B3', red:'#FC6255', orange:'#FF862F', violet:'#B189FF', white:'#ECECEC'};
 let W = 0, H = 0, DPR = 1, time = 0;
 
@@ -204,7 +229,7 @@ function forward(){   // pre-LN: h += Attn(LN1(h)); h += FFN(LN2(h))
     h = h.map((x,i) => x.map((e,d) => e + A[i].reduce((s,w,j) => s+w*V[j][d], 0)));
     const h2 = h, ffn = h.map(x => { const f = layerNorm(x), hid = mv(F.W1,f).map(gelu); return {x:f, h:hid, y:mv(F.W2,hid)}; });
     h = h.map((x,i) => x.map((e,d) => e+ffn[i].y[d]));
-    out.blocks.push({A, ffn, h1, h2});
+    out.blocks.push({A, V, ffn, h1, h2});
   }
   out.hf = h;
   FK = pi+tokens.join(' ');
@@ -233,83 +258,83 @@ const nameOf = it => it.kind==='ffn' ? `FFN · “${tokens[it.lane]}”` : it.k!
 const m = s => `<math display="block">${s.replace(/<mo>([()[\]{}|∣])<\/mo>/g, '<mo stretchy="false">$1</mo>').replace(/<mi>([α-ω])<\/mi>/g, '<mi mathvariant="normal">$1</mi>')}</math>`;
 const sub = (a,b) => `<msub><mi>${a}</mi>${b}</msub>`;
 const INFO = {
-  tokens:['Text is cut into tokens. Each token gets its own lane.',
-    m(`${sub('t','<mi>i</mi>')}<mo>∈</mo><mo>{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mo>|</mo><mi>V</mi><mo>|</mo><mo>}</mo>`)+'<p>V = vocabulary</p>'],
-  embed:['Each token is looked up in a table and becomes a vector (the cells: blue = positive, red = negative), plus a small position vector. Here the numbers are random stand-ins; in a trained model, related tokens end up with similar vectors.',
-    m(`${sub('h','<mi>i</mi>')}<mo>=</mo>${sub('W','<mi>E</mi>')}<mo>[</mo>${sub('t','<mi>i</mi>')}<mo>]</mo><mo>+</mo>${sub('W','<mi>P</mi>')}<mo>[</mo><mi>i</mi><mo>]</mo>`)+'<p>token embedding + position embedding (toy: d = 8)</p>'],
-  block:['Pre-LN block. Each sublayer reads a normalized copy of the lane (LN) and its output is added back (⊕). The lane itself, the residual stream, skips around each sublayer.',
-    m(`<mi>h</mi><mo>←</mo><mi>h</mi><mo>+</mo><mtext>Attn</mtext><mo>(</mo>${sub('LN','<mn>1</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo><mo>)</mo>`)+
+  tokens:['Text is cut into tokens, one lane each.',
+    '<p>The model never sees letters, only token ids.</p>'+m(`${sub('t','<mi>i</mi>')}<mo>∈</mo><mo>{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mo>|</mo><mi>V</mi><mo>|</mo><mo>}</mo>`)+'<p>V = vocabulary</p>'],
+  embed:['Each token id picks one row of a table: a vector. A small position vector is added.',
+    '<p>Cells: blue = positive, red = negative. Here the numbers are random stand-ins; in a trained model, related tokens end up with similar vectors.</p>'+m(`${sub('h','<mi>i</mi>')}<mo>=</mo>${sub('W','<mi>E</mi>')}<mo>[</mo>${sub('t','<mi>i</mi>')}<mo>]</mo><mo>+</mo>${sub('W','<mi>P</mi>')}<mo>[</mo><mi>i</mi><mo>]</mo>`)+'<p>token embedding + position embedding (toy: d = 8)</p>'],
+  block:['Normalize, attend, add back. Normalize, FFN, add back.',
+    '<p>Pre-LN block. Each sublayer reads a normalized copy of the lane (LN) and its output is added back (⊕). The lane itself, the residual stream, skips around each sublayer.</p>'+m(`<mi>h</mi><mo>←</mo><mi>h</mi><mo>+</mo><mtext>Attn</mtext><mo>(</mo>${sub('LN','<mn>1</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo><mo>)</mo>`)+
     m(`<mi>h</mi><mo>←</mo><mi>h</mi><mo>+</mo><mtext>FFN</mtext><mo>(</mo>${sub('LN','<mn>2</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo><mo>)</mo>`)+'<p>the “h +” is the residual skip (dashed arc); “+” is drawn as ⊕</p>'],
-  ln:['Rescales each token’s vector to mean 0 and approximately unit variance, then applies a learned scale γ and shift β.',
-    m(`<mtext>LN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>γ</mi><mo>⊙</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mi>μ</mi></mrow><msqrt><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ε</mi></msqrt></mfrac><mo>+</mo><mi>β</mi>`)+
+  ln:['Rescales a copy of each vector to mean 0 and spread 1.',
+    '<p>Mean 0 and approximately unit variance, then a learned scale γ and shift β (toy: γ = 1, β = 0).</p>'+m(`<mtext>LN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>γ</mi><mo>⊙</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mi>μ</mi></mrow><msqrt><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ε</mi></msqrt></mfrac><mo>+</mo><mi>β</mi>`)+
     m(`<mi>μ</mi><mo>=</mo><mfrac><mn>1</mn><mi>d</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover>${sub('x','<mi>i</mi>')}<mo>,</mo><mspace width="0.8em"/><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mfrac><mn>1</mn><mi>d</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover><msup><mrow><mo>(</mo>${sub('x','<mi>i</mi>')}<mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>`)],
-  attn:['Each token (query) looks at itself and earlier tokens (keys) and pulls in a weighted mix of their values. The weights in one row come from a softmax over that row’s keys, so they sum to 1. Later tokens are masked.',
-    m(`<mtext>Attention</mtext><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo stretchy="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mo>⊤</mo></msup></mrow><msqrt>${sub('d','<mi>k</mi>')}</msqrt></mfrac><mo>+</mo><mi>M</mi><mo stretchy="true">)</mo></mrow><mi>V</mi>`)+
+  attn:['Each token mixes in information from itself and earlier tokens. Its weights sum to 1.',
+    '<p>Each token (query) looks at itself and earlier tokens (keys) and pulls in a weighted mix of their values. The weights in one row come from a softmax over that row’s keys. Later tokens are masked.</p>'+m(`<mtext>Attention</mtext><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo stretchy="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mo>⊤</mo></msup></mrow><msqrt>${sub('d','<mi>k</mi>')}</msqrt></mfrac><mo>+</mo><mi>M</mi><mo stretchy="true">)</mo></mrow><mi>V</mi>`)+
     m(`<mi>Q</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>Q</mi>')}<mo>,</mo><mspace width="0.5em"/><mi>K</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>K</mi>')}<mo>,</mo><mspace width="0.5em"/><mi>V</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>V</mi>')}`)+
     '<p>X = LN₁(h). Softmax runs row by row (one row per query). M = causal mask: −∞ on later tokens. Shown: one head. The map uses demo scores (hand-set), not Q·K.</p>'],
-  ffn:['The same small network runs on each token separately. Its input is the normalized lane LN₂(h); its output Δh is added back to the lane. Neurons and edges: blue = positive, red = negative; brighter = larger.',
-    m(`<mtext>FFN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${sub('W','<mn>2</mn>')}<mspace width="0.2em"/><mtext>GELU</mtext><mo>(</mo>${sub('W','<mn>1</mn>')}<mi>x</mi><mo>+</mo>${sub('b','<mn>1</mn>')}<mo>)</mo><mo>+</mo>${sub('b','<mn>2</mn>')}<mo>,</mo><mspace width="0.5em"/><mi>x</mi><mo>=</mo>${sub('LN','<mn>2</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo>`)+
+  ffn:['A small neural net, run on each token alone. Its output is added back to the lane.',
+    '<p>Its input is the normalized lane LN₂(h); its output Δh is added back. Neurons and edges: blue = positive, red = negative; brighter = larger.</p>'+m(`<mtext>FFN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${sub('W','<mn>2</mn>')}<mspace width="0.2em"/><mtext>GELU</mtext><mo>(</mo>${sub('W','<mn>1</mn>')}<mi>x</mi><mo>+</mo>${sub('b','<mn>1</mn>')}<mo>)</mo><mo>+</mo>${sub('b','<mn>2</mn>')}<mo>,</mo><mspace width="0.5em"/><mi>x</mi><mo>=</mo>${sub('LN','<mn>2</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo>`)+
     m(`<mtext>GELU</mtext><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo><mi>u</mi><mspace width="0.2em"/><mtext>Φ</mtext><mo>(</mo><mi>u</mi><mo>)</mo>`)+'<p>Φ = standard normal CDF. Toy: 8 → 12 → 8. Real models: hidden layer ≈ 4× wider than x.</p>'],
-  unembed:['The last token’s final vector, after the final LayerNorm, is compared with every word in the vocabulary: one score (logit) per word. In this toy the displayed scores are demo scores set per prompt, not this product.',
-    m(`<mi>z</mi><mo>=</mo>${sub('W','<mi>U</mi>')}<mspace width="0.2em"/>${sub('LN','<mi>f</mi>')}<mo>(</mo>${sub('h','<mi>n</mi>')}<mo>)</mo>`)+'<p>LN<sub>f</sub> = final LayerNorm, drawn just left of this box</p>'],
+  unembed:['The last vector gets one score per vocabulary word. Here: demo scores, set per prompt.',
+    '<p>The last token’s final vector, after the final LayerNorm, is compared with every word in the vocabulary: one score (logit) per word. The displayed scores are set per prompt, not this product.</p>'+m(`<mi>z</mi><mo>=</mo>${sub('W','<mi>U</mi>')}<mspace width="0.2em"/>${sub('LN','<mi>f</mi>')}<mo>(</mo>${sub('h','<mi>n</mi>')}<mo>)</mo>`)+'<p>LN<sub>f</sub> = final LayerNorm, drawn just left of this box</p>'],
   out:['Each press runs the model once and adds one token.', '<div>Softmax turns scores into probabilities. The temperature T divides the scores first: low T makes the bars sharper, high T makes them flatter. “Other” collects 10 rarer words, so the bars sum to 100% (before rounding). The scores here are demo scores set per prompt. Greedy decoding appends the highest-scoring token; sampling draws one at random, weighted by the bars. Then the model runs again. The toy has 6 lanes: once they are full, the oldest token slides out of its window.</div>'+
     m(`<mi>P</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>e</mi><mrow>${sub('z','<mi>w</mi>')}<mo>/</mo><mi>T</mi></mrow></msup><mrow><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mi>e</mi><mrow>${sub('z','<mi>v</mi>')}<mo>/</mo><mi>T</mi></mrow></msup></mrow></mfrac>`)],
 };
 const TOPIC = {tokens:'tokens', embed:'tokens', attn:'attention', ln:'block', ffn:'block', block:'block', unembed:'generation', out:'generation'};
 
-// ---- captions: what you see + why it matters ----
+// ---- captions: one short idea each; colored words match the drawn element ----
 const pct = p => (p*100).toFixed(1)+'%';
-const decodeTxt = v => v.mode==='greedy' ? `Greedy decoding picks the highest-scoring token: “${v.d[0][0]}” (${pct(v.d[0][1])}).`
-  : `Sampling draws one at random, weighted by the bars (T = ${v.temp.toFixed(1)}, seed ${v.seed}).`;
+const say = (lead, body) => `<span class="lead">${lead}</span>${body}`, K = (c,t) => `<b class="k-${c}">${t}</b>`, N = t => `<span class="num">${t}</span>`;
+const decodeTxt = v => v.mode==='greedy' ? `Greedy picks the highest: ${K('out', `“${v.d[0][0]}”`)} ${N(pct(v.d[0][1]))}.`
+  : `Sampling draws by bar size (T = ${v.temp.toFixed(1)}, seed ${v.seed}).`;
 const CAP = {
-  model:() => `A tiny GPT reads “${detok(PRESETS[pi].tokens)}” and predicts the next token. Press <b>Run</b> to watch.`,
-  tokens:'<b>Tokens:</b> the sentence is cut into pieces, one lane each. The model never sees letters, only these pieces.',
-  embed:'<b>Embedding:</b> each token becomes a vector of numbers (blue +, red −). These toy vectors are random; training is what makes them meaningful.',
-  block:'<b>Transformer block (pre-LN):</b> each sublayer reads a normalized copy of the lane and adds its result back (⊕). The dashed residual stream skips around both.',
-  ln:it => it.id==='lnf' ? '<b>Final LayerNorm:</b> after the last block, the vector is normalized one more time. Only then is it compared with the vocabulary.'
-    : '<b>LayerNorm</b> rescales a copy of each token’s vector to mean 0 and about unit variance, before a learned scale and shift. The sublayer reads this copy.',
-  attn:'<b>Attention:</b> each token looks at itself and earlier tokens, never later ones; thicker curve = more weight. Each row is a softmax over its keys, so it sums to 1.',
-  ffn:'<b>FFN:</b> a small neural net reads one token’s normalized vector (LN₂). Neurons and edges: blue +, red −. Its output is added back to the lane.',
-  unembed:'<b>Unembedding:</b> the last token’s vector, after the final LayerNorm, is compared with every vocabulary word. Each comparison gives a score (here: demo scores set per prompt).',
-  out:() => `<b>Output:</b> softmax(score / T) turns demo scores into probabilities; with “Other” they sum to 100% before rounding. ${decodeTxt(view)}`,
+  model:() => say('A tiny GPT', `It reads “${detok(PRESETS[pi].tokens)}”. Press ${K('pos','Run')} to watch.`),
+  tokens:say('Tokens', 'The text is cut into pieces, one lane each.'),
+  embed:say('Embedding', `Each token becomes a ${K('emb','vector')}: ${K('pos','blue +')}, ${K('neg','red −')}.`),
+  block:say('Block', `${K('ln','Normalize')}, ${K('v','attend')}, add. ${K('ln','Normalize')}, ${K('ffn','FFN')}, add.`),
+  ln:it => it.id==='lnf' ? say('Final LayerNorm', `One last ${K('ln','rescale')} before scoring words.`) : say('LayerNorm', `Rescales a copy of each vector to ${K('ln','mean 0, spread 1')}.`),
+  attn:say('Attention', `Each token looks at itself and earlier ones. Thicker ${K('v','curve')} = more weight.`),
+  ffn:say('FFN', `A small ${K('ffn','neural net')} works on one token at a time.`),
+  unembed:say('Unembedding', `The last vector gets ${K('out','one score per word')} (demo scores).`),
+  out:() => say('Output', `Softmax turns demo scores into ${K('out','probabilities')}. ${decodeTxt(view)}`),
 };
 const capFor = it => { const c = CAP[it.kind]; return typeof c==='function' ? c(it) : c; };
 const gen = () => detok(allTok()).slice(detok(PRESETS[pi].tokens).length).trim();
 const nextLink = () => { const t = topicNeighbors('tour').next; return t ? ` <a href="${topicUrl(t)}">Next: ${t.title} →</a>` : ''; };
 const PHASE = {
-  embed:'<b>Embedding:</b> each token is swapped for its vector, plus a position vector. From here on, the model only does math on numbers.',
-  attn:'<b>Attention:</b> each token pulls in information from itself and earlier tokens. Its weights are a softmax over those tokens, so they sum to 1.',
-  ffn:'<b>FFN:</b> each lane is normalized (LN₂) and passes alone through a small neural net. The result is added back to the lane.',
-  repeat:'<b>Blocks 2 and 3</b> repeat the same steps: normalize, attend, add; normalize, FFN, add. Each block refines the residual stream.',
-  pass2:() => `<b>Second pass:</b> the whole model runs again, now including “${run.ctx[run.ctx.length-1]}”. Only the new last token’s prediction matters.`,
-  score:() => `<b>Scoring:</b> only the last token’s vector (“${run.ctx[run.ctx.length-1]}”) goes through the final LayerNorm and unembedding: one score per vocabulary word.`,
-  softmax:() => `<b>Softmax:</b> the scores become probabilities that sum to 100% (before rounding). ${decodeTxt(view)}`,
-  append:() => `<b>“${lastPick.w}” is appended.</b> ` + (run.left ? 'Generating text is this loop: predict one token, append it, run again.' : `The text now reads “${detok(allTok())}”.`),
-  done:() => `<b>Done:</b> ${view.mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Now press <b>Generate next token</b>, or click any part to look inside.${nextLink()}`,
-  gen:() => `<b>Generate:</b> ${run.out ? `the 6-token window is full, so “${run.out}” slides out. The` : 'the'} model reads all ${view.ctx.length} tokens, then ${view.mode==='greedy' ? 'greedy decoding takes the highest-scoring token' : `draws one token from softmax(score / ${view.temp.toFixed(1)}) with seed ${view.seed}`}.`,
-  picked:() => `<b>Picked “${lastPick.w}”</b> (${lastPick.bucket ? `one of the 10 “Other” words: bucket ${pct(lastPick.bucket)}, this word ${pct(lastPick.p)}` : pct(lastPick.p)+' chance'}${view.mode==='greedy' ? ', greedy' : `, T = ${view.temp.toFixed(1)}, seed ${view.seed}`}). ${streak>1 ? `Same pick ${streak}× in a row. ` : ''}`
-    + 'Generate again to continue.',
+  embed:say('1 · Embedding', `Each token becomes a ${K('emb','vector')} of numbers.`),
+  attn:say('2 · Attention', `Each token ${K('v','mixes in')} itself and earlier tokens.`),
+  ffn:say('3 · FFN', `Each token passes alone through a small ${K('ffn','neural net')}.`),
+  repeat:say('4 · Blocks 2 and 3', `The same steps again, ${K('pos','refining')} each vector.`),
+  pass2:() => say('Next pass', `The model runs again, now with “${run.ctx.at(-1)}”.`),
+  score:() => say('5 · Unembedding', `The last vector (“${run.ctx.at(-1)}”) gets ${K('out','one score per word')}.`),
+  softmax:() => say('6 · Softmax', `Scores become ${K('out','probabilities')}. ${decodeTxt(view)}`),
+  append:() => say('7 · Append', `${K('out', `“${lastPick.w}”`)} is added. ` + (run.left ? 'Then the loop runs again.' : `Text: “${detok(allTok())}”.`)),
+  done:() => say('Done', `Wrote ${K('out', `“${gen()}”`)}. Press Generate next token, or click a part.${nextLink()}`),
+  gen:() => say('Generate', `${run.out ? `“${run.out}” slides out of the 6-token window. ` : ''}The model reads ${N(view.ctx.length)} tokens.`),
+  picked:() => say('Picked', `${K('out', `“${lastPick.w}”`)} ${lastPick.bucket ? `from “Other”: bucket ${N(pct(lastPick.bucket))}, this word ${N(pct(lastPick.p))}` : N(pct(lastPick.p))}${view.mode==='greedy' ? ', greedy' : `, T = ${view.temp.toFixed(1)}, seed ${view.seed}`}.`
+    + (streak>1 ? ` Same pick ${N(streak+'×')}.` : '')),
 };
-const MODECAP = {greedy:'<b>Greedy:</b> always take the highest-scoring token, even when “Other” is taller. The same text comes out every time; the seed does not matter.',
-  sample:'<b>Sample:</b> draw one token at random, weighted by the bars. The seed fixes the dice; Re-roll changes it.'};
-const TEMPCAP = '<b>Temperature:</b> scores are divided by T before softmax. Low T sharpens the bars, so sampling picks the highest-scoring word more often (not always); high T flattens them (more surprises).';
+const MODECAP = {greedy:say('Greedy', `Always the ${K('out','highest-scoring')} token. Same text every time.`),
+  sample:say('Sample', `Draw at random, weighted by the ${K('out','bars')}. Re-roll changes the seed.`)};
+const TEMPCAP = say('Temperature', `Scores are divided by T. Low T: ${K('out','sharper bars')}. High T: flatter, more surprises.`);
 const CH = [
   {label:'Make “floor” beat 10%', ok:() => sel===byId.out && view.ctx.join(' ')===PRESETS[0].tokens.join(' ') && +pct(view.d[1][1]).slice(0,-1) > 10,
-   goal:'make “floor” more likely than 10% after “The cat sat on the”. Hint: watch the bars while you move the temperature slider.',
-   win:'Higher temperature flattens the bars, so less likely words like “floor” gain probability.'},
+   goal:`Make ${K('out','“floor”')} beat ${N('10%')} after “The cat sat on the”. Hint: temperature.`,
+   win:`Higher T flattens the bars, so ${K('out','“floor”')} gains.`},
   {label:'Same pick 5× in a row', ok:() => streak >= 5, prog:() => ` (${streak}/5)`,
-   goal:'get the same next token 5 times in a row: Generate, then Re-roll (new seed, same spot). Hint: which setting never changes its mind?',
-   win:'Greedy decoding always takes the highest-scoring token, so the same token comes out every time. A very low T only makes sampling pick it more often.'},
+   goal:'Same token 5× in a row: Generate, then Re-roll. Which mode never changes?',
+   win:`Greedy always takes the ${K('out','highest-scoring')} token, so it never changes.`},
   {label:'Draw a word from “Other”', ok:() => lastPick && lastPick.i===5,
-   goal:'make the model write one of the rare words hidden in “Other”. Hint: Sample, raise T, then Re-roll.',
-   win:'At high T, rare words get real probability, so samples become surprising (and often wrong).'},
+   goal:'Make the model write a rare “Other” word. Hint: Sample, raise T, Re-roll.',
+   win:'At high T, rare words get real probability.'},
 ];
 const capEl = $('#cap'); let capTxt = '', capTimer;
 function caption(t){
   if (typeof t==='function') t = t();
   if (t===capTxt) return; capTxt = t;
   clearTimeout(capTimer); capEl.style.opacity = 0;
-  capTimer = setTimeout(() => { capEl.innerHTML = `<span>${t}</span>`; capEl.style.opacity = 1; }, RM.matches ? 0 : 250);
+  capTimer = setTimeout(() => { capEl.innerHTML = `<div>${t}</div>`; capEl.style.opacity = 1; }, RM.matches ? 0 : 250);
 }
 
 // ---- camera ----
@@ -321,9 +346,8 @@ function viewRect(){
   const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
   if (W <= 640) r.y = Math.max(p.bottom, 72) + 8;
   else if (p.width && !panel.classList.contains('closed')) r.w = p.left - 10;
-  const bot = capEl.getBoundingClientRect().top;
-  $('#jump').style.bottom = H - bot + 8 + 'px';
-  r.h = bot - 10 - r.y;
+  const bot = $('#ctrl').getBoundingClientRect().top - capEl.offsetHeight - 18;   // caption sits between the visual and the controls
+  r.h = bot - r.y;
   if (r.h < 120) { r.y = 50; r.h = Math.max(bot - 60, 60); }   // short screens: let the panel overlap instead of leaving no canvas
   r.w = Math.max(r.w, 60);
   return r;
@@ -332,10 +356,12 @@ function fit(it, instant){
   const v = viewRect();
   if (it.kind==='model' && v.w < v.h) it = {kind:'model', x:-12, y:-14, w:684, h:622};   // portrait: tokens + Block 1, pan or jump for the rest
   else if (it.kind!=='model' && it.y <= TOP) it = {...it, y:-14, h:it.y+it.h+14};   // keep the prompt and column headers in view
-  const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.15}[it.kind] || 1.4;
+  const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.06}[it.kind] || 1.4;
   tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
   tgt.x = it.x+it.w/2; tgt.y = it.y+it.h/2; tgt.cx = v.x+v.w/2; tgt.cy = v.y+v.h/2;
   if (instant || RM.matches) Object.assign(cam, tgt);
+  const ct = Math.min(tgt.cy + it.h/2*tgt.s + 12, v.y + v.h + 10);   // caption right under the visual, same spot every time
+  capEl.style.top = ct + 'px'; $('#jump').style.bottom = H - ct + 8 + 'px';
 }
 const toWorld = (sx,sy,c=cam) => ({x:(sx-c.cx)/c.s+c.x, y:(sy-c.cy)/c.s+c.y});
 function zoomAt(sx,sy,f){
@@ -354,19 +380,19 @@ const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loos
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
-  stopPart(); $('#prow').hidden = !PART[it.kind]; $('#phint').hidden = it.kind==='out' || sessionStorage.ran;
+  stopPart(); $('#prow').hidden = !PART[it.kind]; $('#pfocus').hidden = !FOCUS[it.kind]; $('#phint').hidden = it.kind==='out' || sessionStorage.ran;
   $(it.kind==='out' ? '#play' : '#desc').before($('#prow'));
   sel = it; loose = false; navUI();
   panel.hidden = it.kind==='model'; play.hidden = it.kind!=='out';   // Details only for a clicked part; decoding lives in Output
   if (it.kind!=='model') {
     setPanel(true); hideHint();
     const [d, mathHtml] = INFO[it.kind];
-    $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d + (it.note ? ' '+it.note : ''); $('#math').innerHTML = mathHtml;
+    $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d; $('#math').innerHTML = (it.note ? `<p>${it.note}</p>` : '') + mathHtml;
     if (it.kind==='out') $('#desc').insertAdjacentHTML('beforeend', nextLink());   // end of the tour: on to the next topic
     const t = topicById(TOPIC[it.kind]), url = t && topicUrl(t);
     $('#lessonSlot').innerHTML = url ? `<a id="lesson" class="btn" href="${url}">▶ Open lesson</a>` : '';
     $('#soon').textContent = t && !url ? `Deeper lesson coming later: ${t.title}` : '';
-    if (it.kind==='out') $('#math').hidden = true;   // Output opens compact: long text stays under More
+    $('#math').hidden = true;   // panels open compact: long text and math stay under More
     mathLabel();
   }
   refreshAttn();
@@ -399,7 +425,7 @@ function refreshAttn(){
   $('#wlist').innerHTML = tokens.map((t,j) => j<=q
     ? `<li><span>${t}</span><span><i style="width:${(w[j]*100).toFixed(1)}%"></i></span><span>${w[j].toFixed(2)}</span></li>`
     : `<li class="m"><span>${t}</span><span>masked (later token)</span><span>0</span></li>`).join('');
-  $('#wsum').textContent = `Row “${tokens[q]}” sums to ${w.reduce((a,b) => a+b).toFixed(2)} before rounding: a softmax over this row’s keys only.`;
+  $('#wsum').textContent = `Row “${tokens[q]}” sums to ${w.reduce((a,b) => a+b).toFixed(2)} before rounding.`;
   if (hadFocus) qp.querySelector('[aria-pressed=true]').focus();
 }
 function setPanel(open){
@@ -409,7 +435,7 @@ function setPanel(open){
 }
 const back = () => sel.parent && select(byId[sel.parent]);
 $('#ptog').onclick = () => { setPanel(panel.classList.contains('closed')); fit(sel); };
-function mathLabel(){ const h = $('#math').hidden, b = $('#mathBtn'); b.setAttribute('aria-expanded', !h); b.textContent = sel.kind==='out' ? (h ? 'More' : 'Less') : (h ? 'Show math' : 'Hide math'); }
+function mathLabel(){ const h = $('#math').hidden, b = $('#mathBtn'); b.setAttribute('aria-expanded', !h); b.textContent = h ? 'More' : 'Less'; }
 $('#mathBtn').onclick = () => { $('#math').hidden = !$('#math').hidden; mathLabel(); fit(sel); };
 panel.addEventListener('toggle', () => fit(sel), true);   // a section opened or closed: refit the view
 $('#back').onclick = back;
@@ -437,10 +463,10 @@ function updatePlay(){
   for (const b of $('#mode').children) b.setAttribute('aria-pressed', b.id===mode);
   $('#try').querySelectorAll('button').forEach((b,i) => {
     const c = CH[i];
-    if (!solved[i] && !run && c.ok()) { solved[i] = 1; caption('✓ <b>Solved!</b> '+c.win); }
+    if (!solved[i] && !run && c.ok()) { solved[i] = 1; caption(say('✓ Solved', c.win)); }
     b.textContent = (solved[i] ? '✓ ' : '') + c.label + (c.prog && !solved[i] ? c.prog() : '');
     b.classList.toggle('ok', !!solved[i]); b.setAttribute('aria-pressed', i===active);
-    b.onclick = () => { active = i; $('#how').open = true; if (i===0) { setPreset(0); select(byId.out); } caption(`<b>Try this:</b> ${c.goal}`); updatePlay(); };
+    b.onclick = () => { active = i; $('#how').open = true; if (i===0) { setPreset(0); select(byId.out); } caption(say('Try this', c.goal)); updatePlay(); };
   });
 }
 function setPreset(i){ pi = i; $('#preset').value = i; run = null; runLabel(); resetText(); caption(capFor(sel)); }
@@ -458,14 +484,15 @@ $('#reset').onclick = () => { resetText(); caption(capFor(sel)); };
 play.addEventListener('click', e => { if (e.target.closest('[aria-disabled=true]')) e.stopPropagation(); }, true);   // disabled-looking buttons keep keyboard focus
 addEventListener('keydown', e => {
   const typing = e.target.closest('button,input,select');
+  if (fd.open) { if (e.key==='ArrowRight') $('#fnext').click(); else if (e.key==='ArrowLeft') $('#fback').click(); return; }   // Escape closes the dialog natively
   if (e.key==='Escape') back();
   else if (!typing && (e.key==='+'||e.key==='=')) zoomAt(tgt.cx, tgt.cy, 1.5);
   else if (!typing && e.key==='-') zoomAt(tgt.cx, tgt.cy, 1/1.5);
 });
-const route = () => {   // #attention, #output, any part id (#emb, #b1at) or kind (#embed, #ffn)
-  const h = decodeURIComponent(location.hash.slice(1)), id = {attention:'b0at', output:'out'}[h] || h;
-  const it = byId[id] || items.find(c => c.kind===h && c.kind!=='model');
-  if (it && !(it.lane >= tokens.length)) select(it);
+const route = () => {   // #attention, #output, any part id (#emb, #b1at) or kind (#embed, #ffn); #focus-<part> also opens its focus view
+  let h = decodeURIComponent(location.hash.slice(1)); const f = h.startsWith('focus-'); if (f) h = h.slice(6);
+  const id = {attention:'b0at', output:'out'}[h] || h, it = byId[id] || items.find(c => c.kind===h && c.kind!=='model');
+  if (it && !(it.lane >= tokens.length)) { select(it); if (f) openFocus(it); }
 };
 addEventListener('hashchange', route);
 
@@ -475,7 +502,7 @@ function pick(wx,wy){
     if (it.kind==='model' || (it.lane!=null && it.lane>=tokens.length)) continue;
     if (wx<it.x || wx>it.x+it.w || wy<it.y || wy>it.y+it.h) continue;
     const par = byId[it.parent];
-    if (par.kind!=='model' && par.w*cam.s < 300) continue;   // internals not yet visible
+    if (par.kind!=='model' && bF[par.k] < .5) continue;   // internals not yet visible
     const d = par.kind==='model' ? 1 : 2;
     if (d > bd) { best = it; bd = d; }
   }
@@ -486,7 +513,8 @@ function pick(wx,wy){
 const ptr = new Map(); let moved = 0;
 C.addEventListener('pointerdown', e => { C.setPointerCapture(e.pointerId); ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); if (ptr.size===1) moved = 0; C.classList.add('drag'); });
 C.addEventListener('pointermove', e => {
-  const p = ptr.get(e.pointerId); if (!p) return;
+  const p = ptr.get(e.pointerId);
+  if (!p) { const w = toWorld(e.clientX, e.clientY); hot = pick(w.x, w.y); C.classList.toggle('hot', !!hot); return; }   // pointer = clickable part, grab = pan
   if (ptr.size===1) {
     const dx = e.clientX-p.x, dy = e.clientY-p.y; moved += Math.abs(dx)+Math.abs(dy);
     for (const c of [cam,tgt]) { c.x -= dx/c.s; c.y -= dy/c.s; }
@@ -506,6 +534,8 @@ const up = e => {
   }
 };
 C.addEventListener('pointerup', up); C.addEventListener('pointercancel', up);
+C.addEventListener('pointerleave', () => { hot = null; C.classList.remove('hot'); });
+C.addEventListener('dblclick', e => { const w = toWorld(e.clientX, e.clientY), it = pick(w.x, w.y); if (it && FOCUS[it.kind]) { select(it); openFocus(it); } });
 C.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY*.0015)); }, {passive:false});
 
 // ---- inference timeline: one glowing particle per token lane ----
@@ -570,33 +600,33 @@ const embX = (t,i) => along(96, 214, t, i);
 const lnIn = (it,q) => it.id==='lnf' ? forward().hf[q] : forward().blocks[it.k][it.id.endsWith('1') ? 'h1' : 'h2'][q];
 const words = a => a.map(([w,v]) => `“${w}” ${v}`).join(', ');
 const PART = {
-  tokens:{dur:2.4, cap:() => `<b>Tokens alone:</b> “${detok(tokens)}” is cut into ${tokens.length} pieces, one lane each: ${tokens.map(t => `“${t}”`).join(' ')}.`,
-    dots:t => { X.font = '30px Georgia,serif'; const all = allTok(), g = gone.length;
+  tokens:{dur:2.4, cap:() => say('Tokens alone', `“${detok(tokens)}” becomes ${N(tokens.length)} tokens, one lane each.`),
+    dots:t => { X.font = '500 30px system-ui,sans-serif'; const all = allTok(), g = gone.length;
       return tokens.map((w,i) => { const x0 = X.measureText(detok(all.slice(0, g+i+1))).width - X.measureText(w).width/2, u = ease(clamp((t-.15*i)/1.2));
         return {i, x:x0+(50-x0)*u, y:6+(LY(i)-6)*u}; }); }},
-  embed:{dur:2.6, cap:() => `<b>Embedding alone:</b> each token id picks a table row, plus a position vector. “${tokens[0]}” (id ${tid(tokens[0])}) → [${forward().h0[0].slice(0,3).map(f2).join(', ')}, …]: ${D} numbers per lane.`,
+  embed:{dur:2.6, cap:() => say('Embedding alone', `Each id picks a table row. “${tokens[0]}” becomes ${K('emb', `[${forward().h0[0].slice(0,2).map(f2).join(', ')}, …]`)}.`),
     dots:t => tokens.map((_,i) => ({i, x:embX(t,i), y:LY(i)}))},
   ln:{dur:2.4, cap:it => { const q = q0(), [mu,v] = moments(lnIn(it,q));
-      return `<b>${it.name} alone:</b> lane “${tokens[q]}” comes in with mean ${f2(mu)}, spread ${f2(Math.sqrt(v))} and leaves with mean 0, spread 1 (toy: γ = 1, β = 0).`; },
+      return say(it.name+' alone', `“${tokens[q]}” in: mean ${N(f2(mu))}, spread ${N(f2(Math.sqrt(v)))}. Out: ${K('ln','mean 0, spread 1')}.`); },
     dots:(t,it,q) => [{i:q, x:along(it.x-60, it.x+it.w+60, t, 0, 1.4), y:LY(q)}]},
   attn:{dur:3.6, cap:it => { const q = q0(), w = forward().blocks[it.k].A[q].map((v,j) => [tokens[j], v]).sort((a,b) => b[1]-a[1]);
-      return `<b>Attention alone:</b> query “${tokens[q]}” weighs its keys (${words(w.slice(0,2).map(([t,v]) => [t, v.toFixed(2)]))}${w.length > 2 ? ', …' : ''}; sum 1), then mixes their values into one vector for its lane.`; },
+      return say('Attention alone', `query “${tokens[q]}”: ${K('w', words(w.slice(0,2).map(([t,v]) => [t, v.toFixed(2)])))}${w.length > 2 ? ', …' : ''}. Then it ${K('v','mixes values')}.`); },
     dots:(t,it,q) => { const x0 = it.x+24, x1 = it.x+it.w-24, cx = it.x+it.w/2, y1 = LY(q), u = ease(clamp((t-1.2)/1.8)), v = 1-u;
       return forward().blocks[it.k].A[q].map((w,j) => { const y0 = LY(j);   // weights grow at each key, then values ride the curves into the query
         return {i:q, r:(.3+2.2*w)*clamp(t/.8), x:v*v*v*x0+3*v*v*u*cx+3*v*u*u*cx+u*u*u*x1, y:v*v*v*y0+3*v*v*u*y0+3*v*u*u*y1+u*u*u*y1}; }); }},
   ffn:{dur:2.6, cap:it => { const A = forward().blocks[it.k].ffn[it.lane];
-      return `<b>FFN alone:</b> lane “${tokens[it.lane]}” (${D} normalized numbers) lights ${A.h.filter(v => v > 0).length} of ${A.h.length} hidden neurons (GELU > 0); they combine into Δh, added back to the lane.`; },
+      return say('FFN alone', `“${tokens[it.lane]}” ${K('ffn', `lights ${A.h.filter(v => v > 0).length} of ${A.h.length}`)} hidden neurons. Their output is added back.`); },
     dots:(t,it) => [{i:it.lane, x:along(it.x-20, it.x+it.w+20, t, 0, 2), y:LY(it.lane)}]},
-  unembed:{dur:2.2, cap:() => `<b>Unembedding alone:</b> the last vector (“${view.ctx.at(-1)}”, after the final LayerNorm) is compared with each vocabulary word. Shown: demo scores, ${words(dist(view.ctx, 1).slice(0,2).map(([w,p]) => [w, f2(Math.log(p))]))}, …`,
+  unembed:{dur:2.2, cap:() => say('Unembedding alone', `“${view.ctx.at(-1)}” is scored against every word. Demo scores: ${K('out', words(dist(view.ctx, 1).slice(0,2).map(([w,p]) => [w, f2(Math.log(p))])))}.`),
     dots:t => { const L = view.ctx.length-1, r = clamp(t/1.8); return [{i:L, x:1590+r*140, y:LY(L)+(MID-LY(L))*ease(r)}]; }},
-  out:{dur:2.6, cap:() => `<b>Output alone:</b> softmax(score / ${view.temp.toFixed(1)}) turns scores into probabilities (${words(view.d.slice(0,2).map(([w,p]) => [w, pct(p)]))}, …). ${view.mode==='greedy' ? `Greedy would pick “${view.d[0][0]}”` : 'Sampling would draw by bar size'}; nothing is appended.`,
+  out:{dur:2.6, cap:() => say('Output alone', `softmax(score / ${view.temp.toFixed(1)}): ${K('out', words(view.d.slice(0,2).map(([w,p]) => [w, pct(p)])))}. Nothing is appended.`),
     dots:() => []},
-  add:{dur:1.6, cap:it => `<b>Residual add:</b> the ${it.what} output for lane “${tokens[q0()]}” is added at ⊕ to the lane itself, which skipped around ${it.what==='attention' ? 'LN₁ and attention' : 'LN₂ and the FFN'}.`,
+  add:{dur:1.6, cap:it => say('Residual add', `The ${it.what} output for “${tokens[q0()]}” is ${K('w','added back')} at ⊕.`),
     dots:(t,it,q) => { const u = ease(clamp(t/1.2)), y = LY(q); return [{i:q, x:it.x-60+60*u, y}, {i:q, x:it.x-40+40*u, y:y-38*(1-u)}]; }},   // sublayer output + residual arc meet at ⊕
-  block:{cap:it => `<b>Block ${it.k+1} alone:</b> lane “${tokens[q0()]}” went LN₁ → attention → add → LN₂ → FFN → add. Same tokens, new vectors; nothing is appended.`},
+  block:{cap:it => say(`Block ${it.k+1} alone`, `“${tokens[q0()]}” went ${K('ln','LN')}, ${K('v','attention')}, add, ${K('ln','LN')}, ${K('ffn','FFN')}, add. Nothing is appended.`)},
 };
 function stopPart(){ if (prun) { prun = null; if (!run) grow = 1; fit(sel); } $('#prun').textContent = '▶ Run this part'; }   // refit: drop a LayerNorm lane zoom
-const partCap = () => { const c = PART[prun.it.kind].cap(prun.it); return prun.seq.length > 1 ? c.replace(/^<b>(.*?)( alone)?:<\/b>/, `<b>$1 (${prun.n+1}/${prun.seq.length}):</b>`) : c; };
+const partCap = () => { const c = PART[prun.it.kind].cap(prun.it); return prun.seq.length > 1 ? c.replace(/^<span class="lead">(.*?)( alone)?<\/span>/, `<span class="lead">$1 (${prun.n+1}/${prun.seq.length})</span>`) : c; };
 function nextPart(){ const it = prun.it = prun.seq[++prun.n]; prun.t = RM.matches ? 99 : 0; prun.dur = PART[it.kind].dur; caption(partCap()); }
 function stepPart(dt){
   if (!prun || prun.done) return;
@@ -626,6 +656,207 @@ $('#prun').onclick = () => {
   fit(it.kind==='ln' ? {x:it.x-120, y:LY(q)-45, w:it.w+240, h:90} : it);   // LayerNorm: zoom on the one lane
 };
 
+// ---- focus view: one part alone, large, input left → output right, explained in a few beats ----
+const fd = $('#focus'), fcv = $('#fc'), FX = fcv.getContext('2d');
+let foc = null, opener = null;
+const fap = (n, d=0, dur=.9) => foc.b > n ? 1 : foc.b < n ? 0 : RM.matches ? 1 : ease(clamp((foc.t-d)/dur));   // beat n fades in, earlier beats stay
+const head = (t, x, col, a=1) => text(t, x, 30, 15, col, 'center', .9*a);
+const lerp = (a,b,u) => a+(b-a)*u;
+function chip(t, x, y, col, a=1, w=100){
+  if (a <= 0) return;
+  X.globalAlpha = a; rr(x-w/2, y-18, w, 36, 10); X.fillStyle = rgba(col, .14); X.fill(); X.lineWidth = 2; X.strokeStyle = col; X.stroke(); X.globalAlpha = 1;
+  text(t, x, y+1, 19, COL.white, 'center', a);
+}
+function cells(v, x, y, cw, ch, vert, a, frame){   // a vector as colored cells (blue +, red −), from the top-left corner
+  if (a <= 0) return;
+  v.forEach((e,j) => { X.globalAlpha = a*(.3+.7*clamp(Math.abs(e))); X.fillStyle = e < 0 ? COL.red : COL.blue; X.fillRect(vert ? x : x+j*cw, vert ? y+j*ch : y, cw-2, ch-2); });
+  if (frame) { X.globalAlpha = a; rr(x-4, y-4, (vert ? cw : cw*v.length)+6, (vert ? ch*v.length : ch)+6, 6); X.strokeStyle = frame; X.lineWidth = 2; X.stroke(); }
+  X.globalAlpha = 1;
+}
+function arrow(x0, y0, x1, y1, col, a){
+  if (a <= 0) return;
+  const an = Math.atan2(y1-y0, x1-x0);
+  X.globalAlpha = a; X.strokeStyle = X.fillStyle = col; X.lineWidth = 2;
+  X.beginPath(); X.moveTo(x0,y0); X.lineTo(x1,y1); X.stroke();
+  X.beginPath(); X.moveTo(x1,y1); X.lineTo(x1-11*Math.cos(an-.45), y1-11*Math.sin(an-.45)); X.lineTo(x1-11*Math.cos(an+.45), y1-11*Math.sin(an+.45)); X.fill();
+  X.globalAlpha = 1;
+}
+const bez = (x0,y0,x1,y1,u) => { const c = (x0+x1)/2, v = 1-u; return [v*v*v*x0+3*v*v*u*c+3*v*u*u*c+u*u*u*x1, v*v*v*y0+3*v*v*u*y0+3*v*u*u*y1+u*u*u*y1]; };
+function curve(x0,y0,x1,y1){ X.beginPath(); X.moveTo(x0,y0); X.bezierCurveTo((x0+x1)/2,y0, (x0+x1)/2,y1, x1,y1); }
+function chart(v, cx, cy, w, a, frame){   // bar chart of one vector around a zero line, with its mean (dashed) and spread
+  if (a <= 0) return;
+  const [mu,va] = moments(v), bw = w/v.length;
+  X.globalAlpha = a; X.fillStyle = rgba(COL.white, .35); X.fillRect(cx-w/2, cy, w, 1.5);
+  v.forEach((e,j) => { const h = clamp(e*40, -78, 78); X.fillStyle = e < 0 ? COL.red : COL.blue; X.fillRect(cx-w/2+j*bw+3, cy-Math.max(h,0), bw-6, Math.abs(h)); });
+  X.setLineDash([6,5]); X.strokeStyle = COL.violet; X.lineWidth = 2; X.beginPath(); X.moveTo(cx-w/2, cy-mu*40); X.lineTo(cx+w/2, cy-mu*40); X.stroke(); X.setLineDash([]);
+  if (frame) { rr(cx-w/2-8, cy-90, w+16, 180, 10); X.strokeStyle = frame; X.stroke(); }
+  X.globalAlpha = 1;
+  text(`mean ${f2(mu)} · spread ${f2(Math.sqrt(va))}`, cx, cy+108, 14, COL.white, 'center', .8*a);
+}
+const uRow = w => vec(rng(hash('U'+w)), D, 1);   // stand-in unembedding row (the shown scores are demo scores)
+const COLS = LW => [LW*.13, LW*.5, LW*.87];
+const FOCUS = {
+  embed:{beats:[
+    () => say('Token', `Start with one token: ${K('tok', `“${tokens[q0()]}”`)}.`),
+    () => say('Id', `It has an id in the vocabulary: ${N(tid(tokens[q0()]))}.`),
+    () => say('Lookup', `The id picks one ${K('emb','row')} of the embedding table.`),
+    () => say('Vector', `Add a ${K('pos','position')} vector. Now it is ${K('emb', D+' numbers')}: ${N(f2(forward().h0[q0()][0]))}, …`)],
+    draw:(it, LW) => {
+      const q = q0(), w = tokens[q], c = COLS(LW), e = emb(w), h0 = forward().h0[q], a1 = fap(1), a2 = fap(2), u = fap(3, 0, 1.1), u2 = fap(3, 1.3, .8);
+      const vocab = [...new Set([...tokens, 'dog', 'blue', 'ran', 'of', 'sky'])].slice(0, 7).sort((a,b) => tid(a)-tid(b)), ry = r => 92+r*36, me = vocab.indexOf(w);
+      head('Token', c[0], COL.white); head('Embedding table', c[1], COL.teal, a1); head('Vector', c[2], COL.teal, u);
+      chip(`“${w}”`, c[0], 150, COL.white, 1, 110);
+      arrow(c[0], 172, c[0], 208, COL.white, .6*a1); text('id '+tid(w), c[0], 230, 20, COL.yel, 'center', a1);
+      text('⋮', c[1], 68, 18, COL.white, 'center', .4*a1); text('⋮  50,000 rows', c[1], 340, 14, COL.white, 'center', .4*a1);
+      vocab.forEach((t,r) => { const on = r===me, a = a1*(on ? 1 : 1-.6*a2);
+        text(String(tid(t)), c[1]-96, ry(r), 14, on && a2 ? COL.yel : COL.white, 'right', .7*a);
+        cells(emb(t), c[1]-86, ry(r)-13, 22, 26, false, a, on && a2 ? COL.teal : null); });
+      arrow(c[0]+42, 230, c[1]-150, ry(me), COL.teal, a2);
+      if (foc.b < 3) return;
+      const v = e.map((x,j) => x+(h0[j]-x)*u2);
+      v.forEach((x,j) => { X.globalAlpha = .3+.7*clamp(Math.abs(x)); X.fillStyle = x < 0 ? COL.red : COL.blue;
+        X.fillRect(lerp(c[1]-86+j*22, c[2]-40, u), lerp(ry(me)-13, 84+j*28, u), lerp(20, 30, u), 24); });
+      X.globalAlpha = u; rr(c[2]-44, 80, 38, 8*28+4, 6); X.strokeStyle = COL.teal; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
+      v.forEach((x,j) => text(f2(x), c[2]+2, 96+j*28, 15, COL.white, 'left', u));
+      text('+ position', c[2]-25, 336, 15, COL.blue, 'center', u2);
+    }},
+  attn:{beats:[
+    it => say('Query and keys', `Query ${K('q', `“${tokens[q0()]}”`)} looks at ${K('k','itself and earlier tokens')}.`),
+    it => { const A = forward().blocks[it.k].A[q0()], j = A.indexOf(Math.max(...A));
+      return say('Weights', `One ${K('w','weight')} per key; they sum to 1. Biggest: “${tokens[j]}” ${N(A[j].toFixed(2))}.`); },
+    () => say('Values', `Each key carries a ${K('v','value')} vector, scaled by its weight.`),
+    () => say('Mix', `The scaled values add up: a new vector for ${K('q', `“${tokens[q0()]}”`)}.`)],
+    draw:(it, LW) => {
+      const q = q0(), B = forward().blocks[it.k], A = B.A[q], c = COLS(LW), y = j => 84+j*50, qy = 120, oy = 262, mx = Math.max(...A);
+      const vx = c[0]+58, L0 = vx+104, qx = c[2]-52, a1 = fap(1), a2 = fap(2), a3 = fap(3, 0, 1.4), a4 = fap(3, 1.2, .6);
+      const mix = V => V[0].map((_,d) => A.reduce((s,w,j) => s+w*V[j][d], 0));
+      head('Keys', c[0], COL.violet); head('Weights', (L0+qx)/2, COL.yel, a1); head('Query', c[2], COL.teal);
+      tokens.forEach((t,j) => {
+        const live = j <= q, w = A[j] || 0, y0 = y(j);
+        chip(`“${t}”`, c[0], y0, COL.violet, live ? 1 : .25);
+        if (!live) return text('masked: later token', vx, y0, 13, COL.white, 'left', .45);
+        X.strokeStyle = rgba(COL.white, .25); X.lineWidth = 1.5; X.beginPath(); X.moveTo(c[0]+50, y0); X.lineTo(L0, y0); X.stroke();
+        curve(L0, y0, qx, qy); X.lineWidth = 1.5 + 10*w*a1; X.strokeStyle = rgba(a1 ? COL.yel : COL.violet, .25+.7*w*a1); X.setLineDash(a1 ? [] : [6,6]); X.stroke(); X.setLineDash([]);
+        text(w.toFixed(2), L0+8, y0-13, 15, COL.yel, 'left', a1);
+        cells(B.V[j], vx, y0-10, 12, 20, false, a2*(.25+.75*w/mx), COL.orange);
+        if (foc.b >= 3 && a3 < 1) { const [px,py] = bez(L0, y0, qx, qy, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
+      });
+      chip(`“${tokens[q]}”`, c[2], qy, COL.teal, 1, 104);
+      text('demo scores, not Q·K', (L0+qx)/2, 365, 13, COL.white, 'center', .5*a1);
+      arrow(c[2], qy+24, c[2], oy-34, COL.orange, a4);
+      text(`new “${tokens[q]}”`, c[2], oy-14, 15, COL.orange, 'center', a4);
+      cells(mix(B.V), c[2]-72, oy, 18, 26, false, a4, COL.orange);
+    }},
+  unembed:{beats:[
+    () => say('Final vector', `Start from the last token, ${K('tok', `“${view.ctx.at(-1)}”`)}, after the final ${K('ln','LayerNorm')}.`),
+    () => say('Compare', `Compare it with ${K('out','every word’s row')}: a dot product.`),
+    () => { const [w,p] = dist(view.ctx, 1)[0]; return say('Scores', `Each comparison gives one ${K('out','score')}. Demo: “${w}” ${N(f2(Math.log(p)))}.`); },
+    () => say('Softmax', `Softmax turns scores into ${K('out','probabilities')}: “${view.d[0][0]}” ${N(pct(view.d[0][1]))}.`)],
+    draw:(it, LW) => {
+      const L = view.ctx.length-1, v = layerNorm(forward().hf[L]), d1 = dist(view.ctx, 1), c = COLS(LW), ry = j => 96+j*44, a1 = fap(1), a2 = fap(2), a3 = fap(3, 0, 1.2);
+      head('Final vector', c[0], COL.violet); head('Every word', c[1], COL.yel, a1); head('Probabilities', c[2], COL.yel, a3);
+      chip(`“${view.ctx[L]}”`, c[0], 66, COL.white, 1, 104);
+      cells(v, c[0]-15, 104, 30, 26, true, 1, COL.violet);
+      d1.forEach(([w,p],j) => {
+        const oth = w==='Other', y0 = ry(j), b = view.d[j];
+        if (!oth) { curve(c[0]+22, 208, c[1]-60, y0); X.strokeStyle = rgba(COL.yel, .35*fap(1, j*.12, .5)); X.lineWidth = 1.5; X.stroke(); }
+        text(w, c[1]-66, y0, 17, oth ? rgba(COL.white, .6) : COL.white, 'right', a1);
+        if (oth) text('10 rare words', c[1]-56, y0, 13, COL.white, 'left', .55*a1);
+        else { cells(uRow(w), c[1]-56, y0-10, 13, 20, false, a1); text(f2(Math.log(p)), c[1]+58, y0, 16, COL.yel, 'left', a2); }
+        rr(c[2]-80, y0-10, Math.max(.1, 90*b[1]*a3), 20, 4); X.globalAlpha = a3; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
+        text(pct(b[1]), c[2]+16, y0, 14, COL.white, 'left', .85*a3);
+      });
+      text('demo scores', c[1]+80, 365, 13, COL.white, 'center', .5*a2);
+    }},
+  ln:{beats:[
+    it => { const [mu,v] = moments(lnIn(it, q0())); return say('Input', `${K('tok', `“${tokens[q0()]}”`)} comes in: mean ${N(f2(mu))}, spread ${N(f2(Math.sqrt(v)))}.`); },
+    () => say('Center', `Subtract the ${K('ln','mean')}: the bars now center on 0.`),
+    () => say('Scale', `Divide by the spread: ${K('ln','mean 0, spread 1')}.`)],
+    draw:(it, LW) => {
+      const x = lnIn(it, q0()), [mu,va] = moments(x), sd = Math.sqrt(va), c = COLS(LW), a1 = fap(1), a2 = fap(2);
+      const cur = x.map(e => (e-mu*a1)/(1+(sd-1)*a2));
+      head('In', c[0], COL.white); head(it.name, c[1], COL.violet); head('Out', c[2], COL.violet, a2);
+      chart(x, c[0], 190, 140, 1); chart(cur, c[1], 190, 230, 1, COL.violet); chart(layerNorm(x), c[2], 190, 140, a2);
+      text(foc.b===2 ? '÷ spread' : '− mean', c[1], 72, 18, COL.violet, 'center', foc.b ? fap(foc.b) : 0);
+    }},
+  ffn:{beats:[
+    it => say('Input', `${K('tok', `“${tokens[it.lane]}”`)} after LayerNorm: ${N(D)} numbers.`),
+    it => say('Hidden', `${N(12)} neurons; ${K('ffn', forward().blocks[it.k].ffn[it.lane].h.filter(v => v > 0).length+' light up')} (GELU > 0).`),
+    () => say('Output', `They combine into Δh, ${K('w','added back')} to the lane.`)],
+    draw:(it, LW) => {
+      const A = forward().blocks[it.k].ffn[it.lane], {W1,W2} = FW[it.k], c = COLS(LW), a = [1, fap(1), fap(2)], col = [A.x, A.h, A.y];
+      const pos = (l,j) => [c[l], 200+(j-(col[l].length-1)/2)*(l===1 ? 23 : 32)];
+      head('In: LN₂(h)', c[0], COL.white); head('Hidden · GELU', c[1], COL.teal, a[1]); head('Out: Δh', c[2], COL.yel, a[2]);
+      [[W1,0],[W2,1]].forEach(([Wm,l]) => Wm.forEach((row,j) => row.forEach((w,m) => {
+        const [x0,y0] = pos(l,m), [x1,y1] = pos(l+1,j);
+        X.beginPath(); X.moveTo(x0,y0); X.lineTo(x1,y1); X.strokeStyle = rgba(w > 0 ? COL.blue : COL.red, a[l+1]*(.06+.3*Math.abs(w)/(l ? .5 : 1))); X.lineWidth = 1; X.stroke(); })));
+      col.forEach((v,l) => v.forEach((e,j) => { const [x,y] = pos(l,j), c3 = SIGN(e), k = .25+.75*clamp(Math.abs(e));
+        X.globalAlpha = a[l]; dot(x, y, l===1 ? 8 : 10, `rgb(${c3.map(z => Math.round(40+(z-40)*k))})`, l===1 && e > 0 ? 14 : 0);
+        X.lineWidth = 1; X.strokeStyle = rgba(COL.white, .4); X.stroke(); X.globalAlpha = 1; }));
+    }},
+  out:{beats:[
+    () => say('Scores', `Demo ${K('out','scores')}, divided by temperature T = ${N(view.temp.toFixed(1))}.`),
+    () => say('Softmax', `Softmax makes them ${K('out','probabilities')}. With “Other”, they sum to 1.`),
+    () => view.mode==='greedy' ? say('Pick', `Greedy takes the highest: ${K('out', `“${view.d[0][0]}”`)} ${N(pct(view.d[0][1]))}.`)
+      : say('Pick', `Sampling draws one token, weighted by the ${K('out','bars')}.`)],
+    draw:(it, LW) => {
+      const d1 = dist(view.ctx, 1), c = COLS(LW), ry = j => 96+j*44, a1 = fap(1, 0, 1.2), a2 = fap(2), pk = view.mode==='greedy' ? 0 : view.pick;
+      head('Scores ÷ T', c[0], COL.yel); head('Softmax', c[1], COL.yel, a1); head('Probabilities', c[2], COL.yel, a1);
+      d1.forEach(([w,p],j) => { const y0 = ry(j), b = view.d[j][1];
+        text(w, c[0]+20, y0, 17, COL.white, 'right', w==='Other' ? .6 : 1);
+        text(w==='Other' ? '10 words' : f2(Math.log(p)/view.temp), c[0]+30, y0, 15, COL.yel, 'left', w==='Other' ? .5 : 1);
+        rr(c[2]-80, y0-10, Math.max(.1, 90*b*a1), 20, 4); X.globalAlpha = a1; X.fillStyle = j===0 ? COL.yel : w==='Other' ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
+        text(pct(b), c[2]+16, y0, 14, COL.white, 'left', .85*a1);
+        if (j===pk) { X.globalAlpha = a2; rr(c[2]-90, y0-17, 166, 34, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
+      arrow(c[1]-90, 206, c[1]+90, 206, COL.yel, a1); text('e^(score) / sum', c[1], 186, 15, COL.yel, 'center', a1);
+    }},
+};
+function sizeFocus(){
+  const w = fcv.clientWidth, h = Math.max(160, Math.min(w*400/(w >= 700 ? 900 : 620), innerHeight-300));
+  fcv.style.height = h+'px'; fcv.width = Math.round(w*DPR); fcv.height = Math.round(h*DPR);
+}
+function drawFocus(){
+  const w = fcv.clientWidth, h = fcv.clientHeight, LW = w >= 700 ? 900 : 620, fs = Math.min(w/LW, h/400), X0 = X, s0 = cam.s;
+  X = FX; cam.s = fs; minFont = 12/fs;
+  try {
+    X.setTransform(DPR,0,0,DPR,0,0); X.fillStyle = '#0d0f14'; X.fillRect(0,0,w,h);
+    X.translate((w-LW*fs)/2, (h-400*fs)/2); X.scale(fs,fs);
+    FOCUS[foc.it.kind].draw(foc.it, LW);
+  } finally { X = X0; cam.s = s0; minFont = 0; }
+}
+function beat(b){
+  const F = FOCUS[foc.it.kind], n = F.beats.length, last = b >= n-1;
+  foc.b = clamp(b, 0, n-1); foc.t = 0;
+  const html = F.beats[foc.b](foc.it);
+  $('#fcap').innerHTML = `<div>${html}</div>`; fcv.setAttribute('aria-label', $('#fcap').textContent);
+  $('#fstep').textContent = `${foc.b+1} / ${n}`;
+  $('#fback').setAttribute('aria-disabled', foc.b===0);
+  $('#fnext').textContent = last ? '↺ From start' : 'Next →';
+}
+function openFocus(it){
+  if (!FOCUS[it.kind]) return;
+  if (!fd.open) opener = document.activeElement;
+  stopPart(); foc = {it, b:0, t:0};
+  $('#ftitle').textContent = nameOf(it);
+  const t = topicById(TOPIC[it.kind]), url = t && topicUrl(t);
+  $('#flesson').innerHTML = url ? `<a class="btn" href="${url}">▶ Open lesson</a>` : '';
+  if (!fd.open) fd.showModal();
+  sizeFocus(); beat(0); $('#fnext').focus();
+}
+fd.addEventListener('close', () => {
+  if (fd.open) return;   // the close event is async: a quick reopen already took over
+  foc = null;
+  if (location.hash.startsWith('#focus-')) history.replaceState(null, '', location.hash.replace('#focus-', '#'));
+  if (opener && opener.isConnected && opener!==document.body) opener.focus();
+});
+fd.addEventListener('click', e => { if (e.target===fd) fd.close(); });   // a click on the dimmed backdrop
+$('#fclose').onclick = () => fd.close();
+$('#fback').onclick = () => foc.b > 0 && beat(foc.b-1);
+$('#fnext').onclick = () => beat(foc.b < FOCUS[foc.it.kind].beats.length-1 ? foc.b+1 : 0);
+$('#freplay').onclick = () => beat(foc.b);
+$('#frun').onclick = () => { const it = foc.it; fd.close(); select(it); $('#prun').click(); };
+$('#pfocus').onclick = () => openFocus(sel);
+
 // ---- drawing helpers ----
 const rgba = (hex,a) => `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
 function rr(x,y,w,h,r){ X.beginPath(); X.roundRect(x,y,w,h,r); }
@@ -637,7 +868,9 @@ function box(it,color,p,alpha=1,fillA=.07){
   X.lineWidth = (1.4+1.6*p)/cam.s; X.strokeStyle = color; X.stroke();
   X.restore();
 }
+let minFont = 0;   // focus view on phones: keep canvas text ≥ 12 CSS px
 function text(t,x,y,size,color,align='center',alpha=1,font='system-ui,sans-serif'){
+  size = Math.max(size, minFont);
   if (size*cam.s < 3.5 || alpha <= .01) return;
   X.globalAlpha = alpha; X.fillStyle = color; X.textAlign = align; X.textBaseline = 'middle';
   X.font = `${size}px ${font}`; X.fillText(t,x,y); X.globalAlpha = 1;
@@ -654,12 +887,13 @@ function drawLN(it, label, ia){
   text(label, it.x+it.w/2, TOP-9, 9, COL.violet, 'center', ia);
 }
 
-let attnF = 0;
+let attnF = 0, hot = null;
+const bF = [0,0,0];   // per-block detail: 0 = one clean box (overview), 1 = LN, attention, FFN and adds drawn
 function drawBlock(k){
-  const b = byId['b'+k], bx = b.x, n = tokens.length, F = forward().blocks[k];
-  const ia = Math.max(.45, da(b,300,520));
-  box(b, COL.blue, pulse(b.x,b.x+b.w)*.35, 1, .03);
-  text(b.name, bx+b.w/2, 44, 26, COL.blue, 'center', 1, 'Georgia,serif');
+  const b = byId['b'+k], bx = b.x, n = tokens.length, F = forward().blocks[k], ia = bF[k];
+  box(b, COL.blue, pulse(b.x,b.x+b.w)*.5, 1, .1-.07*ia);
+  text(b.name, bx+b.w/2, 44, 26, COL.blue, 'center', 1);
+  if (ia < .02) return;   // overview: one clean box; the inside appears when you zoom or click in
   drawLN(byId['b'+k+'ln1'], 'LN₁', ia); drawLN(byId['b'+k+'ln2'], 'LN₂', ia);
   // Attention: curves from keys (left) into each query (right); selected: one query highlighted
   const at = byId['b'+k+'at'], af = sel===at ? attnF : 0, q = Math.min(attnQ, n-1), x0 = at.x+24, x1 = at.x+at.w-24;
@@ -675,8 +909,8 @@ function drawBlock(k){
       if (i===q) text(w.toFixed(2), at.x+3, y0+11, 6, COL.white, 'left', af);
     }
     dot(x0, LY(i), 3, rgba(COL.orange, ia)); dot(x1, LY(i), 3, rgba(i===q && af>.5 ? COL.yel : COL.orange, ia), pi*16);
-    text(tokens[i], at.x+3, LY(i)-9, 6, COL.white, 'left', af*.8, 'Georgia,serif');
-    text(tokens[i], at.x+at.w-3, LY(i)-9, 6, COL.yel, 'right', af*(i===q ? 1 : .3), 'Georgia,serif');
+    text(tokens[i], at.x+3, LY(i)-9, 6, COL.white, 'left', af*.8);
+    text(tokens[i], at.x+at.w-3, LY(i)-9, 6, COL.yel, 'right', af*(i===q ? 1 : .3));
   }
   text('keys · weight (demo scores)', at.x+3, at.y+at.h-6, 5, COL.white, 'left', af*.6);
   text('query', at.x+at.w-3, at.y+at.h-6, 5, COL.yel, 'right', af*.6);
@@ -690,7 +924,7 @@ function drawBlock(k){
   }
   text('add', bx+210, TOP-9, 9, COL.yel, 'center', ia*.8);
   text('add', bx+406, TOP-9, 9, COL.yel, 'center', ia*.8);
-  text('dashed = residual stream: it skips each sublayer, whose output is added back at ⊕', bx+210, TOP+HL+9, 8, COL.blue, 'center', ia*.8, 'Georgia,serif');
+  text('dashed = residual stream: it skips each sublayer, whose output is added back at ⊕', bx+210, TOP+HL+9, 8, COL.blue, 'center', ia*.8);
   for (let i=0;i<6;i++) drawFFN(k,i,ia,F);
   text('FFN (per token)', bx+262+65, TOP-9, 11, COL.teal, 'center', ia);
 }
@@ -738,67 +972,70 @@ function draw(){
   for (let x=Math.floor(a.x/gs)*gs; x<b.x; x+=gs) for (let y=Math.floor(a.y/gs)*gs; y<b.y; y+=gs) X.fillRect(x-.9/s, y-.9/s, 1.8/s, 1.8/s);
 
   // the text so far (generated part in yellow), with blinking cursor
-  X.font = '30px Georgia,serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
+  X.font = '500 30px system-ui,sans-serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
   const s1 = detok(PRESETS[pi].tokens), sent = detok(allTok());
   X.fillStyle = COL.white; X.fillText(s1, 0, 6);
   X.fillStyle = COL.yel; X.fillText(sent.slice(s1.length), X.measureText(s1).width, 6);
   const cw = X.measureText(sent).width;
   if (Math.floor(time*2)%2 || RM.matches) X.fillRect(cw+8, -8, 3, 28);
 
-  // residual stream: sublayer path (thin, solid) and dashed lane that skips each sublayer
+  // residual stream: one simple line per token; inside a zoomed block, the sublayer path (thin) and the dashed skip arcs
   for (let i=0;i<6;i++) {
-    const y = LY(i);
-    X.beginPath();
-    for (const bx of BX) { X.moveTo(bx+8,y); X.lineTo(bx+210,y); X.moveTo(bx+222,y); X.lineTo(bx+406,y); }
-    X.strokeStyle = rgba(COL.white, .22*laneA[i]); X.lineWidth = 1.2/s; X.stroke();
-    X.setLineDash([10,8]); X.lineDashOffset = RM.matches ? 0 : -time*30;
-    X.beginPath(); X.moveTo(96, y);
-    const skip = (s0,e) => { X.lineTo(s0,y); X.quadraticCurveTo(s0+2,y-38,s0+18,y-38); X.lineTo(e-18,y-38); X.quadraticCurveTo(e-2,y-38,e,y); };
-    for (const bx of BX) { skip(bx+8, bx+210); skip(bx+222, bx+406); }
-    X.lineTo(1594, y);
-    X.strokeStyle = rgba(COL.blue, .55*laneA[i]); X.lineWidth = 2/s; X.stroke();
-    X.setLineDash([]);
-    for (const bx of BX) for (const sx of [bx+8, bx+222]) dot(sx, y, 3, rgba(COL.blue, laneA[i]));
+    const y = LY(i), la = laneA[i];
+    X.lineWidth = 2/s; X.strokeStyle = rgba(COL.blue, .5*la);
+    X.beginPath(); X.moveTo(96, y); for (const bx of BX) { X.lineTo(bx+8, y); X.moveTo(bx+406, y); } X.lineTo(1594, y); X.stroke();
+    BX.forEach((bx,k) => {
+      const ia = bF[k];
+      if (ia < 1) { X.strokeStyle = rgba(COL.blue, .5*la*(1-ia)); X.beginPath(); X.moveTo(bx+8, y); X.lineTo(bx+406, y); X.stroke(); }
+      if (ia < .02) return;
+      X.beginPath(); X.moveTo(bx+8,y); X.lineTo(bx+210,y); X.moveTo(bx+222,y); X.lineTo(bx+406,y);
+      X.strokeStyle = rgba(COL.white, .22*la*ia); X.lineWidth = 1.2/s; X.stroke();
+      X.setLineDash([10,8]); X.lineDashOffset = RM.matches ? 0 : -time*30;
+      const skip = (s0,e) => { X.lineTo(s0,y); X.quadraticCurveTo(s0+2,y-38,s0+18,y-38); X.lineTo(e-18,y-38); X.quadraticCurveTo(e-2,y-38,e,y); };
+      X.beginPath(); X.moveTo(bx+8, y); skip(bx+8, bx+210); skip(bx+222, bx+406);
+      X.strokeStyle = rgba(COL.blue, .55*la*ia); X.lineWidth = 2/s; X.stroke(); X.setLineDash([]);
+      for (const sx of [bx+8, bx+222]) dot(sx, y, 3, rgba(COL.blue, la*ia));
+    });
   }
 
   // tokens
-  text('Tokens', 50, 44, 22, COL.white, 'center', .9, 'Georgia,serif');
+  text('Tokens', 50, 44, 22, COL.white, 'center', .9);
   const pk = prun && prun.it.kind;
   for (let i=0;i<6;i++) {
     const has = i < n, p = has ? pulse(-100, 60, i) : 0;
     box({x:6, y:LY(i)-18, w:88, h:36}, has ? COL.white : COL.yel, p, laneA[i], .05);
-    text(has ? tokens[i] : '?', 50, LY(i)+1, has && tokens[i].length > 6 ? 15 : 20, has ? COL.white : COL.yel, 'center', laneA[i], 'Georgia,serif');
+    text(has ? tokens[i] : '?', 50, LY(i)+1, has && tokens[i].length > 6 ? 15 : 20, has ? COL.white : COL.yel, 'center', laneA[i]);
     if (has && pk==='embed') text('id '+tid(tokens[i]), 50, LY(i)+27, 9, COL.yel, 'center', .8);
   }
   // embeddings: each token becomes a vector of colored cells (blue +, red −)
   const em = byId.emb, h0 = forward().h0;
-  box(em, COL.white, pulse(em.x, em.x+em.w)*.5, 1, .03);
-  text('Embed', em.x+em.w/2, 44, 22, COL.white, 'center', .9, 'Georgia,serif');
+  box(em, COL.teal, pulse(em.x, em.x+em.w)*.5, 1, .05);
+  text('Embed', em.x+em.w/2, 44, 22, COL.white, 'center', .9);
   for (let i=0;i<n;i++) {
     const p = pulse(em.x, em.x+em.w, i);
     const ex = pk==='embed' ? embX(prun.t, i) : 1e9;   // part run: the row fills in as the lookup arrives
     h0[i].forEach((x,j) => { if (em.x+8+j*8.8 > ex) return; X.fillStyle = rgba(x>0 ? COL.blue : COL.red, (.25+.75*clamp(Math.abs(x)))*laneA[i]); X.fillRect(em.x+8+j*8.8, LY(i)-12, 7.4, 24); });
-    if (p > .05) { X.save(); X.shadowColor = COL.white; X.shadowBlur = 18*p*DPR; X.strokeStyle = rgba(COL.white, p); X.lineWidth = 2/s; X.strokeRect(em.x+5, LY(i)-15, 76, 30); X.restore(); }
+    if (p > .05) { X.save(); X.shadowColor = COL.teal; X.shadowBlur = 18*p*DPR; X.strokeStyle = rgba(COL.teal, p); X.lineWidth = 2/s; X.strokeRect(em.x+5, LY(i)-15, 76, 30); X.restore(); }
   }
   for (let k=0;k<3;k++) drawBlock(k);
 
   // final LN, unembedding, output bars
-  drawLN(byId.lnf, 'final LN', 1);
-  const un = byId.un, ou = byId.out;
-  box(un, COL.white, pulse(un.x-10, un.x+un.w+20), 1, .04);
-  text('Unembed', un.x+un.w/2, 44, 22, COL.white, 'center', .9, 'Georgia,serif');
+  box(byId.lnf, COL.violet, pulse(1594, 1614), 1, .14);
+  const un = byId.un, ou = byId.out, od = sel===ou ? 1 : da(ou, 380, 520);   // small print only when Output is large on screen
+  box(un, COL.yel, pulse(un.x-10, un.x+un.w+20), 1, .05);
+  text('Unembed', un.x+un.w/2, 44, 22, COL.white, 'center', .9);
   const ctx = view.ctx, d = view.d, mk = view.pick, VL = ctx.length-1;
   X.beginPath(); X.moveTo(1614, LY(VL)); X.lineTo(un.x+un.w/2, LY(VL)); X.quadraticCurveTo(1712, LY(VL), ou.x, MID);
   X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();
-  text('Next token', ou.x+ou.w/2, 44, 22, COL.yel, 'center', .9, 'Georgia,serif');
+  text('Next token', ou.x+ou.w/2, 44, 22, COL.yel, 'center', .9);
   box(ou, COL.yel, pulse(ou.x-20, ou.x+ou.w)*.6, 1, .03);
   // bars = softmax(z / T) for the snapshot context; a yellow outline marks the token picked from it
-  text(`P(next token | … “${ctx[VL]}”)`, ou.x+ou.w/2, ou.y+24, 14, COL.white, 'center', .85);
-  text(`${view.mode==='greedy' ? 'greedy: highest-scoring token' : 'sampling: draw by bar size'} · T = ${view.temp.toFixed(1)}`, ou.x+ou.w/2, ou.y+46, 12, COL.yel, 'center', .75);
-  text('Demo scores: preset per prompt (real math under More)', ou.x+ou.w/2, ou.y+ou.h-14, 10, COL.white, 'center', .55);
+  text(`P(next token | … “${ctx[VL]}”)`, ou.x+ou.w/2, ou.y+24, 14, COL.white, 'center', .85*od);
+  text(`${view.mode==='greedy' ? 'greedy: highest-scoring token' : 'sampling: draw by bar size'} · T = ${view.temp.toFixed(1)}`, ou.x+ou.w/2, ou.y+46, 12, COL.yel, 'center', .75*od);
+  text('Demo scores: preset per prompt (real math under More)', ou.x+ou.w/2, ou.y+ou.h-14, 10, COL.white, 'center', .55*od);
   if (!run || run.t > T+1.6) d.forEach(([w,p],j) => {
     const y = ou.y+82+j*40, len = 140*p*ease(grow), top = j===0, oth = w==='Other';
-    text(w, ou.x+92, y, oth ? 14 : 18, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85, oth ? 'system-ui,sans-serif' : 'Georgia,serif');
+    text(w, ou.x+92, y, oth ? 14 : 18, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85);
     X.save(); if (top) { X.shadowColor = COL.yel; X.shadowBlur = 10*DPR*grow; }
     rr(ou.x+100, y-11, Math.max(len, .1), 22, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill(); X.restore();
     text(pct(p), ou.x+ou.w-12, y, 14, COL.white, 'right', .8);
@@ -811,6 +1048,7 @@ function draw(){
   if (!RM.matches) for (const p of P) {
     for (let t=5;t>=0;t--) dot(p.x-t*7/s, p.y, (6-t*.8)/s*(p.r || 1), rgba(COL.yel, t ? .14 : 1), t ? 0 : 20);
   }
+  if (hot && hot!==sel) { X.strokeStyle = rgba(COL.white, .5); X.lineWidth = 1.5/s; rr(hot.x-4, hot.y-4, hot.w+8, hot.h+8, 10); X.stroke(); }
   if (sel.kind!=='model') {
     X.setLineDash([6/s,5/s]); X.strokeStyle = rgba(COL.yel, .8); X.lineWidth = 1.5/s;
     rr(sel.x-4, sel.y-4, sel.w+8, sel.h+8, 10); X.stroke(); X.setLineDash([]);
@@ -825,14 +1063,17 @@ function frame(now){
   for (const key of ['x','y','cx','cy']) cam[key] += (tgt[key]-cam[key])*k;
   cam.s = Math.exp(Math.log(cam.s) + (Math.log(tgt.s)-Math.log(cam.s))*k);
   step(dt); stepPart(dt); P = prun ? partDots() : particles();
+  if (foc) { foc.t += dt; drawFocus(); }
   for (let i=0;i<6;i++) laneA[i] += ((i<tokens.length ? 1 : .15)-laneA[i])*k;
   attnF += ((sel.kind==='attn' ? 1 : 0)-attnF)*k;
+  BX.forEach((_,i) => { const b = byId['b'+i]; bF[i] += ((sel===b || sel.parent===b.id ? 1 : da(b, 520, 820))-bF[i])*k; });
   draw();
 }
 function resize(){
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
   C.width = Math.round(W*DPR); C.height = Math.round(H*DPR);
   fit(sel, true);
+  if (fd.open) sizeFocus();
 }
 addEventListener('resize', resize);
 view = snap(tokens); updatePlay(); resize(); select(byId.model); Object.assign(cam, tgt); route();
