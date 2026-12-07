@@ -313,6 +313,8 @@ function viewRect(){
   const bot = capEl.getBoundingClientRect().top;
   $('#jump').style.bottom = H - bot + 8 + 'px';
   r.h = bot - 10 - r.y;
+  if (r.h < 120) { r.y = 50; r.h = Math.max(bot - 60, 60); }   // short screens: let the panel overlap instead of leaving no canvas
+  r.w = Math.max(r.w, 60);
   return r;
 }
 function fit(it, instant){

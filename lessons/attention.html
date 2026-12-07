@@ -919,7 +919,7 @@ const STEPS = [
     ctl: () => [$('temp').parentElement],
     math: () => M(`${ij('a')}${mo('=')}${frac(sup(mi('e'), mrow(ij('s'), mo('/'), mi('τ'))), `${sum(kSet())}${sup(mi('e'), mrow(ij('s', 'i', 'k'), mo('/'), mi('τ')))}`)}`) + para('The sum runs over the keys the token can see. τ = 1 is standard attention.') },
   { id: 'mix', name: 'Mix values', ch: [61, 74.5],
-    cap: () => `The output z of ${qt()} is a weighted sum of value vectors: ` + range(NT()).map(j => `${pct(R.A[QI][j])} of “${TOK[j]}”`).join(', ') + '.',
+    cap: () => `The output z of ${qt()} is a weighted sum of value vectors: ` + range(NT()).map(j => `${R.A[QI][j] > 0 && R.A[QI][j] < .005 ? '<1%' : pct(R.A[QI][j])} of “${TOK[j]}”`).join(', ') + '.',
     ctl: () => ['Query', $('qpick')],
     math: () => M(`${sub(mi('z'), mi('i'))}${mo('=')}${sum(kSet('j'))}${ij('a')}${sub(mi('v'), mi('j'))}`) + M(`${mi('Z')}${mo('=')}${mi('A')}${mi('V')}`) },
   { id: 'multihead', name: 'Multi-head', ch: [76, 92.5],
@@ -948,6 +948,7 @@ function dockText() {
   const r = STEPS[step].row?.(), mk = STEPS[step].id === 'mask' && PS.mask;
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
   $('cap').textContent = STEPS[step].cap?.() || '';
+  if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
 }
