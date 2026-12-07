@@ -13,6 +13,7 @@ canvas.drag{cursor:grabbing}
 .ui{position:fixed;z-index:2}
 button,.btn{font:inherit;color:var(--fg);background:#15171ecc;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;backdrop-filter:blur(6px);text-decoration:none;display:inline-block}
 button:hover,.btn:hover{border-color:var(--blue)}
+[hidden]{display:none!important}
 button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-color:var(--line)}
 :focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 #crumb,#kids{top:12px;left:12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:60vw}
@@ -22,20 +23,19 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #crumb button[aria-current]{color:var(--blue);border-color:var(--blue)}
 #crumb span{opacity:.4}
 #ctrl{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
-#ctrl button{min-width:40px}
+#ctrl select{font:inherit;color:var(--fg);background:#15171e;border:1px solid var(--line);border-radius:999px;padding:8px 10px;max-width:46vw}
+#ctrl button{white-space:nowrap}
 #run{background:#58C4DD26;border-color:var(--blue);color:#d4f4ff;font-weight:600;white-space:nowrap}
 #jump{display:none;right:8px;font-size:14px;padding:6px 12px;border-color:var(--yellow);color:var(--yellow)}
-#play{bottom:144px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;padding:8px 10px;font-size:13px;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px)}
-#play button,#play select{font:inherit;padding:3px 10px}
-#play select{color:var(--fg);background:#15171e;border:1px solid var(--line);border-radius:999px}
+#play{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0 4px;font-size:13px}
+#play button{font:inherit;padding:3px 10px}
 #play label{display:flex;align-items:center;gap:6px}
 #play [aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
 #play .ok{border-color:var(--teal);color:var(--teal)}
-#try{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:6px}
-body.deep #try{display:none}
+#try{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #temp{width:110px;accent-color:var(--yellow)}
-#gen{border-color:var(--blue);color:#d4f4ff;font-weight:600}
-#panel{top:12px;right:12px;width:380px;max-height:calc(100vh - 300px);overflow:auto;background:#11131add;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px)}
+#play #gen{background:var(--blue);border-color:var(--blue);color:#0b0d10;font-weight:600;padding:6px 14px}
+#panel{top:12px;right:12px;width:380px;max-height:calc(100vh - 170px);overflow:auto;background:#11131add;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px)}
 #panel.closed{width:auto}
 #panel.closed #pbody{display:none}
 #phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -57,6 +57,8 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 #math math{font-size:1em;margin:8px 0;max-width:100%;overflow-x:auto;font-family:"STIX Two Math","Cambria Math","Latin Modern Math","DejaVu Sans",serif}
 #math p{margin:6px 2px 0;font-size:12px;opacity:.6}
 #note{bottom:20px;left:14px;font-size:12px;opacity:.5}
+#hint{top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border:1px solid var(--yellow);border-radius:999px;background:#11131add;color:#fff3c4;white-space:nowrap}
+#hint button{padding:2px 9px;font-size:13px}
 #cap{bottom:66px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));height:68px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 18px;font-size:16px;line-height:1.4;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);transition:opacity .25s}
 #cap b{color:var(--yellow);font-weight:600}
 @media (prefers-reduced-motion:reduce){#cap{transition:none}}
@@ -64,19 +66,14 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 @media (max-width:640px){
   #panel{top:76px;left:8px;right:8px;width:auto;max-height:40vh}
   #panel.closed{left:auto}
-  #note{bottom:auto;top:46px}
-  #note span{display:none}
+  #note{bottom:auto;top:12px}
+  #hint{top:40px;font-size:13px}
+  #crumb:not([hidden])~#note{display:none}
   #cap{height:96px;font-size:14.5px;padding:6px 12px}
   #crumb,#kids{max-width:94vw}
   #jump{display:block}
-  #play{bottom:170px;padding:6px;gap:6px}
-  #play .w{display:none}
-  #play button,#play select{padding:3px 8px}
-  #temp{width:80px}
-  #try{flex-wrap:wrap}
-  #try>span{display:none}
   #try button{font-size:12px}
-  body.deep #play{display:none}
+  #ctrl .w{display:none}
 }
 </style>
 </head>
@@ -84,9 +81,17 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 <canvas id="c" role="img" aria-label="Interactive map of a small transformer language model"></canvas>
 <nav id="crumb" class="ui" aria-label="Zoom path"></nav>
 <nav id="kids" class="ui" aria-label="Parts inside the current view"></nav>
-<aside id="panel" class="ui closed" aria-live="polite">
+<aside id="panel" class="ui closed" aria-live="polite" hidden>
   <div id="phead"><h2 id="ptitle">Model</h2><button id="ptog" aria-expanded="false" aria-controls="pbody">Details</button></div>
   <div id="pbody">
+    <div id="play" role="group" aria-label="Play with the next token" hidden>
+      <button id="gen"></button>
+      <button id="reroll">↻ Re-roll</button>
+      <button id="reset">Reset</button>
+      <span id="mode" role="group" aria-label="Decoding"><button id="greedy">Greedy</button> <button id="sample">Sample</button></span>
+      <label><span>Temperature</span><input id="temp" type="range" min="0.1" max="2" step="0.1" value="1" aria-label="Temperature"><output id="tval" for="temp">1.0</output></label>
+      <div id="try"><span>Try this:</span> <button></button> <button></button> <button></button></div>
+    </div>
     <p id="desc"></p>
     <div id="lessonSlot"></div>
     <div id="attnUI" hidden>
@@ -100,24 +105,15 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   </div>
 </aside>
 <div id="ctrl" class="ui">
-  <button id="back" aria-label="Zoom out one level (Escape)">←</button>
-  <button id="zout" aria-label="Zoom out">−</button>
-  <button id="run">▶ Run inference</button>
-  <button id="zin" aria-label="Zoom in">+</button>
-  <button id="fit" aria-label="Show whole model">⤢</button>
+  <select id="preset" aria-label="Prompt"></select>
+  <button id="run">▶ Run</button>
+  <button id="back" aria-label="Zoom out one level (Escape)" hidden>←<span class="w"> Back</span></button>
+  <button id="fit" aria-label="Show whole model" hidden>⤢<span class="w"> Fit</span></button>
 </div>
 <button id="jump" class="ui">Jump to output ⇥</button>
-<div id="play" class="ui" role="group" aria-label="Play with the model">
-  <label><span class="w">Prompt</span> <select id="preset" aria-label="Prompt"></select></label>
-  <span id="mode" role="group" aria-label="Decoding"><button id="greedy">Greedy</button> <button id="sample">Sample</button></span>
-  <label><span>T<span class="w">emperature</span></span><input id="temp" type="range" min="0.1" max="2" step="0.1" value="1" aria-label="Temperature"><output id="tval" for="temp">1.0</output></label>
-  <button id="gen"></button>
-  <button id="reroll" title="New seed, redo the last pick">↻ Re-roll<span class="w"> · <span id="seed"></span></span></button>
-  <button id="reset">Reset</button>
-  <div id="try"><span>Try this:</span> <button></button> <button></button> <button></button></div>
-</div>
 <div id="cap" class="ui" aria-live="polite"></div>
-<div id="note" class="ui">Toy model, illustrative values<span> · drag to pan · scroll / pinch to zoom · click a part</span></div>
+<div id="note" class="ui">Toy model · drag to pan, scroll to zoom</div>
+<div id="hint" class="ui" role="note">Click any part to look inside, or press Run. <button id="hintX" aria-label="Dismiss hint">✕</button></div>
 <script>
 const $ = s => document.querySelector(s);
 const C = $('#c'), X = C.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -250,7 +246,7 @@ const pct = p => (p*100).toFixed(1)+'%';
 const decodeTxt = v => v.mode==='greedy' ? `Greedy decoding picks the highest-scoring token: “${v.d[0][0]}” (${pct(v.d[0][1])}).`
   : `Sampling draws one at random, weighted by the bars (T = ${v.temp.toFixed(1)}, seed ${v.seed}).`;
 const CAP = {
-  model:() => `A tiny GPT reads “${detok(PRESETS[pi].tokens)}” and predicts the next token. Press <b>Run</b> to watch it work, or play below: prompt, decoding, temperature.`,
+  model:() => `A tiny GPT reads “${detok(PRESETS[pi].tokens)}” and predicts the next token. Press <b>Run</b> to watch.`,
   tokens:'<b>Tokens:</b> the sentence is cut into pieces, one lane each. The model never sees letters, only these pieces.',
   embed:'<b>Embedding:</b> each token becomes a vector of numbers (blue +, red −). These toy vectors are random; training is what makes them meaningful.',
   block:'<b>Transformer block (pre-LN):</b> each sublayer reads a normalized copy of the lane and adds its result back (⊕). The dashed residual stream skips around both.',
@@ -272,7 +268,7 @@ const PHASE = {
   score:() => `<b>Scoring:</b> only the last token’s vector (“${run.ctx[run.ctx.length-1]}”) goes through the final LayerNorm and unembedding: one score per vocabulary word.`,
   softmax:() => `<b>Softmax:</b> the scores become probabilities that sum to 100% (before rounding). ${decodeTxt(view)}`,
   append:() => `<b>“${lastPick.w}” is appended.</b> ` + (run.left ? 'Generating text is this loop: predict one token, append it, run again.' : `The text now reads “${detok(allTok())}”.`),
-  done:() => `<b>Done:</b> ${view.mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Tap any part to see how it works.`,
+  done:() => `<b>Done:</b> ${view.mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Now press <b>Generate next token</b>, or click any part to look inside.`,
   gen:() => `<b>Generate:</b> the model reads all ${view.ctx.length} tokens, then ${view.mode==='greedy' ? 'greedy decoding takes the highest-scoring token' : `draws one token from softmax(score / ${view.temp.toFixed(1)}) with seed ${view.seed}`}.`,
   picked:() => `<b>Picked “${lastPick.w}”</b> (${lastPick.bucket ? `one of the 10 “Other” words: bucket ${pct(lastPick.bucket)}, this word ${pct(lastPick.p)}` : pct(lastPick.p)+' chance'}${view.mode==='greedy' ? ', greedy' : `, T = ${view.temp.toFixed(1)}, seed ${view.seed}`}). ${streak>1 ? `Same pick ${streak}× in a row. ` : ''}`
     + (extra ? 'The toy context (6 tokens) is full: press Reset to go again.' : 'Generate again to continue, or Re-roll.'),
@@ -303,12 +299,12 @@ function caption(t){
 const cam = {x:1000,y:230,s:.6,cx:0,cy:0}, tgt = {...cam};
 let sel = byId.model;
 const panel = $('#panel'), play = $('#play');
+let loose = false;   // camera moved by hand: show Fit
 function viewRect(){
   const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
-  document.body.classList.toggle('deep', !panel.classList.contains('closed') && sel.kind!=='model' && sel.kind!=='out');   // deep view: phones hide the play deck, desktop hides the challenges
-  if (W <= 640) r.y = p.bottom + 8;
-  else if (!panel.classList.contains('closed')) r.w = p.left - 10;
-  const pr = play.getBoundingClientRect(), bot = pr.height ? pr.top : capEl.getBoundingClientRect().top;
+  if (W <= 640) r.y = Math.max(p.bottom, 72) + 8;
+  else if (p.width && !panel.classList.contains('closed')) r.w = p.left - 10;
+  const bot = capEl.getBoundingClientRect().top;
   $('#jump').style.bottom = H - bot + 8 + 'px';
   r.h = bot - 10 - r.y;
   return r;
@@ -328,25 +324,29 @@ function zoomAt(sx,sy,f){
   tgt.s = clamp(tgt.s*f, .1, 40);
   tgt.x = w.x-(sx-tgt.cx)/tgt.s; tgt.y = w.y-(sy-tgt.cy)/tgt.s;
   if (RM.matches) Object.assign(cam, tgt);
+  loose = true; navUI();
 }
 
 // ---- selection, breadcrumb, child buttons, panel ----
 const runBtn = $('#run');
-const runLabel = () => runBtn.textContent = !run ? '▶ Run inference' : run.paused ? '▶ Resume' : '↻ Restart';
+const runLabel = () => runBtn.textContent = !run ? '▶ Run' : run.paused ? '▶ Resume' : '↻ Restart';
+const hideHint = () => { $('#hint').hidden = true; sessionStorage.hint = 1; };
+const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loose || sel.parent && sel.parent!=='model'); };
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
-  sel = it;
-  if (it.kind!=='model') setPanel(!(it.kind==='out' && W <= 640));   // phones: keep the bars big next to the play deck
+  sel = it; loose = false; navUI();
+  panel.hidden = it.kind==='model'; play.hidden = it.kind!=='out';   // Details only for a clicked part; decoding lives in Output
+  if (it.kind!=='model') { setPanel(true); hideHint(); }
   const [d, mathHtml] = INFO[it.kind];
   $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d + (it.note ? ' '+it.note : ''); $('#math').innerHTML = mathHtml;
-  $('#lessonSlot').innerHTML = it.kind==='model' ? '' : LESSONS[it.kind] ? `<a id="lesson" class="btn" href="${LESSONS[it.kind]}">▶ Play lesson</a>` : '<button id="lesson" disabled>Lesson coming soon</button>';
+  $('#lessonSlot').innerHTML = LESSONS[it.kind] ? `<a id="lesson" class="btn" href="${LESSONS[it.kind]}">▶ Play lesson</a>` : '';
   refreshAttn();
   $('#jump').style.visibility = it.kind==='out' ? 'hidden' : '';
   caption(capFor(it));
   const hadFocus = document.activeElement && document.activeElement.closest('#crumb,#kids');
   const chain = []; for (let c=it; c; c=byId[c.parent]) chain.unshift(c);
-  const nav = $('#crumb'); nav.innerHTML = '';
+  const nav = $('#crumb'); nav.innerHTML = ''; nav.hidden = chain.length < 2;
   chain.forEach((c,i) => {
     if (i) nav.append(Object.assign(document.createElement('span'), {textContent:'›'}));
     const b = btn(nameOf(c), () => select(c));
@@ -384,11 +384,11 @@ $('#mathBtn').onclick = e => { const m = $('#math'); m.hidden = !m.hidden; e.tar
 $('#back').onclick = back;
 $('#fit').onclick = () => select(byId.model);
 $('#jump').onclick = () => { const on = run && !run.paused; select(byId.out); if (on) { run.paused = false; runLabel(); } };
-$('#zin').onclick = () => zoomAt(tgt.cx, tgt.cy, 1.5);
-$('#zout').onclick = () => zoomAt(tgt.cx, tgt.cy, 1/1.5);
+$('#hintX').onclick = hideHint;
+if (sessionStorage.hint) hideHint();
 runBtn.onclick = () => {
   if (run && run.paused) { run.paused = false; runLabel(); return; }
-  run = null; resetText(); setPanel(false); select(byId.model); startRun(1, false);   // every run starts at the input
+  hideHint(); run = null; resetText(); select(byId.model); startRun(1, false);   // every run starts at the input
 };
 // ---- play deck: prompt presets, decoding, challenges (all read the same state as the map) ----
 function startRun(left, quick){ run = {t:0, pass:0, left, quick, ctx:tokens.slice()}; run.v = view = snap(run.ctx); grow = 0; runLabel(); updatePlay(); if (quick) caption(PHASE.gen); }
@@ -398,8 +398,8 @@ function afterTokens(){   // tokens changed outside a run: keep selection, names
 }
 function resetText(){ tokens = PRESETS[pi].tokens.slice(); extra = ''; grow = 1; lastPick = null; streak = 0; view = snap(tokens); afterTokens(); }
 function updatePlay(){
-  const g = $('#gen'); g.setAttribute('aria-disabled', !!(run || extra)); g.innerHTML = extra ? 'Context full<span class="w"> (6 tokens)</span>' : 'Generate<span class="w"> next token</span>';
-  for (const b of [$('#reroll'), $('#reset')]) b.setAttribute('aria-disabled', !!run); $('#seed').textContent = 'seed '+seed;
+  const g = $('#gen'); g.setAttribute('aria-disabled', !!(run || extra)); g.textContent = extra ? 'Context full (6 tokens)' : 'Generate next token';
+  for (const b of [$('#reroll'), $('#reset')]) b.setAttribute('aria-disabled', !!run); $('#reroll').title = `New seed (now ${seed}), redo the last pick`;
   for (const b of $('#mode').children) b.setAttribute('aria-pressed', b.id===mode);
   $('#try').querySelectorAll('button').forEach((b,i) => {
     const c = CH[i];
@@ -425,8 +425,8 @@ play.addEventListener('click', e => { if (e.target.closest('[aria-disabled=true]
 addEventListener('keydown', e => {
   const typing = e.target.closest('button,input,select');
   if (e.key==='Escape') back();
-  else if (!typing && (e.key==='+'||e.key==='=')) $('#zin').click();
-  else if (!typing && e.key==='-') $('#zout').click();
+  else if (!typing && (e.key==='+'||e.key==='=')) zoomAt(tgt.cx, tgt.cy, 1.5);
+  else if (!typing && e.key==='-') zoomAt(tgt.cx, tgt.cy, 1/1.5);
 });
 const route = () => { if (location.hash==='#attention') select(byId.b0at); };
 
@@ -462,6 +462,7 @@ C.addEventListener('pointermove', e => {
 const up = e => {
   if (ptr.delete(e.pointerId) && ptr.size===0) {
     C.classList.remove('drag');
+    if (moved >= 6) { loose = true; navUI(); }
     if (moved < 6 && e.type==='pointerup') { const w = toWorld(e.clientX, e.clientY), it = pick(w.x, w.y); if (it) select(it); }
   }
 };
@@ -510,7 +511,7 @@ function step(dt){
   }
   if (run.t > T+5.2) {
     if (run.left && !extra) { run = {...run, t:0, pass:run.pass+1, left:run.left-1, added:false, ctx:tokens.slice()}; run.v = view = snap(run.ctx); grow = 0; }
-    else { const q = run.quick; run = null; grow = 1; runLabel(); caption(q ? PHASE.picked : PHASE.done); updatePlay(); return; }
+    else { const q = run.quick; run = null; grow = 1; runLabel(); if (!q && sel===byId.model) select(byId.out); caption(q ? PHASE.picked : PHASE.done); updatePlay(); return; }   // a finished Run opens Output: the next step is Generate
   }
   if (!run.quick) caption(PHASE[phase()]);
   if (!run.quick && sel===byId.model && !ptr.size) {   // camera follows the pass when its current stage leaves the view
