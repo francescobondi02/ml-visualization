@@ -16,6 +16,10 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #top>a{flex:none;color:rgba(236,236,236,.8);text-decoration:none;font-size:13px;padding:5px 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px}
 #top>a:hover,#top>a:focus-visible{color:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
 #top>span{flex:none;color:rgba(236,236,236,.5);font-size:13px}
+#top>a.where{padding:5px 2px;border:0;color:#8a8f98;font-size:12px;text-decoration:underline}
+#top>a.where:hover{color:#fff;box-shadow:none}
+#cap a,.lead a{color:var(--blue)}
+.soon{color:#8a8f98;font-size:.85em}
 #steps{flex:1;display:flex;gap:4px;margin:0;padding:2px;list-style:none;overflow-x:auto;scrollbar-width:none}
 #steps::-webkit-scrollbar{display:none}
 #steps button{height:30px;white-space:nowrap;border-color:transparent;font-size:13px;color:rgba(236,236,236,.6)}
@@ -45,7 +49,7 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #nav #next{color:#fff;border-color:rgba(88,196,221,.7)}
 .link{height:auto;padding:0;border:0;color:#8a8f98;font-size:12.5px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
-@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>span,#next span{display:none}#mathd div{max-height:18vh}#cap{font-size:14px;min-height:4.2em}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
+@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>a.where,#top>span,#next span{display:none}#mathd div{max-height:18vh}#cap{font-size:14px;min-height:4.2em}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
 #pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
 #pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .still #pop{transition:none}
@@ -144,6 +148,8 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd,#replay){display:none}
 .nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .nav a,.nav button{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);text-decoration:none;font-size:14px}
 .nav a:hover,.nav a:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
+.nav .nexttopic{color:#fff;border-color:var(--teal)}
+.nav .upnext{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px dashed rgba(255,255,255,.2);border-radius:999px;color:#8a8f98;font-size:14px}
 .nav button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;border-color:rgba(255,255,255,.2)}
 h2.sec{margin:20px 0 10px;font-size:16px}
 #task{max-width:900px;margin:8px 0 12px}
@@ -167,7 +173,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="Self-attention picture for this step. Arrow keys move between matrix cells, Enter shows a cell's value and formula."></canvas>
-<header id="top"><a href="../map.html#attention">← Map</a><span>Self-attention</span><ol id="steps" aria-label="Lesson steps"></ol></header>
+<header id="top"><a href="../index.html">Home</a><span>› Self-attention</span><ol id="steps" aria-label="Lesson steps"></ol><a class="where" href="../map.html#attention">Where this sits in the model</a></header>
 <section id="playp" class="panel" aria-label="Free play" tabindex="-1" hidden><div class="wrap">
   <h2>Free play: break it, fix it, see why</h2>
   <div class="card" id="task"><h3>Predict: which weights change when you turn the mask off?</h3>
@@ -217,7 +223,8 @@ h2.sec{margin:20px 0 10px;font-size:16px}
   </div>
   <h2 class="sec">Why it matters in a transformer</h2>
   <p class="lead">Each token mixes context in its own way, through its own row of weights. For a known sequence, all rows are computed in parallel, in one matrix product. The causal mask keeps next-token prediction from seeing later tokens.</p>
-  <nav class="nav" aria-label="Lesson navigation"><a href="../map.html#attention">← Map</a><a href="#step-play">Back to Free play</a></nav>
+  <p class="lead">A score depends only on the two vectors, not on where the tokens sit: word order comes from <span data-topic="position">Positional encoding and RoPE</span>. During generation, the model reuses the keys and values of past tokens instead of recomputing them: the <span data-topic="kv-cache">KV cache</span>.</p>
+  <nav class="nav" id="tnav" aria-label="Lesson navigation"><a href="../map.html#attention">Where this sits in the model</a><a href="#step-play">Back to Free play</a></nav>
 </div></section>
 <p id="sr" aria-live="polite"></p>
 <div id="pop" role="dialog" tabindex="-1"></div>
@@ -227,6 +234,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
   <details id="mathd"><summary>Show math</summary><div id="mathb"></div></details>
   <div id="nav"><button id="back">‹ Back</button><button id="replay">↺ Replay</button><button id="next"></button><button id="reset0" class="link" hidden>Reset to the original sentence</button></div>
 </div>
+<script src="../topics.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -924,7 +932,7 @@ const STEPS = [
     math: () => M(`${sub(mi('z'), mi('i'))}${mo('=')}${sum(kSet('j'))}${ij('a')}${sub(mi('v'), mi('j'))}`) + M(`${mi('Z')}${mo('=')}${mi('A')}${mi('V')}`) },
   { id: 'multihead', name: 'Multi-head', ch: [76, 92.5],
     cap: () => 'Heads run in parallel, each with its own weights; Wₒ mixes their joined outputs back to the shape of X. Strongest key of ' + qt() + ': ' +
-      [0, 1].filter(h => PS.head > 1 || PS.head === h).map(h => { const a = (h ? R2 : R).A[QI], b = argmax(a); return `“${TOK[b]}” in head ${h + 1} (${pct(a[b])})`; }).join(', ') + '.',
+      [0, 1].filter(h => PS.head > 1 || PS.head === h).map(h => { const a = (h ? R2 : R).A[QI], b = argmax(a); return `“${TOK[b]}” in head ${h + 1} (${pct(a[b])})`; }).join(', ') + '. We’ll go deeper in <span data-topic="multihead">Multi-head attention</span>.',
     ctl: () => ['Show', HG],
     math: () => { const qk = `${sub(mi('Q'), mi('h'))}${sup(sub(mi('K'), mi('h')), mi('T'))}`, s = (PS.scale ? frac(qk, `<msqrt>${sub(mi('d'), mi('k'))}</msqrt>`) : qk) + (PS.mask ? mo('+') + mi('M') : ''); // your switches
       return M(`${sub(tx('head'), mi('h'))}${mo('=')}${tx('softmax')}${mrow(mo('('), PS.temp !== 1 ? mrow(mo('('), s, mo(')'), mo('/'), mi('τ')) : s, mo(')'))}${sub(mi('V'), mi('h'))}`) +
@@ -947,7 +955,7 @@ function mountTry(s) {
 function dockText() {
   const r = STEPS[step].row?.(), mk = STEPS[step].id === 'mask' && PS.mask;
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
-  $('cap').textContent = STEPS[step].cap?.() || '';
+  $('cap').innerHTML = `<span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap')); // one flex item; captions may hold topic hooks (tokens come from the fixed vocabulary)
   if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
@@ -970,6 +978,12 @@ $('reset0').onclick = () => { PS = fresh(); update(); };
 const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, ''); return Math.max(0, STEPS.findIndex(s => s.id === h)); }; // also old #play, #takeaways
 addEventListener('hashchange', () => go(fromHash()));
 document.querySelector('.nav a[href="#step-play"]').onclick = e => { e.preventDefault(); go(STEPS.findIndex(s => s.id === 'play')); };
+{ // previous / next topic along the learning path (topics.js)
+  const { prev, next, upcoming } = topicNeighbors('attention'), a = (href, txt, cls) => Object.assign(el('a', cls, txt), { href });
+  $('tnav').prepend(...[prev && a(topicUrl(prev), `← Previous topic: ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'nexttopic')
+    : upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
+  linkTopics($('takep'));
+}
 new ResizeObserver(() => layout()).observe($('dock'));
 document.body.classList.toggle('still', still);
 update(); go(fromHash());

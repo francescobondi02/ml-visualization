@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if (location.hash === '#attention') location.replace('map.html#attention'); // old links to the map, which used to live here</script>
+<title>ML Visualization: how transformers work, visually</title>
+<style>
+:root{--bg:#0b0d10;--fg:#ececec;--blue:#58C4DD;--teal:#5CD0B3;--yellow:#F4D345;--orange:#FF862F;--red:#FC6255;--violet:#B189FF;--mute:#8a8f98}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--fg);font:15px/1.5 system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#141a22,var(--bg) 60%) no-repeat}
+a{color:var(--blue)}
+header,main,footer{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding-top:48px;text-align:center}
+h1{margin:0;font-size:34px;font-weight:650;letter-spacing:-.01em}
+h1 span{color:var(--blue)}
+header p{margin:8px auto 22px;max-width:620px;color:rgba(236,236,236,.75);font-size:17px}
+.cta{display:inline-block;padding:9px 20px;border-radius:999px;border:1px solid var(--teal);color:#fff;text-decoration:none;font-weight:600;background:rgba(92,208,179,.12);box-shadow:0 0 18px rgba(92,208,179,.25)}
+.cta:hover,.cta:focus-visible{outline:none;background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}
+main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
+.lead{margin:0 auto 28px;max-width:620px;text-align:center;color:var(--mute)}
+/* the path: cards zigzag along a rail, in learning order */
+#path{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;row-gap:12px}
+#path::before{content:'';position:absolute;left:50%;top:20px;bottom:20px;width:2px;margin-left:-1px;background:linear-gradient(var(--teal),rgba(88,196,221,.5) 30%,rgba(255,255,255,.1))}
+.stop{position:relative;grid-row:var(--r)/span 2}
+.stop:nth-child(odd){grid-column:1}.stop:nth-child(even){grid-column:2}
+.stop::before{content:'';position:absolute;top:50%;width:36px;height:2px;background:rgba(255,255,255,.12)}
+.stop::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:#20252c;border:2px solid #3a4049}
+.stop:nth-child(odd)::before{right:-36px}.stop:nth-child(odd)::after{right:-43px}
+.stop:nth-child(even)::before{left:-36px}.stop:nth-child(even)::after{left:-43px}
+.live::before{background:rgba(92,208,179,.5)}
+.live::after{background:var(--teal);border-color:#bff3e5;box-shadow:0 0 12px var(--teal)}
+.card{display:flex;gap:14px;align-items:center;height:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+a.card:hover,a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
+.card canvas{flex:none;width:132px;height:88px;border-radius:9px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
+.card h3{margin:0;font-size:16px;font-weight:600}
+.card p{margin:3px 0 0;color:rgba(236,236,236,.7);font-size:13.5px;line-height:1.4}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;font-size:12px;vertical-align:1px;background:rgba(255,255,255,.08);color:var(--mute)}
+.live .num{background:rgba(92,208,179,.18);color:var(--teal)}
+.tag{display:inline-block;margin-top:7px;font-size:12.5px;font-weight:600;color:var(--blue)}
+.later .card{opacity:.6;filter:saturate(.35)}
+.later .tag{color:var(--mute);font-weight:500}
+.start .card{border-color:rgba(92,208,179,.6);box-shadow:0 0 20px rgba(92,208,179,.18)}
+.start .tag{color:var(--teal)}
+.badge{position:absolute;top:-10px;left:14px;z-index:1;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#10261f;background:var(--teal)}
+footer{margin-top:56px;padding-top:18px;padding-bottom:36px;border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:13px;text-align:center}
+footer a{color:inherit}
+@media (max-width:760px){
+  header{padding-top:32px}h1{font-size:28px}header p{font-size:15.5px}
+  #path{grid-template-columns:1fr;padding-left:30px}
+  #path::before{left:11px}
+  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto}
+  .stop:nth-child(n)::before{left:-19px;right:auto;width:19px}
+  .stop:nth-child(n)::after{left:-26px;right:auto}
+  .stop.start{margin-top:6px}
+  .card{gap:12px;padding:10px}
+  .card canvas{width:108px;height:72px}
+  .card h3{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:none}a.card:hover,a.card:focus-visible{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ML <span>Visualization</span></h1>
+  <p>Learn how transformers work by watching them run and changing the numbers yourself. Free, visual, interactive.</p>
+  <a class="cta" id="cta" href="map.html">Start here →</a>
+</header>
+<main>
+  <h2 id="path-h">The learning path</h2>
+  <p class="lead">From a bare transformer to the tricks inside today’s models. Follow it in order; lit stops are ready to open.</p>
+  <ol id="path" aria-labelledby="path-h"></ol>
+  <noscript><p class="lead">The path needs JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
+</main>
+<footer>
+  Free, no login, no tracking. Code: <a href="https://github.com/francescobondi02/ml-visualization/blob/main/LICENSE">MIT</a> ·
+  Content: <a href="https://github.com/francescobondi02/ml-visualization/blob/main/LICENSE-CONTENT">CC BY 4.0</a> ·
+  <a href="https://github.com/francescobondi02/ml-visualization">Source on GitHub</a>
+</footer>
+<script src="topics.js"></script>
+<script>
+const C = { fg: '#ececec', blue: '#58C4DD', teal: '#5CD0B3', yellow: '#F4D345', orange: '#FF862F', red: '#FC6255', violet: '#B189FF', dim: 'rgba(255,255,255,.18)' };
+const clamp = x => Math.max(0, Math.min(1, x)), ease = x => .5 - .5 * Math.cos(Math.PI * clamp(x));
+function dot(g, x, y, r, c, a = 1) { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; }
+function line(g, pts, c, lw = 1, a = 1) { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.globalAlpha = 1; }
+function box(g, x, y, w, h, c, a) { g.globalAlpha = a; g.fillStyle = c; g.fillRect(x, y, w, h); g.globalAlpha = 1; }
+function label(g, s, x, y, c = C.fg, a = .8, px = 9) { g.globalAlpha = a; g.fillStyle = c; g.font = `${px}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); g.globalAlpha = 1; }
+const xs = (n, w, m = 16) => Array.from({ length: n }, (_, i) => m + i * (w - 2 * m) / (n - 1));
+const softmax = a => { const e = a.map(Math.exp), z = e.reduce((s, v) => s + v); return e.map(v => v / z); };
+const SC = [[0], [1.2, .3], [.2, 1.6, .5], [.1, .4, 1.4, .6], [.9, .2, 1.1, .3, .7]]; // toy scores, row = query
+function arcs(g, x, y, q, wts, c, up, k) { wts.forEach((v, j) => { if (j === q || v < .1) return; const r = Math.abs(x[q] - x[j]) / 2; g.globalAlpha = k * (.25 + .75 * v); g.strokeStyle = c; g.lineWidth = .6 + 5 * v; g.beginPath(); g.ellipse((x[q] + x[j]) / 2, y, r, Math.min(r * .8, 30), 0, up ? Math.PI : 0, up ? 2 * Math.PI : Math.PI); g.stroke(); }); g.globalAlpha = 1; }
+
+// one calm mini-scene per topic: (ctx, width, height, seconds)
+const SCENES = {
+  tour(g, w, h, t) { // a sentence flows through the layers to next-word bars
+    const n = 4, x = xs(n, w - 34, 16), y = h / 2, p = (t % 4) / 3.4, cols = [C.blue, C.violet, C.orange, C.teal];
+    line(g, [[6, y], [w - 34, y]], C.dim, 2);
+    x.forEach((xi, i) => { const on = clamp(1 - Math.abs(p * (n + 1) - i - .5) * 1.2); box(g, xi - 7, y - 20, 14, 40, cols[i], .25 + .6 * on); });
+    if (p < 1) dot(g, 6 + p * (w - 40), y, 4, C.fg, .9);
+    [.5, .25, .15].forEach((v, i) => box(g, w - 26, y - 20 + i * 14, 22 * v * 2 * ease((p - .9) * 4 + (p > 1 ? 1 : 0)), 9, i ? C.dim : C.yellow, 1));
+  },
+  tokens(g, w, h, t) { // words become columns of numbers
+    const W = ['The', 'cat', 'sat'], x = xs(3, w, 26), V = [[.8, -.3, .5, -.9], [-.6, .9, .2, .4], [.3, .5, -.8, .7]], k = (t % 4.5) / 1.5;
+    W.forEach((s, i) => { const on = ease((k - i) * 2.5); label(g, s, x[i], 14, C.fg, .85, 11);
+      V[i].forEach((v, j) => box(g, x[i] - 9, 26 + j * 15, 18, 13, v > 0 ? C.blue : C.red, on * (.2 + .7 * Math.abs(v)))); });
+  },
+  attention(g, w, h, t) { // the newest query draws arcs to earlier tokens, thicker = more weight
+    const x = xs(5, w), y = h - 20, q = 1 + Math.floor(t / 2.6) % 4, k = ease((t % 2.6) / .8) * (1 - ease((t % 2.6 - 2.2) / .4));
+    arcs(g, x, y, q, softmax(SC[q].slice(0, q + 1)), C.yellow, true, k);
+    x.forEach((xi, j) => dot(g, xi, y, j === q ? 6 : 4.5, j === q ? C.teal : j < q ? C.violet : C.dim));
+  },
+  multihead(g, w, h, t) { // two heads, two patterns at once
+    const x = xs(5, w), y = h / 2, q = 1 + Math.floor(t / 2.6) % 4, k = ease((t % 2.6) / .8) * (1 - ease((t % 2.6 - 2.2) / .4));
+    arcs(g, x, y, q, softmax(SC[q].slice(0, q + 1)), C.teal, true, k);
+    arcs(g, x, y, q, Array.from({ length: q + 1 }, (_, j) => j === q - 1 ? .9 : .05), C.violet, false, k);
+    x.forEach((xi, j) => dot(g, xi, y, j === q ? 5.5 : 4, j <= q ? C.fg : C.dim));
+  },
+  position(g, w, h, t) { // RoPE: each position turns its vector by a larger angle
+    const x = xs(5, w, 18), y = h / 2 - 4, a0 = .4 * Math.sin(t * .6);
+    x.forEach((xi, i) => { const a = a0 + i * .75, r = 13; line(g, [[xi, y], [xi + r * Math.cos(a), y - r * Math.sin(a)]], C.teal, 2); dot(g, xi, y, 3, C.blue); label(g, String(i + 1), xi, h - 12, C.fg, .5); });
+  },
+  block(g, w, h, t) { // residual stream with attention and FFN branches added back in
+    const y = h * .66, p = (t % 4) / 4, br = [[.18, .42, C.violet, 'attn'], [.56, .82, C.orange, 'FFN']];
+    line(g, [[6, y], [w - 6, y]], C.blue, 3, .6);
+    br.forEach(([a, b, c, s]) => { const x0 = a * w, x1 = b * w, top = 14; line(g, [[x0, y], [x0, top + 12], [x1, top + 12], [x1, y]], c, 1.5, .5); box(g, (x0 + x1) / 2 - 16, top, 32, 22, c, .3); label(g, s, (x0 + x1) / 2, top + 11, C.fg, .85); dot(g, x1, y, 4.5, '#0e1217'); label(g, '+', x1, y, c, 1, 12); });
+    dot(g, 6 + p * (w - 12), y, 3.5, C.fg, .9);
+  },
+  generation(g, w, h, t) { // pick the next word from the bars, append, repeat
+    const S = ['The', 'cat', 'sat', 'on', 'the'], n = Math.floor(t / 1.6) % 6, f = (t % 1.6) / 1.6, P = [[.5, .2, .2, .1], [.6, .2, .1, .1], [.45, .3, .15, .1], [.55, .25, .1, .1], [.7, .15, .1, .05], [.4, .3, .2, .1]][n];
+    S.slice(0, n).forEach((s, i) => label(g, s, 16 + i * ((w - 32) / 4), 14, C.fg, .85, 10));
+    P.forEach((v, i) => box(g, 14 + i * 28, h - 8 - 46 * v * ease(f * 3), 20, 46 * v * ease(f * 3), i ? C.dim : C.yellow, i ? 1 : .5 + .5 * ease(f * 3 - 1)));
+    if (n < 5) label(g, '→ ' + S[n], w - 30, h - 28, C.yellow, ease(f * 3 - 1.5), 11);
+  },
+  training(g, w, h, t) { // the loss curve falls as the weights learn
+    const p = clamp((t % 6) / 4.5), L = x => h - 12 - (h - 24) * (.08 + .92 * Math.exp(-4 * x)) + 2 * Math.sin(x * 40) * (1 - x), m = 60;
+    line(g, [[10, 8], [10, h - 10], [w - 8, h - 10]], C.dim, 1);
+    line(g, Array.from({ length: Math.max(2, Math.round(p * m)) }, (_, i) => { const x = i / m; return [10 + x * (w - 20), L(x)]; }), C.red, 2, .85);
+    dot(g, 10 + p * (w - 20), L(p), 3.5, C.yellow);
+  },
+  'kv-cache'(g, w, h, t) { // each new token adds one K and V column; old columns are reused
+    const n = 1 + Math.floor(t / 1.3) % 5, f = ease((t % 1.3) / .5);
+    for (let i = 0; i < n; i++) { const x = 10 + i * 18, a = i === n - 1 ? f : .55;
+      for (let j = 0; j < 3; j++) { box(g, x, 12 + j * 10, 12, 8, C.violet, a); box(g, x, 50 + j * 10, 12, 8, C.orange, a); } }
+    label(g, 'K', w - 12, 26, C.violet, .8); label(g, 'V', w - 12, 64, C.orange, .8);
+    for (let i = 0; i < n; i++) line(g, [[w - 30, h / 2], [16 + i * 18, h / 2]], C.teal, 1, .15);
+    dot(g, w - 30, h / 2, 4, C.teal, f);
+  },
+  'gqa-mla'(g, w, h, t) { // many query heads share a few key/value heads
+    const qx = xs(8, w, 12), kx = [w * .3, w * .7], k = (t % 3) / 3;
+    qx.forEach((x, i) => { const g2 = i >> 2, on = clamp(1 - Math.abs(k * 8 - i - .5)); line(g, [[x, 16], [kx[g2], h - 18]], g2 ? C.orange : C.violet, 1 + on, .2 + .6 * on); dot(g, x, 16, 3.5, C.teal); });
+    kx.forEach((x, i) => dot(g, x, h - 18, 7, i ? C.orange : C.violet, .9));
+  },
+  moe(g, w, h, t) { // a router sends each token to 2 of 6 experts
+    const R = [[0, 3], [2, 5], [1, 4], [3, 5]][Math.floor(t / 1.8) % 4], k = ease((t % 1.8) / .5), ey = xs(6, h, 9), tx = 18;
+    ey.forEach((y, i) => { const on = R.includes(i); if (on) line(g, [[tx, h / 2], [w - 34, y]], C.yellow, 1.5, k * .8); box(g, w - 34, y - 5, 24, 10, C.orange, on ? .3 + .6 * k : .2); });
+    dot(g, tx, h / 2, 5, C.teal);
+  },
+  flash(g, w, h, t) { // the same attention matrix, computed one tile at a time
+    const n = 8, cs = (h - 12) / n, x0 = (w - n * cs) / 2, tiles = 16, k = Math.floor(t / .45) % (tiles + 3);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const tile = (i >> 1) * 4 + (j >> 1); box(g, x0 + j * cs + .5, 6 + i * cs + .5, cs - 1, cs - 1, tile === k ? C.yellow : tile < k ? C.blue : '#ffffff', tile === k ? .9 : tile < k ? .35 : .06); }
+  },
+};
+
+const STILL = { tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 6.2, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
+const path = document.getElementById('path'), first = TOPICS.find(t => t.href), cvs = [];
+document.getElementById('cta').href = topicUrl(first);
+TOPICS.forEach((t, i) => {
+  const li = document.createElement('li'), url = topicUrl(t), card = document.createElement(url ? 'a' : 'div');
+  li.className = 'stop ' + (url ? 'live' : 'later') + (t === first ? ' start' : ''); li.style.setProperty('--r', i + 1);
+  card.className = 'card';
+  if (url) card.href = url; else card.setAttribute('aria-disabled', 'true');
+  card.innerHTML = `<canvas aria-hidden="true"></canvas><div><h3><span class="num">${i + 1}</span>${t.title}</h3><p>${t.blurb}</p><span class="tag">${url ? 'Open →' : 'Coming later'}</span></div>`;
+  if (t === first) li.insertAdjacentHTML('afterbegin', '<span class="badge">Start here</span>');
+  li.append(card); path.append(li);
+  const c = card.querySelector('canvas'); c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c);
+});
+
+// draw only cards on screen, ~30 fps; reduced motion: one still frame each
+const still = matchMedia('(prefers-reduced-motion: reduce)'), seen = new Set();
+function paint(c, s) {
+  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const k = d * w / 132; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 132, 88); c.draw(g, 132, 88, s); // scenes draw in a fixed 132 × 88 frame
+}
+const stillFrame = () => cvs.forEach(c => paint(c, c.still));
+let last = 0, running = false;
+function tick(now) {
+  if (still.matches) { running = false; return stillFrame(); }
+  if (now - last > 33) { last = now; seen.forEach(c => paint(c, now / 1000 + c.t0)); }
+  requestAnimationFrame(tick);
+}
+const start = () => { stillFrame(); if (!still.matches && !running) { running = true; requestAnimationFrame(tick); } };
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+cvs.forEach(c => io.observe(c));
+still.addEventListener('change', start);
+addEventListener('resize', stillFrame);
+start();
+</script>
+</body>
+</html>
