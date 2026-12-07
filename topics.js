@@ -2,9 +2,9 @@
 // previous/next links and the "you'll see this later" hooks inside lessons.
 // When a lesson ships, set its href: every card, nav link and hook on the site updates.
 const TOPICS = [
-  { id: 'tour',       title: 'The whole model: a tour',            blurb: 'Follow one sentence through a tiny GPT, from tokens to the next word.', href: 'map.html' },
+  { id: 'tour',       title: 'The whole model: a tour',            blurb: 'Follow one sentence through a tiny GPT, from tokens to the next token.', href: 'map.html' },
   { id: 'tokens',     title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors the model can compute with.' },
-  { id: 'attention',  title: 'Self-attention',                     blurb: 'How each token decides which earlier tokens matter, and mixes them in.', href: 'lessons/attention.html' },
+  { id: 'attention',  title: 'Self-attention',                     blurb: 'How each token weighs itself and earlier tokens, and mixes them in.', href: 'lessons/attention.html' },
   { id: 'multihead',  title: 'Multi-head attention',               blurb: 'Several attention patterns in parallel, then combined.' },
   { id: 'position',   title: 'Positional encoding and RoPE',       blurb: 'How the model knows word order.' },
   { id: 'block',      title: 'Feed-forward, residuals, LayerNorm', blurb: 'The rest of a transformer block, and why the residual stream matters.' },

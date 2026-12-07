@@ -18,6 +18,7 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #top>span{flex:none;color:rgba(236,236,236,.5);font-size:13px}
 #top>a.where{padding:5px 2px;border:0;color:#8a8f98;font-size:12px;text-decoration:underline}
 #top>a.where:hover{color:#fff;box-shadow:none}
+#top>a.where svg{vertical-align:-2px}
 #cap a,.lead a{color:var(--blue)}
 .soon{color:#8a8f98;font-size:.85em}
 #steps{flex:1;display:flex;gap:4px;margin:0;padding:2px;list-style:none;overflow-x:auto;scrollbar-width:none}
@@ -49,7 +50,7 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #nav #next{color:#fff;border-color:rgba(88,196,221,.7)}
 .link{height:auto;padding:0;border:0;color:#8a8f98;font-size:12.5px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
-@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>a.where,#top>span,#next span{display:none}#mathd div{max-height:18vh}#cap{font-size:14px;min-height:4.2em}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
+@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>span{font-size:12px}#top>a.where{padding:5px 4px}#top>a.where span,#next span{display:none}#mathd div{max-height:18vh}#cap{font-size:14px;min-height:4.2em}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
 #pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
 #pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .still #pop{transition:none}
@@ -173,7 +174,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="Self-attention picture for this step. Arrow keys move between matrix cells, Enter shows a cell's value and formula."></canvas>
-<header id="top"><a href="../index.html">Home</a><span>› Self-attention</span><ol id="steps" aria-label="Lesson steps"></ol><a class="where" href="../map.html#attention">Where this sits in the model</a></header>
+<header id="top"><a href="../index.html">Home</a><span>› Self-attention</span><ol id="steps" aria-label="Lesson steps"></ol><a class="where" href="../map.html#attention" aria-label="Where this sits in the model" title="Where this sits in the model"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg> <span>Where this sits in the model</span></a></header>
 <section id="playp" class="panel" aria-label="Free play" tabindex="-1" hidden><div class="wrap">
   <h2>Free play: break it, fix it, see why</h2>
   <div class="card" id="task"><h3>Predict: which weights change when you turn the mask off?</h3>
@@ -222,7 +223,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
     </fieldset>
   </div>
   <h2 class="sec">Why it matters in a transformer</h2>
-  <p class="lead">Each token mixes context in its own way, through its own row of weights. For a known sequence, all rows are computed in parallel, in one matrix product. The causal mask keeps next-token prediction from seeing later tokens.</p>
+  <p class="lead">Each token mixes context in its own way, through its own row of weights. For a known sequence, all rows are computed in parallel, in one matrix product. The causal mask lets each token see only itself and earlier tokens, as next-token prediction requires.</p>
   <p class="lead">A score depends only on the two vectors, not on where the tokens sit: word order comes from <span data-topic="position">Positional encoding and RoPE</span>. During generation, the model reuses the keys and values of past tokens instead of recomputing them: the <span data-topic="kv-cache">KV cache</span>.</p>
   <nav class="nav" id="tnav" aria-label="Lesson navigation"><a href="../map.html#attention">Where this sits in the model</a><a href="#step-play">Back to Free play</a></nav>
 </div></section>

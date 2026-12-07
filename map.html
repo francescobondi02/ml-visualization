@@ -70,6 +70,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 #hint{top:12px;left:50%;transform:translateX(-50%);padding:5px 14px;cursor:pointer;border:1px solid var(--yellow);border-radius:999px;background:#11131add;color:#fff3c4;white-space:nowrap}
 #cap{width:min(760px,calc(100vw - 16px));height:68px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 18px;font-size:16px;line-height:1.4;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);transition:opacity .25s}
 #cap b{color:var(--yellow);font-weight:600}
+#cap a,#desc a{color:var(--blue);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#cap{transition:none}}
 @media (orientation:portrait){#jump{display:block}}
 @media (max-width:640px){
@@ -274,6 +275,7 @@ const CAP = {
 };
 const capFor = it => { const c = CAP[it.kind]; return typeof c==='function' ? c(it) : c; };
 const gen = () => detok(allTok()).slice(detok(PRESETS[pi].tokens).length).trim();
+const nextLink = () => { const t = topicNeighbors('tour').next; return t ? ` <a href="${topicUrl(t)}">Next: ${t.title} →</a>` : ''; };
 const PHASE = {
   embed:'<b>Embedding:</b> each token is swapped for its vector, plus a position vector. From here on, the model only does math on numbers.',
   attn:'<b>Attention:</b> each token pulls in information from itself and earlier tokens. Its weights are a softmax over those tokens, so they sum to 1.',
@@ -283,7 +285,7 @@ const PHASE = {
   score:() => `<b>Scoring:</b> only the last token’s vector (“${run.ctx[run.ctx.length-1]}”) goes through the final LayerNorm and unembedding: one score per vocabulary word.`,
   softmax:() => `<b>Softmax:</b> the scores become probabilities that sum to 100% (before rounding). ${decodeTxt(view)}`,
   append:() => `<b>“${lastPick.w}” is appended.</b> ` + (run.left ? 'Generating text is this loop: predict one token, append it, run again.' : `The text now reads “${detok(allTok())}”.`),
-  done:() => `<b>Done:</b> ${view.mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Now press <b>Generate next token</b>, or click any part to look inside.`,
+  done:() => `<b>Done:</b> ${view.mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Now press <b>Generate next token</b>, or click any part to look inside.${nextLink()}`,
   gen:() => `<b>Generate:</b> ${run.out ? `the 6-token window is full, so “${run.out}” slides out. The` : 'the'} model reads all ${view.ctx.length} tokens, then ${view.mode==='greedy' ? 'greedy decoding takes the highest-scoring token' : `draws one token from softmax(score / ${view.temp.toFixed(1)}) with seed ${view.seed}`}.`,
   picked:() => `<b>Picked “${lastPick.w}”</b> (${lastPick.bucket ? `one of the 10 “Other” words: bucket ${pct(lastPick.bucket)}, this word ${pct(lastPick.p)}` : pct(lastPick.p)+' chance'}${view.mode==='greedy' ? ', greedy' : `, T = ${view.temp.toFixed(1)}, seed ${view.seed}`}). ${streak>1 ? `Same pick ${streak}× in a row. ` : ''}`
     + 'Generate again to continue.',
@@ -352,7 +354,7 @@ const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loos
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
-  stopPart(); $('#prow').hidden = !PART[it.kind]; $('#prun').textContent = '▶ Run this part'; $('#phint').hidden = it.kind==='out' || sessionStorage.ran;
+  stopPart(); $('#prow').hidden = !PART[it.kind]; $('#phint').hidden = it.kind==='out' || sessionStorage.ran;
   $(it.kind==='out' ? '#play' : '#desc').before($('#prow'));
   sel = it; loose = false; navUI();
   panel.hidden = it.kind==='model'; play.hidden = it.kind!=='out';   // Details only for a clicked part; decoding lives in Output
@@ -360,6 +362,7 @@ function select(it){
     setPanel(true); hideHint();
     const [d, mathHtml] = INFO[it.kind];
     $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d + (it.note ? ' '+it.note : ''); $('#math').innerHTML = mathHtml;
+    if (it.kind==='out') $('#desc').insertAdjacentHTML('beforeend', nextLink());   // end of the tour: on to the next topic
     const t = topicById(TOPIC[it.kind]), url = t && topicUrl(t);
     $('#lessonSlot').innerHTML = url ? `<a id="lesson" class="btn" href="${url}">▶ Open lesson</a>` : '';
     $('#soon').textContent = t && !url ? `Deeper lesson coming later: ${t.title}` : '';
@@ -392,7 +395,7 @@ function refreshAttn(){
   const ui = $('#attnUI'); ui.hidden = sel.kind!=='attn'; if (ui.hidden) return;
   const q = Math.min(attnQ, tokens.length-1), w = forward().blocks[sel.k].A[q], qp = $('#qpick'), hadFocus = qp.contains(document.activeElement);
   qp.innerHTML = '';
-  tokens.forEach((t,i) => { const b = btn(t, () => { attnQ = i; refreshAttn(); }); b.setAttribute('aria-pressed', i===q); qp.append(b); });
+  tokens.forEach((t,i) => { const b = btn(t, () => { attnQ = i; refreshAttn(); if (prun) { prun.q = i; caption(partCap()); } }); b.setAttribute('aria-pressed', i===q); qp.append(b); });
   $('#wlist').innerHTML = tokens.map((t,j) => j<=q
     ? `<li><span>${t}</span><span><i style="width:${(w[j]*100).toFixed(1)}%"></i></span><span>${w[j].toFixed(2)}</span></li>`
     : `<li class="m"><span>${t}</span><span>masked (later token)</span><span>0</span></li>`).join('');
@@ -427,7 +430,7 @@ function afterTokens(){   // tokens changed outside a run: keep selection, names
   if (sel.lane != null) select(sel.lane < tokens.length ? sel : byId[sel.parent]); else { refreshKids(); refreshAttn(); }
   updatePlay();
 }
-function resetText(){ tokens = PRESETS[pi].tokens.slice(); extra = ''; gone = []; grow = 1; lastPick = null; streak = 0; view = snap(tokens); afterTokens(); }
+function resetText(){ stopPart(); tokens = PRESETS[pi].tokens.slice(); extra = ''; gone = []; grow = 1; lastPick = null; streak = 0; view = snap(tokens); afterTokens(); }
 function updatePlay(){
   $('#gen').setAttribute('aria-disabled', !!run);
   for (const b of [$('#reroll'), $('#reset')]) b.setAttribute('aria-disabled', !!run); $('#reroll').title = `New seed (now ${seed}), redo the last pick`;
@@ -584,17 +587,22 @@ const PART = {
   ffn:{dur:2.6, cap:it => { const A = forward().blocks[it.k].ffn[it.lane];
       return `<b>FFN alone:</b> lane “${tokens[it.lane]}” (${D} normalized numbers) lights ${A.h.filter(v => v > 0).length} of ${A.h.length} hidden neurons (GELU > 0); they combine into Δh, added back to the lane.`; },
     dots:(t,it) => [{i:it.lane, x:along(it.x-20, it.x+it.w+20, t, 0, 2), y:LY(it.lane)}]},
-  unembed:{dur:2.2, cap:() => `<b>Unembedding alone:</b> the last vector (“${view.ctx.at(-1)}”, after the final LayerNorm) becomes one demo score per vocabulary word: ${words(dist(view.ctx, 1).slice(0,3).map(([w,p]) => [w, f2(Math.log(p))]))}, …`,
+  unembed:{dur:2.2, cap:() => `<b>Unembedding alone:</b> the last vector (“${view.ctx.at(-1)}”, after the final LayerNorm) is compared with each vocabulary word. Shown: demo scores, ${words(dist(view.ctx, 1).slice(0,2).map(([w,p]) => [w, f2(Math.log(p))]))}, …`,
     dots:t => { const L = view.ctx.length-1, r = clamp(t/1.8); return [{i:L, x:1590+r*140, y:LY(L)+(MID-LY(L))*ease(r)}]; }},
   out:{dur:2.6, cap:() => `<b>Output alone:</b> softmax(score / ${view.temp.toFixed(1)}) turns scores into probabilities (${words(view.d.slice(0,2).map(([w,p]) => [w, pct(p)]))}, …). ${view.mode==='greedy' ? `Greedy would pick “${view.d[0][0]}”` : 'Sampling would draw by bar size'}; nothing is appended.`,
     dots:() => []},
+  add:{dur:1.6, cap:it => `<b>Residual add:</b> the ${it.what} output for lane “${tokens[q0()]}” is added at ⊕ to the lane itself, which skipped around ${it.what==='attention' ? 'LN₁ and attention' : 'LN₂ and the FFN'}.`,
+    dots:(t,it,q) => { const u = ease(clamp(t/1.2)), y = LY(q); return [{i:q, x:it.x-60+60*u, y}, {i:q, x:it.x-40+40*u, y:y-38*(1-u)}]; }},   // sublayer output + residual arc meet at ⊕
+  block:{cap:it => `<b>Block ${it.k+1} alone:</b> lane “${tokens[q0()]}” went LN₁ → attention → add → LN₂ → FFN → add. Same tokens, new vectors; nothing is appended.`},
 };
-function stopPart(){ if (prun) { prun = null; if (!run) grow = 1; } }
+function stopPart(){ if (prun) { prun = null; if (!run) grow = 1; fit(sel); } $('#prun').textContent = '▶ Run this part'; }   // refit: drop a LayerNorm lane zoom
+const partCap = () => { const c = PART[prun.it.kind].cap(prun.it); return prun.seq.length > 1 ? c.replace(/^<b>(.*?)( alone)?:<\/b>/, `<b>$1 (${prun.n+1}/${prun.seq.length}):</b>`) : c; };
+function nextPart(){ const it = prun.it = prun.seq[++prun.n]; prun.t = RM.matches ? 99 : 0; prun.dur = PART[it.kind].dur; caption(partCap()); }
 function stepPart(dt){
   if (!prun || prun.done) return;
   prun.t += dt;
   if (prun.it.kind==='out') grow = ease(clamp((prun.t-.3)/1.8));
-  if (prun.t >= prun.dur) prun.done = true;
+  if (prun.t >= prun.dur) { if (prun.n < prun.seq.length-1) nextPart(); else { prun.done = true; if (sel.kind==='block') caption(PART.block.cap(sel)); } }
 }
 const partDots = () => prun.done ? [] : PART[prun.it.kind].dots(prun.t, prun.it, prun.q);
 function drawLNbars(it, q, t){   // lane q's vector before (left) and after (right) this LayerNorm
@@ -609,12 +617,12 @@ function drawLNbars(it, q, t){   // lane q's vector before (left) and after (rig
   });
 }
 $('#prun').onclick = () => {
-  const it = sel, q = q0();
+  const it = sel, q = q0(), b = 'b'+it.k, add = (dx, what) => ({kind:'add', x:it.x+dx, what});
   if (run) { run = null; runLabel(); updatePlay(); }   // a paused whole-model run ends here
-  prun = {it, q, t:RM.matches ? 99 : 0, dur:PART[it.kind].dur};
+  prun = {q, n:-1, seq:it.kind==='block' ? [byId[b+'ln1'], byId[b+'at'], add(210,'attention'), byId[b+'ln2'], byId[b+'f'+q], add(406,'FFN')] : [it]};
   sessionStorage.ran = 1; $('#phint').hidden = true; $('#prun').textContent = '↻ Replay';
-  if (W <= 640) setPanel(false);   // phone: give the animation the screen; Details reopens the panel
-  caption(PART[it.kind].cap(it));
+  if (W <= 640) { setPanel(false); $('#ptog').focus(); }   // phone: give the animation the screen; Details reopens the panel
+  nextPart();
   fit(it.kind==='ln' ? {x:it.x-120, y:LY(q)-45, w:it.w+240, h:90} : it);   // LayerNorm: zoom on the one lane
 };
 
@@ -811,6 +819,7 @@ function draw(){
 
 let last = performance.now();
 function frame(now){
+  requestAnimationFrame(frame);   // schedule first: one bad frame must never stop the loop
   const dt = Math.min(.05, (now-last)/1000); last = now; time += dt;
   const k = RM.matches ? 1 : 1-Math.exp(-dt*5);
   for (const key of ['x','y','cx','cy']) cam[key] += (tgt[key]-cam[key])*k;
@@ -819,7 +828,6 @@ function frame(now){
   for (let i=0;i<6;i++) laneA[i] += ((i<tokens.length ? 1 : .15)-laneA[i])*k;
   attnF += ((sel.kind==='attn' ? 1 : 0)-attnF)*k;
   draw();
-  requestAnimationFrame(frame);
 }
 function resize(){
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
