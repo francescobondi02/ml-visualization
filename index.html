@@ -24,8 +24,18 @@ button:disabled{opacity:.55;cursor:default;border-color:var(--line)}
 #ctrl{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
 #ctrl button{min-width:40px}
 #run{background:#58C4DD26;border-color:var(--blue);color:#d4f4ff;font-weight:600;white-space:nowrap}
-#jump{display:none;right:8px;bottom:142px;font-size:14px;padding:6px 12px;border-color:var(--yellow);color:var(--yellow)}
-#panel{top:12px;right:12px;width:380px;max-height:calc(100vh - 190px);overflow:auto;background:#11131add;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px)}
+#jump{display:none;right:8px;font-size:14px;padding:6px 12px;border-color:var(--yellow);color:var(--yellow)}
+#play{bottom:144px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;padding:8px 10px;font-size:13px;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px)}
+#play button,#play select{font:inherit;padding:3px 10px}
+#play select{color:var(--fg);background:#15171e;border:1px solid var(--line);border-radius:999px}
+#play label{display:flex;align-items:center;gap:6px}
+#play [aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
+#play .ok{border-color:var(--teal);color:var(--teal)}
+#try{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:6px}
+body.deep #try{display:none}
+#temp{width:110px;accent-color:var(--yellow)}
+#gen{border-color:var(--blue);color:#d4f4ff;font-weight:600}
+#panel{top:12px;right:12px;width:380px;max-height:calc(100vh - 300px);overflow:auto;background:#11131add;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px)}
 #panel.closed{width:auto}
 #panel.closed #pbody{display:none}
 #phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -58,7 +68,13 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   #note span{display:none}
   #cap{height:96px;font-size:14.5px;padding:6px 12px}
   #crumb,#kids{max-width:94vw}
-  #jump{display:block;bottom:172px}
+  #jump{display:block}
+  #play{bottom:170px;padding:6px;gap:6px}
+  #play .w{display:none}
+  #play button,#play select{padding:3px 8px}
+  #temp{width:80px}
+  #try{justify-content:flex-start;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+  body.deep #play{display:none}
 }
 </style>
 </head>
@@ -89,6 +105,15 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   <button id="fit" aria-label="Show whole model">⤢</button>
 </div>
 <button id="jump" class="ui">Jump to output ⇥</button>
+<div id="play" class="ui" role="group" aria-label="Play with the model">
+  <label><span class="w">Prompt</span> <select id="preset" aria-label="Prompt"></select></label>
+  <span id="mode" role="group" aria-label="Decoding"><button id="greedy">Greedy</button> <button id="sample">Sample</button></span>
+  <label><span>T<span class="w">emperature</span></span><input id="temp" type="range" min="0.1" max="2" step="0.1" value="1" aria-label="Temperature"><output id="tval" for="temp">1.0</output></label>
+  <button id="gen"></button>
+  <button id="reroll" title="New seed, redo the last pick">↻ <span class="w">Re-roll · </span><span id="seed"></span></button>
+  <button id="reset">Reset</button>
+  <div id="try"><span>Try this:</span> <button></button> <button></button> <button></button></div>
+</div>
 <div id="cap" class="ui" aria-live="polite"></div>
 <div id="note" class="ui">Toy model, illustrative values<span> · drag to pan · scroll / pinch to zoom · click a part</span></div>
 <script>
@@ -98,12 +123,39 @@ const COL = {blue:'#58C4DD', yel:'#F4D345', teal:'#5CD0B3', red:'#FC6255', orang
 let W = 0, H = 0, DPR = 1, time = 0;
 
 // ---- toy model: one consistent forward pass (illustrative attention scores and output probabilities) ----
-const D = 8, BASE = ['The','cat','sat','on','the'];
-let tokens = BASE.slice(), extra = '';
-const PRED = [[['mat',.62],['floor',.13],['bed',.09],['couch',.06],['roof',.04]],
-              [['.',.46],[',',.18],['and',.12],['with',.07],['while',.05]]];
-PRED.forEach(r => r.push(['Other', 1-r.reduce((s,[,p]) => s+p, 0)]));
-let shown = 0, grow = 1, run = null, attnQ = 99;
+// Each preset: attention links (query token → key token → extra score) and next-token probabilities at T = 1,
+// keyed by the last token; "after" covers any other last token. Remaining mass = "Other" (10 rarer words).
+const D = 8, OTHER = ['banana','purple','seven','river','quietly','music','under','green','ship','because'];
+const NEXT = {'.':[['The',.3],['It',.2],['I',.1],['A',.08],['This',.06]], ',':[['and',.3],['but',.2],['the',.12],['so',.08],['which',.05]]};
+const PRESETS = [
+  {tokens:['The','cat','sat','on','the'], links:{sat:{cat:2}, mat:{sat:1.5}, floor:{sat:1.5}},
+   next:{the:[['mat',.7],['floor',.08],['bed',.07],['couch',.05],['roof',.04]]}, after:[['.',.46],[',',.18],['and',.12],['with',.07],['while',.05]]},
+  {tokens:['I','drank','a','cup','of'], links:{cup:{drank:1.5}, of:{cup:1.2,drank:1}, tea:{cup:1.5,drank:1}, coffee:{cup:1.5,drank:1}},
+   next:{of:[['tea',.41],['coffee',.33],['water',.1],['milk',.06],['hot',.03]], hot:[['chocolate',.55],['tea',.2],['water',.1],['coffee',.06],['milk',.03]]},
+   after:[['.',.45],['and',.2],['with',.1],[',',.08],['before',.04]]},
+  {tokens:['Paris','is','the','capital','of'], links:{is:{Paris:1.5}, capital:{Paris:1.2}, of:{capital:1.2,Paris:1.4}, France:{Paris:2,capital:1.2}},
+   next:{of:[['France',.81],['the',.07],['Europe',.04],['fashion',.03],['French',.01]], the:[['world',.35],['French',.25],['country',.15],['EU',.06],['west',.04]]},
+   after:[['.',.55],[',',.2],['and',.12],['since',.03],['with',.02]]},
+  {tokens:['2','+','2','='], links:{'+':{2:1}, '=':{'+':1.5,2:1.2}, 4:{'=':1.2,2:.8}},
+   next:{'=':[['4',.72],['5',.06],['22',.05],['3',.04],['four',.04]]}, after:[['.',.38],['+',.12],[',',.1],['and',.08],['so',.05]]},
+];
+let pi = 0, tokens = PRESETS[0].tokens.slice(), extra = '', mode = 'greedy', temp = 1, seed = 1, lastPick = null, streak = 0, active = -1;
+let grow = 1, run = null, attnQ = 99;
+const solved = [0,0,0];
+const detok = a => a.reduce((s,w) => s + (!s || /^[.,]$/.test(w) ? '' : ' ') + w, '');
+const allTok = () => extra ? [...tokens, extra] : tokens;
+// logits z = ln p(T=1), so softmax(z / T) ∝ p^(1/T); "Other" = 10 words sharing the leftover logit
+function dist(ctx, P=PRESETS[pi]){
+  const last = ctx[ctx.length-1], top = P.next[last] || NEXT[last] || P.after, rest = 1-top.reduce((s,[,p]) => s+p, 0);
+  const e = [...top.map(([,p]) => p**(1/temp)), OTHER.length*(rest/OTHER.length)**(1/temp)], z = e.reduce((a,b) => a+b);
+  return [...top.map(([w]) => w), 'Other'].map((w,j) => [w, e[j]/z]);
+}
+function choose(ctx){   // greedy: argmax (lists are sorted); sample: seeded draw weighted by the bars
+  const d = dist(ctx); if (mode==='greedy') return {i:0, w:d[0][0], p:d[0][1]};
+  const r = rng(hash(seed+'|'+ctx.join(' '))); let u = r(), i = 0;
+  while (i < d.length-1 && (u -= d[i][1]) >= 0) i++;
+  return {i, p:d[i][1], w: i===d.length-1 ? OTHER[Math.floor(r()*OTHER.length)] : d[i][0]};
+}
 const LG = 80, LY = i => 140 + i*LG, TOP = 94, HL = 482, MID = LY(2.5), BX = [240,700,1160];
 const laneA = [1,1,1,1,1,.15];
 
@@ -120,14 +172,14 @@ const emb = w => vec(rng(hash(w)), D, 1);
 const POS = Array.from({length:6}, (_,i) => vec(rng(7+i), D, .3));
 const FW = BX.map((_,k) => { const r = rng(99+k); return {W1:mat(r,12,D,1), W2:mat(r,D,12,.5), Wv:mat(r,D,D,.4)}; });
 function attnW(k,i){
-  const r = rng(hash(tokens[i])+k*31+i), s = [];
-  for (let j=0;j<=i;j++) s.push(r()*1.6 + (j===i-1?1.4:0) + (j===0?.7:0) + (tokens[i]==='sat'&&tokens[j]==='cat'?2:0) + (tokens[i]==='mat'&&tokens[j]==='sat'?1.5:0));
+  const r = rng(hash(tokens[i])+k*31+i), s = [], L = PRESETS[pi].links[tokens[i]] || {};
+  for (let j=0;j<=i;j++) s.push(r()*1.6 + (j===i-1?1.4:0) + (j===0?.7:0) + (L[tokens[j]] || 0));
   const m = Math.max(...s), e = s.map(v => Math.exp(v-m)), z = e.reduce((a,b) => a+b);
   return e.map(v => v/z);
 }
 let FK = '', FC;
 function forward(){   // pre-LN: h += Attn(LN1(h)); h += FFN(LN2(h))
-  if (FK===tokens.join(' ')) return FC;
+  if (FK===pi+tokens.join(' ')) return FC;
   let h = tokens.map((w,i) => emb(w).map((v,d) => v+POS[i][d]));
   const out = {h0:h, blocks:[]};
   for (const F of FW) {
@@ -137,7 +189,7 @@ function forward(){   // pre-LN: h += Attn(LN1(h)); h += FFN(LN2(h))
     h = h.map((x,i) => x.map((e,d) => e+ffn[i].y[d]));
     out.blocks.push({A, ffn});
   }
-  FK = tokens.join(' ');
+  FK = pi+tokens.join(' ');
   return FC = out;
 }
 
@@ -184,15 +236,17 @@ const INFO = {
     m(`<mtext>GELU</mtext><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo><mi>u</mi><mspace width="0.2em"/><mtext>Φ</mtext><mo>(</mo><mi>u</mi><mo>)</mo>`)+'<p>Φ = standard normal CDF. Toy: 8 → 12 → 8. Real models: hidden layer ≈ 4× wider than x.</p>'],
   unembed:['The last token’s final vector, after the final LayerNorm, is compared with every word in the vocabulary: one score (logit) per word.',
     m(`<mi>z</mi><mo>=</mo>${sub('W','<mi>U</mi>')}<mspace width="0.2em"/>${sub('LN','<mi>f</mi>')}<mo>(</mo>${sub('h','<mi>n</mi>')}<mo>)</mo>`)+'<p>LN<sub>f</sub> = final LayerNorm, drawn just left of this box</p>'],
-  out:['Softmax turns scores into probabilities; “Other” collects every remaining word, so the bars sum to 100%. Greedy decoding appends the most likely token and runs the model again.',
-    m(`<mi>P</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>e</mi>${sub('z','<mi>w</mi>')}</msup><mrow><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mi>e</mi>${sub('z','<mi>v</mi>')}</msup></mrow></mfrac>`)],
+  out:['Softmax turns scores into probabilities. The temperature T divides the scores first: low T makes the bars sharper, high T makes them flatter. “Other” collects 10 rarer words, so the bars sum to 100%. Greedy decoding appends the top token; sampling draws one at random, weighted by the bars. Then the model runs again.',
+    m(`<mi>P</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>e</mi><mrow>${sub('z','<mi>w</mi>')}<mo>/</mo><mi>T</mi></mrow></msup><mrow><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mi>e</mi><mrow>${sub('z','<mi>v</mi>')}<mo>/</mo><mi>T</mi></mrow></msup></mrow></mfrac>`)],
 };
 const LESSONS = {attn:'lessons/attention.html'};
 
 // ---- captions: what you see + why it matters ----
 const pct = p => Math.round(p*100)+'%';
+const decodeTxt = ctx => { const d = dist(ctx); return mode==='greedy' ? `Greedy decoding picks the top one: “${d[0][0]}” (${pct(d[0][1])}).`
+  : `Sampling draws one at random, weighted by the bars (T = ${temp.toFixed(1)}, seed ${seed}).`; };
 const CAP = {
-  model:'A tiny GPT reads “The cat sat on the” and predicts the next token. Press <b>Run</b> to watch it work, or tap any part to zoom in.',
+  model:() => `A tiny GPT reads “${detok(PRESETS[pi].tokens)}” and predicts the next token. Press <b>Run</b> to watch it work, or play below: prompt, decoding, temperature.`,
   tokens:'<b>Tokens:</b> the sentence is cut into pieces, one lane each. The model never sees letters, only these pieces.',
   embed:'<b>Embedding:</b> each token becomes a vector of numbers (blue +, red −). These toy vectors are random; training is what makes them meaningful.',
   block:'<b>Transformer block (pre-LN):</b> each sublayer reads a normalized copy of the lane and adds its result back (⊕). The dashed residual stream skips around both.',
@@ -201,21 +255,38 @@ const CAP = {
   attn:'<b>Attention:</b> each token looks at itself and earlier tokens, never later ones; thicker curve = more weight. Each row is a softmax over its keys, so it sums to 1.',
   ffn:'<b>FFN:</b> a small neural net reads one token’s normalized vector (LN₂). Neurons and edges: blue +, red −. Its output is added back to the lane.',
   unembed:'<b>Unembedding:</b> the last token’s vector, after the final LayerNorm, is compared with every vocabulary word. Each comparison gives a score.',
-  out:() => `<b>Output:</b> softmax turns scores into probabilities; with “Other” they sum to 100%. Greedy decoding picks the top one: “${PRED[shown][0][0]}” (${pct(PRED[shown][0][1])}).`,
+  out:() => `<b>Output:</b> softmax(score / T) turns scores into probabilities; with “Other” they sum to 100%. ${decodeTxt(tokens)}`,
 };
 const capFor = it => { const c = CAP[it.kind]; return typeof c==='function' ? c(it) : c; };
+const gen = () => detok(allTok()).slice(detok(PRESETS[pi].tokens).length).trim();
 const PHASE = {
   embed:'<b>Embedding:</b> each token is swapped for its vector, plus a position vector. From here on, the model only does math on numbers.',
   attn:'<b>Attention:</b> each token pulls in information from itself and earlier tokens. Its weights are a softmax over those tokens, so they sum to 1.',
   ffn:'<b>FFN:</b> each lane is normalized (LN₂) and passes alone through a small neural net. The result is added back to the lane.',
   repeat:'<b>Blocks 2 and 3</b> repeat the same steps: normalize, attend, add; normalize, FFN, add. Each block refines the residual stream.',
-  pass2:'<b>Second pass:</b> the whole model runs again, now including “mat”. Only the new last token’s prediction matters.',
-  score:() => `<b>Scoring:</b> only the last token’s vector (“${tokens[tokens.length-1]}”) goes through the final LayerNorm and unembedding: one score per vocabulary word.`,
-  softmax:() => `<b>Softmax:</b> the scores become probabilities that sum to 100%. Greedy decoding picks the top one: “${PRED[shown][0][0]}” (${pct(PRED[shown][0][1])}).`,
-  append:() => shown ? '<b>“.” is appended.</b> The sentence now reads “The cat sat on the mat.”'
-    : '<b>“mat” is appended.</b> Generating text is this loop: predict one token, append it, run again.',
-  done:'<b>Done:</b> greedy decoding wrote “mat.” one token at a time. Tap any part to see how it works.',
+  pass2:() => `<b>Second pass:</b> the whole model runs again, now including “${run.ctx[run.ctx.length-1]}”. Only the new last token’s prediction matters.`,
+  score:() => `<b>Scoring:</b> only the last token’s vector (“${run.ctx[run.ctx.length-1]}”) goes through the final LayerNorm and unembedding: one score per vocabulary word.`,
+  softmax:() => `<b>Softmax:</b> the scores become probabilities that sum to 100%. ${decodeTxt(run.ctx)}`,
+  append:() => `<b>“${lastPick.w}” is appended.</b> ` + (run.left ? 'Generating text is this loop: predict one token, append it, run again.' : `The text now reads “${detok(allTok())}”.`),
+  done:() => `<b>Done:</b> ${mode==='greedy' ? 'greedy decoding' : 'sampling'} wrote “${gen()}” one token at a time. Tap any part to see how it works.`,
+  gen:() => `<b>Generate:</b> the model reads all ${tokens.length} tokens, then ${mode==='greedy' ? 'greedy decoding takes the top bar' : `draws one token from softmax(score / ${temp.toFixed(1)}) with seed ${seed}`}.`,
+  picked:() => `<b>Picked “${lastPick.w}”</b> (${pct(lastPick.p)} chance${mode==='greedy' ? ', greedy' : `, T = ${temp.toFixed(1)}, seed ${seed}`}). ${streak>1 ? `Same pick ${streak}× in a row. ` : ''}`
+    + (extra ? 'The toy context (6 tokens) is full: press Reset to go again.' : 'Generate again to continue, or Re-roll.'),
 };
+const MODECAP = {greedy:'<b>Greedy:</b> always take the top bar. The same text comes out every time; the seed does not matter.',
+  sample:'<b>Sample:</b> draw one token at random, weighted by the bars. The seed fixes the dice; Re-roll changes it.'};
+const TEMPCAP = '<b>Temperature:</b> scores are divided by T before softmax. Low T sharpens the bars (the top word wins); high T flattens them (more surprises).';
+const CH = [
+  {label:'Make “floor” beat 10%', ok:() => pi===0 && dist(PRESETS[0].tokens)[1][1] > .1,
+   goal:'make “floor” more likely than 10% after “The cat sat on the”. Hint: watch the bars while you move the temperature slider.',
+   win:'Higher temperature flattens the bars, so less likely words like “floor” gain probability.'},
+  {label:'Same pick 5× in a row', ok:() => streak >= 5, prog:() => ` (${streak}/5)`,
+   goal:'get the same next token 5 times in a row: Generate, then Re-roll (new seed, same spot). Hint: which setting never changes its mind?',
+   win:'Greedy decoding (or a very low T) always takes the top bar, so the same token comes out every time.'},
+  {label:'Draw a word from “Other”', ok:() => lastPick && lastPick.i===5,
+   goal:'make the model write one of the rare words hidden in “Other”. Hint: Sample, raise T, then Re-roll.',
+   win:'At high T, rare words get real probability, so samples become surprising (and often wrong).'},
+];
 const capEl = $('#cap'); let capTxt = '', capTimer;
 function caption(t){
   if (typeof t==='function') t = t();
@@ -227,17 +298,21 @@ function caption(t){
 // ---- camera ----
 const cam = {x:1000,y:230,s:.6,cx:0,cy:0}, tgt = {...cam};
 let sel = byId.model;
-const panel = $('#panel');
+const panel = $('#panel'), play = $('#play');
 function viewRect(){
   const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
+  document.body.classList.toggle('deep', !panel.classList.contains('closed') && sel.kind!=='model' && sel.kind!=='out');   // deep view: phones hide the play deck, desktop hides the challenges
   if (W <= 640) r.y = p.bottom + 8;
   else if (!panel.classList.contains('closed')) r.w = p.left - 10;
-  r.h = capEl.getBoundingClientRect().top - 10 - r.y;
+  const pr = play.getBoundingClientRect(), bot = pr.height ? pr.top : capEl.getBoundingClientRect().top;
+  $('#jump').style.bottom = H - bot + 8 + 'px';
+  r.h = bot - 10 - r.y;
   return r;
 }
 function fit(it, instant){
   const v = viewRect();
   if (it.kind==='model' && v.w < v.h) it = {kind:'model', x:-12, y:-14, w:684, h:622};   // portrait: tokens + Block 1, pan or jump for the rest
+  else if (it.kind!=='model' && it.y <= TOP) it = {...it, y:-14, h:it.y+it.h+14};   // keep the prompt and column headers in view
   const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.15}[it.kind] || 1.4;
   tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
   tgt.x = it.x+it.w/2; tgt.y = it.y+it.h/2; tgt.cx = v.x+v.w/2; tgt.cy = v.y+v.h/2;
@@ -258,7 +333,7 @@ const btn = (t, f) => { const b = document.createElement('button'); b.textConten
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
   sel = it;
-  if (it.kind!=='model') setPanel(true);
+  if (it.kind!=='model') setPanel(!(it.kind==='out' && W <= 640));   // phones: keep the bars big next to the play deck
   const [d, mathHtml] = INFO[it.kind];
   $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d + (it.note ? ' '+it.note : ''); $('#math').innerHTML = mathHtml;
   $('#lessonSlot').innerHTML = it.kind==='model' ? '' : LESSONS[it.kind] ? `<a id="lesson" class="btn" href="${LESSONS[it.kind]}">▶ Play lesson</a>` : '<button id="lesson" disabled>Lesson coming soon</button>';
@@ -267,16 +342,21 @@ function select(it){
   caption(capFor(it));
   const hadFocus = document.activeElement && document.activeElement.closest('#crumb,#kids');
   const chain = []; for (let c=it; c; c=byId[c.parent]) chain.unshift(c);
-  const nav = $('#crumb'), kids = $('#kids'); nav.innerHTML = ''; kids.innerHTML = '';
+  const nav = $('#crumb'); nav.innerHTML = '';
   chain.forEach((c,i) => {
     if (i) nav.append(Object.assign(document.createElement('span'), {textContent:'›'}));
     const b = btn(nameOf(c), () => select(c));
     if (c===it) b.setAttribute('aria-current','location');
     nav.append(b);
   });
-  for (const c of items) if (c.parent===it.id && !(c.lane >= tokens.length)) kids.append(btn(nameOf(c), () => select(c)));
+  refreshKids();
   if (hadFocus) nav.querySelector('[aria-current]').focus();
   fit(it);
+}
+function refreshKids(){   // hidden keyboard list of the parts inside the current view
+  const kids = $('#kids'), f = [...kids.children].indexOf(document.activeElement); kids.innerHTML = '';
+  for (const c of items) if (c.parent===sel.id && !(c.lane >= tokens.length)) kids.append(btn(nameOf(c), () => select(c)));
+  if (f >= 0) kids.children[Math.min(f, kids.children.length-1)]?.focus();
 }
 function refreshAttn(){
   const ui = $('#attnUI'); ui.hidden = sel.kind!=='attn'; if (ui.hidden) return;
@@ -304,13 +384,44 @@ $('#zin').onclick = () => zoomAt(tgt.cx, tgt.cy, 1.5);
 $('#zout').onclick = () => zoomAt(tgt.cx, tgt.cy, 1/1.5);
 runBtn.onclick = () => {
   if (run && run.paused) { run.paused = false; runLabel(); return; }
-  if (sel.lane >= BASE.length) select(byId[sel.parent]);
-  tokens = BASE.slice(); extra = ''; shown = 0; grow = 0; run = {t:0, pass:0}; runLabel(); refreshAttn();
+  run = null; resetText(); startRun(1, false);
 };
+// ---- play deck: prompt presets, decoding, challenges (all read the same state as the map) ----
+function startRun(left, quick){ run = {t:0, pass:0, left, quick, ctx:tokens.slice()}; grow = 0; runLabel(); updatePlay(); if (quick) caption(PHASE.gen); }
+function afterTokens(){   // tokens changed outside a run: keep selection, names and lists in sync
+  if (sel.lane != null) select(sel.lane < tokens.length ? sel : byId[sel.parent]); else { refreshKids(); refreshAttn(); }
+  updatePlay();
+}
+function resetText(){ tokens = PRESETS[pi].tokens.slice(); extra = ''; grow = 1; afterTokens(); }
+function updatePlay(){
+  const g = $('#gen'); g.disabled = !!(run || extra); g.innerHTML = extra ? 'Context full<span class="w"> (6 tokens)</span>' : 'Generate<span class="w"> next token</span>';
+  $('#reroll').disabled = $('#reset').disabled = !!run; $('#seed').textContent = 'seed '+seed;
+  for (const b of $('#mode').children) b.setAttribute('aria-pressed', b.id===mode);
+  $('#try').querySelectorAll('button').forEach((b,i) => {
+    const c = CH[i];
+    if (!solved[i] && !run && c.ok()) { solved[i] = 1; caption('✓ <b>Solved!</b> '+c.win); }
+    b.textContent = (solved[i] ? '✓ ' : '') + c.label + (c.prog && !solved[i] ? c.prog() : '');
+    b.classList.toggle('ok', !!solved[i]); b.setAttribute('aria-pressed', i===active);
+    b.onclick = () => { active = i; if (i===0 && pi) setPreset(0); caption(`<b>Try this:</b> ${c.goal}`); updatePlay(); };
+  });
+}
+function setPreset(i){ pi = i; $('#preset').value = i; run = null; runLabel(); resetText(); caption(capFor(sel)); }
+PRESETS.forEach((P,i) => $('#preset').add(new Option(detok(P.tokens), i)));
+$('#preset').onchange = e => setPreset(+e.target.value);
+$('#greedy').onclick = $('#sample').onclick = e => { mode = e.target.id; caption(MODECAP[mode]); updatePlay(); };
+$('#temp').oninput = e => { temp = +e.target.value; $('#tval').textContent = temp.toFixed(1); caption(TEMPCAP); updatePlay(); };
+$('#gen').onclick = () => startRun(0, true);
+$('#reroll').onclick = () => {   // new seed, redo the last generated token (same spot), or the first one
+  seed++;
+  if (allTok().length > PRESETS[pi].tokens.length) { if (extra) extra = ''; else tokens.pop(); afterTokens(); }
+  startRun(0, true);
+};
+$('#reset').onclick = () => { resetText(); caption(capFor(sel)); };
 addEventListener('keydown', e => {
+  const typing = e.target.closest('button,input,select');
   if (e.key==='Escape') back();
-  else if (e.target.tagName!=='BUTTON' && (e.key==='+'||e.key==='=')) $('#zin').click();
-  else if (e.target.tagName!=='BUTTON' && e.key==='-') $('#zout').click();
+  else if (!typing && (e.key==='+'||e.key==='=')) $('#zin').click();
+  else if (!typing && e.key==='-') $('#zout').click();
 });
 const route = () => { if (location.hash==='#attention') select(byId.b0at); };
 
@@ -382,14 +493,21 @@ function pulse(x0,x1,lane){
 }
 function step(dt){
   if (!run || run.paused) return;
-  run.t += dt*(run.pass && run.t < T ? 2.5 : 1);
+  run.t += dt*(run.quick ? 5 : run.pass && run.t < T ? 2.5 : 1);
   grow = RM.matches ? +(run.t > T+1.6) : clamp((run.t-T-1.6)/1.2);
-  if (phase()==='append' && !run.added) { run.added = true; if (shown) extra = '.'; else { tokens.push('mat'); refreshAttn(); } }
-  if (run.t > T+5.2) {
-    if (shown) { run = null; grow = 1; runLabel(); caption(PHASE.done); return; }
-    run = {t:0, pass:1}; shown = 1; grow = 0;
+  if (phase()==='append' && !run.added) {
+    run.added = true;
+    const c = choose(run.ctx), key = run.ctx.join(' ');
+    streak = lastPick && lastPick.key===key && lastPick.w===c.w ? streak+1 : 1;
+    lastPick = {...c, key}; run.pick = c.i;
+    if (tokens.length < 6) tokens.push(c.w); else extra = c.w;
+    refreshKids(); refreshAttn();
   }
-  caption(PHASE[phase()]);
+  if (run.t > T+5.2) {
+    if (run.left && !extra) { run = {...run, t:0, pass:run.pass+1, left:run.left-1, added:false, pick:-1, ctx:tokens.slice()}; grow = 0; }
+    else { const q = run.quick; run = null; grow = 1; runLabel(); caption(q ? PHASE.picked : PHASE.done); updatePlay(); return; }
+  }
+  if (!run.quick) caption(PHASE[phase()]);
 }
 
 // ---- drawing helpers ----
@@ -503,12 +621,13 @@ function draw(){
   X.fillStyle = 'rgba(88,196,221,.08)';
   for (let x=Math.floor(a.x/gs)*gs; x<b.x; x+=gs) for (let y=Math.floor(a.y/gs)*gs; y<b.y; y+=gs) X.fillRect(x-.9/s, y-.9/s, 1.8/s, 1.8/s);
 
-  // the text so far, with blinking cursor
+  // the text so far (generated part in yellow), with blinking cursor
   X.font = '30px Georgia,serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
-  const sent = tokens.join(' '); X.fillStyle = COL.white; X.fillText(sent, 0, 6);
+  const s1 = detok(PRESETS[pi].tokens), sent = detok(allTok());
+  X.fillStyle = COL.white; X.fillText(s1, 0, 6);
+  X.fillStyle = COL.yel; X.fillText(sent.slice(s1.length), X.measureText(s1).width, 6);
   const cw = X.measureText(sent).width;
-  if (extra) { X.fillStyle = COL.yel; X.fillText(extra, cw, 6); }
-  else if (Math.floor(time*2)%2 || RM.matches) { X.fillStyle = COL.yel; X.fillRect(cw+8, -8, 3, 28); }
+  if (!extra && (Math.floor(time*2)%2 || RM.matches)) X.fillRect(cw+8, -8, 3, 28);
 
   // residual stream: sublayer path (thin, solid) and dashed lane that skips each sublayer
   for (let i=0;i<6;i++) {
@@ -531,7 +650,7 @@ function draw(){
   for (let i=0;i<6;i++) {
     const has = i < n, p = has ? pulse(-100, 60, i) : 0;
     box({x:6, y:LY(i)-18, w:88, h:36}, has ? COL.white : COL.yel, p, laneA[i], .05);
-    text(has ? tokens[i] : '?', 50, LY(i)+1, 20, has ? COL.white : COL.yel, 'center', laneA[i], 'Georgia,serif');
+    text(has ? tokens[i] : '?', 50, LY(i)+1, has && tokens[i].length > 6 ? 15 : 20, has ? COL.white : COL.yel, 'center', laneA[i], 'Georgia,serif');
   }
   // embeddings: each token becomes a vector of colored cells (blue +, red −)
   const em = byId.emb, h0 = forward().h0;
@@ -553,14 +672,17 @@ function draw(){
   X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();
   text('Next token', ou.x+ou.w/2, 44, 22, COL.yel, 'center', .9, 'Georgia,serif');
   box(ou, COL.yel, pulse(ou.x-20, ou.x+ou.w)*.6, 1, .03);
-  text(`P(next token | … “${tokens[L]}”)`, ou.x+ou.w/2, ou.y+24, 14, COL.white, 'center', .85);
-  text('greedy decoding: take the top bar', ou.x+ou.w/2, ou.y+46, 12, COL.yel, 'center', .75);
-  if (!run || run.t > T+1.6) PRED[shown].forEach(([w,p],j) => {
-    const y = ou.y+82+j*40, len = 190*p*ease(grow), top = j===0, oth = w==='Other';
-    text(w, ou.x+66, y, oth ? 14 : 20, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85, oth ? 'system-ui,sans-serif' : 'Georgia,serif');
+  // bars = softmax(z / T) for the context the model is reading; a yellow outline marks the token picked from it
+  const ctx = run ? run.ctx : tokens, d = dist(ctx), mk = run ? run.pick : lastPick && lastPick.key===ctx.join(' ') ? lastPick.i : -1;
+  text(`P(next token | … “${ctx[ctx.length-1]}”)`, ou.x+ou.w/2, ou.y+24, 14, COL.white, 'center', .85);
+  text(mode==='greedy' ? `greedy decoding: take the top bar · T = ${temp.toFixed(1)}` : `sampling: draw by bar size · T = ${temp.toFixed(1)}`, ou.x+ou.w/2, ou.y+46, 12, COL.yel, 'center', .75);
+  if (!run || run.t > T+1.6) d.forEach(([w,p],j) => {
+    const y = ou.y+82+j*40, len = 140*p*ease(grow), top = j===0, oth = w==='Other';
+    text(w, ou.x+92, y, oth ? 14 : 18, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85, oth ? 'system-ui,sans-serif' : 'Georgia,serif');
     X.save(); if (top) { X.shadowColor = COL.yel; X.shadowBlur = 10*DPR*grow; }
-    rr(ou.x+76, y-11, Math.max(len, .1), 22, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill(); X.restore();
+    rr(ou.x+100, y-11, Math.max(len, .1), 22, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill(); X.restore();
     text(pct(p), ou.x+ou.w-12, y, 14, COL.white, 'right', .8);
+    if (j===mk) { rr(ou.x+6, y-16, ou.w-12, 32, 8); X.strokeStyle = COL.yel; X.lineWidth = 2/s; X.stroke(); }
   });
   else text('waiting for the last token…', ou.x+ou.w/2, MID+20, 14, COL.white, 'center', .5);
 
@@ -592,7 +714,7 @@ function resize(){
   fit(sel, true);
 }
 addEventListener('resize', resize);
-resize(); select(byId.model); Object.assign(cam, tgt); route();
+resize(); select(byId.model); Object.assign(cam, tgt); updatePlay(); route();
 requestAnimationFrame(frame);
 </script>
 </body>
