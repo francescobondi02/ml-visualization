@@ -45,11 +45,166 @@ button:hover,button:focus-visible{border-color:var(--blue);outline:none;box-shad
 #pop .note{color:rgba(255,255,255,.55);font-size:12px;margin-top:4px}
 math{color:#fff}
 #pop math{margin:5px 0}
+/* mode tabs: Watch | Play | Takeaways */
+#tabs{position:fixed;right:12px;top:10px;z-index:3;display:flex;gap:2px;padding:2px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(11,13,16,.85)}
+#tabs button{height:28px;border:0;padding:0 11px;font-size:13px;color:rgba(236,236,236,.72)}
+#tabs button[aria-selected=true]{color:#fff;background:rgba(88,196,221,.16);box-shadow:inset 0 0 0 1px var(--blue)}
+body:not([data-mode=watch]) :is(#c,#cap,#bar,#pop,#sr){display:none}
+.panel{position:fixed;inset:48px 0 0;overflow:auto;padding:6px 20px 48px;background:radial-gradient(circle at 50% 30%,#141a22,var(--bg) 75%)}
+.panel[hidden]{display:none}
+.panel h2{margin:4px 0 2px;font-size:20px;font-weight:600}
+.lead{margin:0 0 12px;color:rgba(236,236,236,.7);max-width:900px;line-height:1.45}
+.panel button[aria-pressed]{color:rgba(236,236,236,.7)}
+.panel button[aria-pressed=true]{color:var(--yellow);border-color:rgba(244,211,69,.7)}
+:is(#mask,#scale)[aria-pressed=false]{text-decoration:line-through}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:14px}
+.ctl>div{display:flex;align-items:center;gap:6px}
+.lbl{color:#8a8f98;font-size:13px}
+#temp{width:130px;accent-color:var(--yellow)}
+#tval{font-variant-numeric:tabular-nums;width:36px}
+#playp{--cs:clamp(30px,2.55vw,38px)}
+.pipe{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 4px}
+.st h4{margin:0 0 4px;height:26px;white-space:nowrap;font:italic 19px "STIX Two Math","Cambria Math",Georgia,serif}
+.st h4 small{margin-left:6px;font:12px system-ui,sans-serif;color:#8a8f98}
+.qkv{display:flex;flex-wrap:wrap;gap:8px 12px}
+.arr{align-self:center;width:46px;padding-top:30px;text-align:center;color:#8a8f98;font-size:11px;line-height:1.25}
+.arr b{display:block;font:22px Georgia,serif;color:rgba(236,236,236,.5)}
+.g{display:grid;gap:3px;align-items:center;justify-items:center}
+.g i{width:var(--cs);height:var(--cs);display:grid;place-items:center;border-radius:6px;border:1px solid rgba(255,255,255,.08);font-style:normal;font-size:calc(var(--cs)*.3);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 0 2px #000;transition:background-color .15s,opacity .15s}
+.g .h{height:16px;font-size:11px;color:#8a8f98}
+.g .r{justify-self:end;padding-right:4px;font-size:12px}
+.g .sum{padding-left:4px;color:var(--yellow);font-size:11px;font-variant-numeric:tabular-nums}
+.g i.q{box-shadow:0 0 0 2px var(--yellow),0 0 10px rgba(244,211,69,.35)}
+.g .r.q{color:var(--yellow)}
+.g i.off{opacity:.28}
+.g i.m{background:#000 !important;color:#8a8f98}
+.g i[role=slider]{cursor:ns-resize;touch-action:none}
+.g i[role=slider]:hover{border-color:rgba(255,255,255,.5)}
+.g i[role=slider]:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.g i.sel{cursor:pointer}
+.panel select{height:calc(var(--cs) - 4px);background:#14181e;color:var(--fg);border:1px solid rgba(255,255,255,.2);border-radius:6px;font:13px system-ui,sans-serif}
+.panel select:focus-visible{outline:2px solid var(--blue)}
+.below{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);gap:16px;margin-top:16px;align-items:start}
+.card{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.card h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--yellow)}
+.bars>div{display:grid;grid-template-columns:44px 1fr 48px;align-items:center;gap:8px;height:24px;font-size:13px}
+.bars>div span:first-child{text-align:right}
+.bars .tr{height:12px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.bars .tr b{display:block;height:100%;background:var(--yellow);transition:width .15s}
+.bars .win{color:var(--yellow);font-weight:600}
+.bars .mk{color:#6a6f78}
+.facts{margin:10px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.7;color:rgba(236,236,236,.85)}
+.facts b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.meter{display:inline-block;vertical-align:middle;width:90px;height:8px;margin:0 6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.meter b{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));transition:width .15s}
+#chal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+#chal li{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);font-size:13.5px;line-height:1.45;transition:border-color .2s,box-shadow .2s}
+#chal li.ok{border-color:var(--teal);box-shadow:0 0 16px rgba(92,208,179,.2)}
+#chal .t{font-weight:600}
+#chal .st8{display:inline-block;margin:6px 0 2px;padding:1px 9px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.07);color:#8a8f98}
+#chal li.ok .st8{background:rgba(92,208,179,.18);color:var(--teal)}
+#chal .why{display:none;margin-top:6px;color:rgba(236,236,236,.85)}
+#chal li.done .why{display:block}
+#chal details{margin-top:4px;color:#8a8f98;font-size:12.5px}
+#chal summary{cursor:pointer}
+/* takeaways */
+#takep .wrap,#playp .wrap{max-width:1400px;margin:0 auto}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:0 0 22px;padding:0;list-style:none;counter-reset:k}
+.ideas li{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);line-height:1.45;font-size:14px}
+.ideas li::before{counter-increment:k;content:counter(k);font-weight:700;color:var(--blue)}
+.vis{display:flex;align-items:center;justify-content:center;gap:6px;min-height:110px;flex-wrap:wrap;font:italic 15px Georgia,serif;color:#8a8f98}
+.vis .g{--cs:18px;gap:2px}
+.vis .g i{border-radius:3px;border:0}
+.vis .col{display:flex;flex-direction:column;align-items:center;gap:3px;font:12px system-ui,sans-serif}
+.vbars{display:flex;align-items:flex-end;gap:3px;height:64px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.2)}
+.vbars b{width:16px;border-radius:3px 3px 0 0;background:var(--yellow)}
+.ideas p{margin:0}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.quiz fieldset{margin:0;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035)}
+.quiz legend{float:left;width:100%;margin-bottom:8px;padding:0;font-weight:600;line-height:1.4}
+.quiz legend+label{clear:both}
+.quiz label{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:8px;cursor:pointer;line-height:1.35}
+.quiz label:hover{background:rgba(255,255,255,.05)}
+.quiz input{accent-color:var(--blue);margin-top:3px}
+.quiz label.right{background:rgba(92,208,179,.14)}
+.quiz label.wrong{background:rgba(252,98,85,.14)}
+.fb{min-height:1.4em;margin:6px 4px 0;font-size:13.5px;line-height:1.45}
+.fb.right{color:var(--teal)}.fb.wrong{color:#ff9a90}
+.nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.nav a,.nav button{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);text-decoration:none;font-size:14px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
+.nav button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;border-color:rgba(255,255,255,.2)}
+h2.sec{margin:20px 0 10px;font-size:16px}
+#strip{display:none}
+@media (max-width:900px){.below{grid-template-columns:1fr}}
+@media (max-width:600px){
+  .panel{padding:4px 12px 40px}
+  #playp{--cs:34px}
+  .pipe{flex-direction:column;gap:2px}
+  .arr{width:auto;padding:0 0 0 8px;display:flex;align-items:center;gap:8px;text-align:left}
+  .arr b{transform:rotate(90deg)}
+  .ctl{gap:10px 14px}
+  /* phone: the selected row's weights stay in view while you edit far above */
+  #strip{display:flex;position:sticky;bottom:-40px;gap:10px;align-items:center;margin:14px -12px -40px;padding:6px 12px 10px;background:rgba(11,13,16,.96);border-top:1px solid rgba(255,255,255,.14);font-size:13px}
+  #strip>span{color:var(--yellow);width:56px}
+}
+@media (prefers-reduced-motion:reduce){.panel *{transition:none !important}}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="Animated self-attention lesson. Arrow keys move between matrix cells, Enter shows a cell's value and formula."></canvas>
 <nav id="home"><a href="../index.html#attention">← Map</a><span>Self-attention</span></nav>
+<div id="tabs" role="tablist" aria-label="Lesson mode">
+  <button role="tab" id="tab-watch" aria-controls="c">Watch</button>
+  <button role="tab" id="tab-play" aria-controls="playp">Play</button>
+  <button role="tab" id="tab-takeaways" aria-controls="takep">Takeaways</button>
+</div>
+<section id="playp" class="panel" role="tabpanel" aria-labelledby="tab-play" hidden><div class="wrap">
+  <h2>Play: break it, fix it, see why</h2>
+  <p class="lead">Drag any cell of X up or down (or focus it and use the arrow keys). Swap words with the menus. Every number downstream recomputes instantly. Weights W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub> stay fixed.</p>
+  <div class="ctl">
+    <div><span class="lbl" id="qlbl">Query</span><span id="qpick" role="group" aria-labelledby="qlbl"></span></div>
+    <div><button id="mask" aria-pressed="true">Causal mask</button><button id="scale" aria-pressed="true">÷ √dₖ</button></div>
+    <div><label class="lbl" for="temp">Temperature τ</label><input id="temp" type="range" min="0.1" max="3" step="0.05" value="1"><span id="tval"></span></div>
+    <div><button id="reset">Reset</button></div>
+  </div>
+  <div class="pipe" id="pipe"></div>
+  <div class="below">
+    <div class="card" id="read"><h3 id="rtitle"></h3><div class="bars" id="bars"></div><ul class="facts" id="facts" aria-live="polite"></ul></div>
+    <div><ol id="chal" aria-label="Try this"></ol></div>
+  </div>
+  <div id="strip" aria-hidden="true"><span></span></div>
+</div></section>
+<section id="takep" class="panel" role="tabpanel" aria-labelledby="tab-takeaways" hidden><div class="wrap">
+  <h2>Takeaways</h2>
+  <p class="lead">Five ideas to keep. Every picture uses the same numbers as Watch and Play.</p>
+  <ol class="ideas">
+    <li><div class="vis" data-vis="qkv"></div><p>Each token turns its embedding into three vectors: a <b style="color:var(--teal)">query</b> (what it looks for), a <b style="color:#B189FF">key</b> (what it offers) and a <b style="color:var(--orange)">value</b> (what it passes on).</p></li>
+    <li><div class="vis" data-vis="scores"></div><p>A score is a dot product q·k. It is large when a query and a key point the same way. Every query meets every key.</p></li>
+    <li><div class="vis" data-vis="softmax"></div><p>Softmax turns each row of scores into weights that are positive and sum to 1. The causal mask sets every future token to 0.</p></li>
+    <li><div class="vis" data-vis="mix"></div><p>A token’s output is a weighted average of the value vectors. It collects information from the tokens it attends to.</p></li>
+    <li><div class="vis" data-vis="sharp"></div><p>Gaps between scores set how sharp attention is. ÷√dₖ and temperature stop softmax from collapsing onto one key. (Bars: weights of “sat” on The, cat, sat.)</p></li>
+  </ol>
+  <h2 class="sec">Check yourself</h2>
+  <div class="quiz">
+    <fieldset><legend>1. In a causal model, which keys can “sat” (3rd token of “The cat sat on the”) attend to?</legend>
+      <label><input type="radio" name="q1" data-why="No. “on” and “the” come later; the mask sets their weights to 0.">All five tokens</label>
+      <label><input type="radio" name="q1" data-ok data-why="Yes. A token sees itself and every earlier token, never a later one.">“The”, “cat” and “sat”</label>
+      <label><input type="radio" name="q1" data-why="No. The mask hides only the future; earlier tokens stay visible.">Only “sat” itself</label>
+    </fieldset>
+    <fieldset><legend>2. Why divide the scores by √dₖ?</legend>
+      <label><input type="radio" name="q2" data-why="No. Softmax already makes every row sum to 1.">So each row of weights sums to 1</label>
+      <label><input type="radio" name="q2" data-ok data-why="Yes. Dot products grow with the dimension dₖ. Large scores push softmax to a one-hot choice, and learning stalls.">So scores stay small enough that softmax does not become one-hot</label>
+      <label><input type="radio" name="q2" data-why="No. The mask hides the future; scaling changes every score by the same factor.">To hide future tokens</label>
+    </fieldset>
+    <fieldset><legend>3. A row of weights is (0.1, 0.6, 0.3). What is the token’s output z?</legend>
+      <label><input type="radio" name="q3" data-why="No. That would be a hard choice. Attention mixes all values, by weight.">The value of the key with weight 0.6</label>
+      <label><input type="radio" name="q3" data-why="No. A plain average ignores the weights; here the second value counts 6 times more than the first.">The plain average of the three values</label>
+      <label><input type="radio" name="q3" data-ok data-why="Yes. z is a weighted sum of value vectors: z = Σ aⱼ vⱼ.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</label>
+    </fieldset>
+  </div>
+  <nav class="nav" aria-label="Lesson navigation"><a href="../index.html#attention">← Map</a><a href="#play">Practice in Play</a><button disabled>Next: Multi-head attention (coming soon)</button></nav>
+</div></section>
 <p id="cap" aria-live="polite"></p>
 <p id="sr" aria-live="polite"></p>
 <div id="pop" role="dialog" tabindex="-1"></div>
@@ -87,20 +242,21 @@ const W = {
   WV: [[0.8, -0.3, 0.5], [0.2, 0.9, -0.4], [-0.5, 0.3, 0.7], [0.4, 0.6, -0.2]],
 };
 const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, a, k) => s + a * B[k][j], 0)));
-function attention(WQ, WK, WV) {
-  const Q = mm(X, WQ), K = mm(X, WK), V = mm(X, WV);
+// Options (used by Play): scale by √d_k, causal mask, softmax temperature. Softmax subtracts the row max so tiny temperatures can't overflow.
+function attention(WQ, WK, WV, x = X, { scale = true, mask = true, temp = 1 } = {}) {
+  const Q = mm(x, WQ), K = mm(x, WK), V = mm(x, WV);
   const S = Q.map(q => K.map(k => q.reduce((s, a, d) => s + a * k[d], 0)));
-  const Sc = S.map(r => r.map(v => v / Math.sqrt(DK)));
-  const A = Sc.map((r, i) => { const e = r.map((v, j) => j <= i ? Math.exp(v) : 0), z = e.reduce((a, b) => a + b); return e.map(v => v / z); });
+  const Sc = S.map(r => r.map(v => scale ? v / Math.sqrt(DK) : v));
+  const A = Sc.map((r, i) => { const vis = j => !mask || j <= i, m = Math.max(...r.filter((_, j) => vis(j))), e = r.map((v, j) => vis(j) ? Math.exp((v - m) / temp) : 0), z = e.reduce((a, b) => a + b); return e.map(v => v / z); });
   return { Q, K, V, S, Sc, A, Z: mm(A, V) };
 }
 const R = attention(W.WQ, W.WK, W.WV);
-// illustrative second head for the multi-head preview (other toy weights), and an output mix W_O
-const R2 = attention([[-0.4, 0.9, 0.3], [0.5, -0.2, 1.0], [0.8, 0.1, -0.6], [-0.3, 0.7, 0.4]], [[0.6, -0.5, 0.9], [0.2, 0.8, -0.3], [-0.7, 0.4, 0.5], [0.9, 0.1, -0.4]], [[0.3, 0.7, -0.5], [-0.6, 0.2, 0.8], [0.4, -0.9, 0.1], [0.7, 0.3, 0.6]]);
+// second head for the multi-head preview: its own toy W_Q, W_K, fitted offline so each token attends to the previous one; and an output mix W_O
+const R2 = attention([[1.3, -0.9, 0.9], [-1.6, 0.1, -0.7], [0.1, 0.7, 2.0], [1.8, 2.0, -1.8]], [[-1.5, -0.4, -1.9], [0.0, 1.4, 0.0], [1.9, -0.2, -0.4], [-1.3, -1.7, 2.0]], [[0.3, 0.7, -0.5], [-0.6, 0.2, 0.8], [0.4, -0.9, 0.1], [0.7, 0.3, 0.6]]);
 const WO = [[0.5, -0.2, 0.3, 0.1], [0.1, 0.6, -0.4, 0.2], [-0.3, 0.2, 0.5, 0.4], [0.4, 0.1, 0.2, -0.5], [0.2, -0.4, 0.1, 0.6], [-0.1, 0.3, 0.6, 0.2]];
 const CAT = R.Z.map((z, i) => [...z, ...R2.Z[i]]), OUT = mm(CAT, WO);
 const VMAX = 1.5, SMAX = Math.max(...R.S.flat().map(Math.abs));
-const satRaw = (() => { const e = R.S[QI].map((v, j) => j <= QI ? Math.exp(v) : 0), z = e.reduce((a, b) => a + b); return e.map(v => v / z); })();
+const satRaw = attention(W.WQ, W.WK, W.WV, X, { scale: false }).A[QI];
 const best = R.S[QI].indexOf(Math.max(...R.S[QI]));
 
 // ---------- timeline ----------
@@ -120,7 +276,7 @@ const CAPS = [
   [61, `Each token’s output is a weighted sum of the value vectors, using its row of weights. “sat” takes ${pct(R.A[QI][1])} of “cat”’s value, plus some of “The” and itself.`],
   [69.4, 'All rows at once is one matrix product, Z = A·V. Each token’s new vector now carries information from the tokens it attended to.'],
   [76, 'The whole layer in one line: softmax(QKᵀ/√dₖ + M)·V. Every symbol is a step you just watched.'],
-  [85, 'Multi-head attention runs several of these in parallel, each with its own weights, then concatenates the outputs and mixes them with Wₒ. Head 2 is illustrative (other toy weights).'],
+  [85, 'Multi-head attention runs several of these in parallel, each with its own weights, then concatenates the outputs and mixes them with Wₒ. Head 2 has other toy weights: each token looks at the one before it.'],
 ];
 // chapter 2: each output cell of Q, K, V is one sweep step [matrix, row, col, start, duration]
 const SW = [];
@@ -223,11 +379,12 @@ function num(str, cx, cy, s, color = WHITE) {
 }
 const cellStr = (v, s) => fmt(v, s < 26 ? 1 : 2);
 function frame(x, y, s) { ctx.fillStyle = 'rgba(255,255,255,.045)'; rrect(x, y, s, s, s * .14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); }
+const valFill = v => rgba(sc(v), .1 + .62 * clamp(Math.abs(v) / VMAX)), probFill = p => rgba(YELLOW, .06 + .8 * p); // shared with Play/Takeaways
 function valCell(x, y, s, v, numbers = true) {
-  ctx.fillStyle = rgba(sc(v), .1 + .62 * clamp(Math.abs(v) / VMAX)); rrect(x, y, s, s, s * .14); ctx.fill();
+  ctx.fillStyle = valFill(v); rrect(x, y, s, s, s * .14); ctx.fill();
   if (numbers) num(cellStr(v, s), x + s / 2, y + s / 2, s);
 }
-function probCell(x, y, s, p) { ctx.fillStyle = rgba(YELLOW, .06 + .8 * p); rrect(x, y, s, s, s * .14); ctx.fill(); }
+function probCell(x, y, s, p) { ctx.fillStyle = probFill(p); rrect(x, y, s, s, s * .14); ctx.fill(); }
 function scoreCell(x, y, s, i, j, t) {
   const v = lerp(R.S[i][j], R.Sc[i][j], seg(t, 39, 41)), masked = j > i, mk = masked ? seg(t, mAt(i, j), mAt(i, j) + .8) : 0;
   const kr = seg(t, rAt(i), rAt(i) + 1), p = R.A[i][j];
@@ -409,18 +566,19 @@ function drawEq(t) {
 }
 
 // multi-head preview: two heads side by side, concatenated, mixed by W_O (illustrative)
+let HH = []; // multi-head cells drawn in the last frame, so they can be clicked and reached by keyboard like the others
 function drawHeads(t) {
-  const al = seg(t, 85.6, 86.6); if (al <= 0) return;
+  HH = []; const al = seg(t, 85.6, 86.6); if (al <= 0) return;
   const top = FIT.L9.top + 10, avail = H - top - 10, pt = portrait;
   const u = pt ? Math.min(30, (VW - 30) / 14, avail / 21.5) : Math.min(44, (VW - 60) / 20, avail / 14.5);
   const cs = u * .9, cx = VW / 2;
-  const grid = (x, y, r, c, f) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { frame(x + j * u, y + i * u, cs); f(x + j * u, y + i * u, i, j); } };
+  const grid = (x, y, r, c, f, b) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { frame(x + j * u, y + i * u, cs); f(x + j * u, y + i * u, i, j); if (b && ctx.globalAlpha > .5) HH.push({ b, i, j, x: x + j * u, y: y + i * u, s: cs }); } };
   const head = (h, x, y) => {
     const a = al * seg(t, 85.6 + .5 * h, 86.6 + .5 * h), Rh = h ? R2 : R;
     ctx.globalAlpha = a; ctx.fillStyle = h ? PURPLE : YELLOW; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(h ? 'head 2 · other toy weights' : 'head 1 · the one you built', x, y - u * .35);
-    grid(x, y + (1 - a) * 20, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, Rh.A[i][j]));
-    grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, Rh.Z[i][j], false));
+    ctx.fillText(h ? 'head 2 · looks at the previous token' : 'head 1 · the one you built', x, y - u * .35);
+    grid(x, y + (1 - a) * 20, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, Rh.A[i][j]), 'A' + (h + 1));
+    grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, Rh.Z[i][j], false), 'Z' + (h + 1));
     return { x: x + 5.6 * u, y };
   };
   const z = pt ? [head(0, cx - 4.3 * u, top + u), head(1, cx - 4.3 * u, top + 7.6 * u)] : [head(0, cx - 9.6 * u, top + u), head(1, cx + 1 * u, top + u)];
@@ -428,7 +586,7 @@ function drawHeads(t) {
   if (k > 0) { // both head outputs slide together into one 5×6 block
     for (let h = 0; h < 2; h++) {
       const x = lerp(z[h].x, catX + h * 3 * u, k), y = lerp(z[h].y, cy, k);
-      ctx.globalAlpha = al; grid(x, y, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, (h ? R2 : R).Z[i][j], false));
+      ctx.globalAlpha = al; grid(x, y, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, (h ? R2 : R).Z[i][j], false), k > .99 && 'C' + (h + 1));
     }
     ctx.globalAlpha = al * k; ctx.fillStyle = GREY; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.fillText('concat (5 × 6)', catX, cy - u * .35);
   }
@@ -437,14 +595,14 @@ function drawHeads(t) {
     ctx.globalAlpha = al * o; ctx.fillStyle = GREY; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     sym(['× W', 'O'], catX + 7.5 * u, cy + 2.8 * u, clamp(u * .6, 14, 24));
     ctx.font = mathFont(clamp(u * .6, 14, 24)); ctx.fillText('=', catX + 9.1 * u, cy + 2.5 * u);
-    grid(catX + 10 * u, cy, 5, 4, (gx, gy, i, j) => valCell(gx, gy, cs, OUT[i][j], false));
+    grid(catX + 10 * u, cy, 5, 4, (gx, gy, i, j) => valCell(gx, gy, cs, OUT[i][j], false), 'O');
     ctx.fillStyle = GREY; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(pt ? '5 × 4, like X' : '5 × 4, same shape as X', catX + 10 * u, cy - u * .35);
   }
   ctx.globalAlpha = 1;
 }
 
 // ---------- player ----------
-let t = 0, playing = false, speed = 1, last = 0, dirty = true, sel = null;
+let t = 0, playing = false, speed = 1, last = 0, dirty = true, sel = null, mode = 'watch';
 const track = $('track'), STOPS = CH.map(c => c[2]);
 CH.forEach(([name, at, end]) => {
   const d = document.createElement('div'), b = document.createElement('button');
@@ -476,7 +634,7 @@ window.seek = s => { setPlaying(false); seekTo(s); };
 function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (playing) { t += dt * speed; if (t >= T_END) { t = T_END; setPlaying(false); } dirty = true; }
-  if (dirty) { render(t); updateBar(); dirty = false; }
+  if (dirty && mode === 'watch') { render(t); updateBar(); dirty = false; }
   requestAnimationFrame(tick);
 }
 $('play').onclick = toggle;
@@ -484,6 +642,7 @@ $('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? .5 : 1; $('
 $('motion').onclick = () => setStill(!still);
 track.oninput = () => { setPlaying(false); seekTo(+track.value); };
 addEventListener('keydown', e => {
+  if (mode !== 'watch' || e.target.closest?.('#tabs')) return; // player keys only in Watch
   if (e.target === track && e.key.startsWith('Arrow')) return; // native slider keys
   if (e.code === 'Space') { if (e.target.closest?.('button,a')) return; e.preventDefault(); toggle(); }
   else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !pop.contains(e.target)) {
@@ -504,9 +663,9 @@ function hits(t) {
     const [r, c] = BLK[b];
     for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) if (content(b, i, j, t).a > .5) { const p = cellXY(s, i, j); out.push({ b, i, j, x: p.x, y: p.y, s: s.u }); }
   }
-  return out;
+  return out.concat(HH);
 }
-const NAME = { X: 'X', WQ: 'W_Q', WK: 'W_K', WV: 'W_V', Q: 'Q', K: 'K', V: 'V', S: 'Score', sums: 'Row sum', Z: 'Output Z' };
+const NAME = { X: 'X', WQ: 'W_Q', WK: 'W_K', WV: 'W_V', Q: 'Q', K: 'K', V: 'V', S: 'Score', sums: 'Row sum', Z: 'Output Z', A1: 'Head 1 weight', A2: 'Head 2 weight', Z1: 'Head 1 output', Z2: 'Head 2 output', C1: 'Concat', C2: 'Concat', O: 'Multi-head output' };
 cv.addEventListener('keydown', e => { // arrows move a selection ring to the nearest cell in that direction, Enter opens it
   const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key], hs = hits(t);
   const cur = sel && hs.find(h => h.b === sel.b && h.i === sel.i && h.j === sel.j);
@@ -554,12 +713,19 @@ function popHTML({ b, i, j }) {
   }
   if (b === 'sums') return `<h3>Weights of ${tok(i)} sum to 1</h3>` + row('Σ a', fmt(R.A[i].reduce((a, v) => a + v), 3)) + withMath(
     M(`${sum(mi('j'))}${sub(mi('a'), mi('i') + mi('j'))}`) + chain(R.A[i].map(v => N(v)), N(R.A[i].reduce((a, v) => a + v)), 3));
-  if (b === 'Z') return `<h3>Output of ${tok(i)}, dimension ${j + 1}</h3>` + row('z', fmt(R.Z[i][j], 3)) + note('A weighted sum of value vectors. Masked keys have weight 0 and drop out.') + withMath(
+  const zPop = (Rh, title, nt) => `<h3>${title}</h3>` + row('z', fmt(Rh.Z[i][j], 3)) + note(nt) + withMath(
     M(`${sub(mi('z'), mi('i') + mi('j'))}${mo('=')}${sum(`${mi('k')}${mo('≤')}${mi('i')}`)}${sub(mi('a'), mi('i') + mi('k'))}${sub(mi('v'), mi('k') + mi('j'))}`) +
-    chain(R.A[i].slice(0, i + 1).map((a, k) => N(a) + mo('×') + NP(R.V[k][j], 2)), N(R.Z[i][j])));
-  // score / weight cell: show the chain up to the current step
-  const ph = t < 37.5 ? 0 : t < 44 ? 1 : t < 51 ? 2 : rowSoftmaxDone(i, t) ? 3 : 2, masked = j > i;
-  let h = `<h3>${ph === 3 ? 'Attention weight' : 'Score'}: query ${tok(i)} · key ${tok(j)}</h3>` + row('q·k', fmt(R.S[i][j], 4));
+    chain(Rh.A[i].slice(0, i + 1).map((a, k) => N(a) + mo('×') + NP(Rh.V[k][j], 2)), N(Rh.Z[i][j])));
+  if (b === 'Z') return zPop(R, `Output of ${tok(i)}, dimension ${j + 1}`, 'A weighted sum of value vectors. Masked keys have weight 0 and drop out.');
+  if (b[0] === 'Z') return zPop(b[1] === '1' ? R : R2, `Head ${b[1]} output of ${tok(i)}, dimension ${j + 1}`, b[1] === '1' ? 'The Z you built in this lesson.' : 'Head 2 mixes values with its own weights: mostly the previous token’s value.');
+  if (b[0] === 'C') return zPop(b[1] === '1' ? R : R2, `Concat, row ${tok(i)}, column ${j + 1 + 3 * (b[1] - 1)}`, `Columns 1–3 come from head 1, columns 4–6 from head 2. This cell is head ${b[1]}, dimension ${j + 1}.`);
+  if (b === 'O') return `<h3>Multi-head output of ${tok(i)}, dimension ${j + 1}</h3>` + row('out', fmt(OUT[i][j], 3)) + note('Row of the concat (6 numbers) dotted with column of W<sub>O</sub> (toy weights).') + withMath(
+    chain(CAT[i].map((c, k) => NP(c, 2) + mo('×') + NP(WO[k][j], 1)), N(OUT[i][j]), 2, sub(mi('o'), mi('i') + mi('j'))));
+  return scorePop(b[0] === 'A' ? (b[1] === '1' ? R : R2) : R, i, j, b[0] === 'A' ? 3 : t < 37.5 ? 0 : t < 44 ? 1 : t < 51 ? 2 : rowSoftmaxDone(i, t) ? 3 : 2, b[0] === 'A' && b[1], withMath);
+}
+function scorePop(R, i, j, ph, head, withMath) { // score / weight cell: show the chain up to the current step
+  const masked = j > i;
+  let h = `<h3>${head ? `Head ${head} weight` : ph === 3 ? 'Attention weight' : 'Score'}: query ${tok(i)} · key ${tok(j)}</h3>` + row('q·k', fmt(R.S[i][j], 4));
   if (ph >= 1) h += row('÷ √3', fmt(R.Sc[i][j], 3));
   if (ph >= 2) h += row('mask M', masked ? '−∞' : '0');
   if (ph >= 3) h += row('weight a', fmt(R.A[i][j], 3));
@@ -569,7 +735,7 @@ function popHTML({ b, i, j }) {
   if (ph >= 2 && masked) m += M(`${mi('j')}${mo('&gt;')}${mi('i')}${mo('⇒')}${sub(mi('s'), mi('i') + mi('j'))}${mo('+')}${sub(mi('M'), mi('i') + mi('j'))}${mo('=')}${mo('−∞')}${ph >= 3 ? `${mo('⇒')}${sub(mi('a'), mi('i') + mi('j'))}${mo('=')}<mn>0</mn>` : ''}`);
   if (ph >= 3 && !masked) m += M(`${sub(mi('a'), mi('i') + mi('j'))}${mo('=')}${frac(sup(mi('e'), sub(mi('s'), mi('i') + mi('j'))), `${sum(`${mi('j')}${mo('′')}${mo('≤')}${mi('i')}`)}${sup(mi('e'), sub(mi('s'), mi('i') + mi('j') + mo('′')))}`)}`) +
     M(`${mo('=')}${frac(sup(mi('e'), N(R.Sc[i][j])), R.Sc[i].slice(0, i + 1).map(v => sup(mi('e'), N(v))).join(mo('+')))}${mo('=')}${N(R.A[i][j])}`);
-  return h + note(ph < 3 ? `d<sub>k</sub> = 3. Step shown: ${['raw dot product', 'scaled', 'masked', ''][ph]}.` : 'Softmax over the keys this token can see.') + withMath(m);
+  return h + note(ph < 3 ? `d<sub>k</sub> = 3. Step shown: ${['raw dot product', 'scaled', 'masked', ''][ph]}.` : head === '2' ? 'Head 2 has its own W<sub>Q</sub>, W<sub>K</sub> (toy weights), so it attends to the previous token.' : 'Softmax over the keys this token can see.') + withMath(m);
 }
 function showPop(h, sx, sy, focus) {
   pop.innerHTML = popHTML(h); pop.classList.toggle('showmath', showMath);
@@ -593,8 +759,142 @@ window.openPop = (b, i, j, math) => { // screenshot hook
   if (h) showPop(h, h.x + h.s / 2, h.y + h.s / 2);
 };
 
-layout();
-setStill(RM); if (!still) setPlaying(true);
+// ---------- PLAY: one state → attention() → every view, recomputed on each change ----------
+const VOCAB = { The: X[0], cat: X[1], sat: X[2], on: X[3], the: X[4], dog: [0.9, 0.3, -0.2, 0.6], mat: [-0.4, 0.5, 0.3, 0.9], ran: [0.3, 0.9, 0.1, -0.3], it: [0.2, -0.1, 0.8, 0.1] };
+const fresh = () => ({ tok: [...TOK], X: X.map(r => [...r]), q: QI, mask: true, scale: true, temp: 1 });
+let PS = fresh(), PR;
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const fmtN = v => fmt(v, Math.abs(v) >= 9.95 ? 1 : 2);
+function mkGrid(r, c, { cols = [], rows, sums, head = true } = {}) { // one matrix as HTML cells, plus header row, row labels, Σ column
+  const g = el('div', 'g'), o = { g, c: [], rl: [], cl: [], s: [] };
+  g.style.gridTemplateColumns = `${rows ? 'auto ' : ''}repeat(${c}, var(--cs))${sums ? ' auto' : ''}`;
+  if (head) { if (rows) g.append(el('span')); for (let j = 0; j < c; j++) o.cl.push(g.appendChild(el('span', 'h', cols[j] ?? ''))); if (sums) g.append(el('span', 'h sum', 'Σ')); }
+  for (let i = 0; i < r; i++) {
+    if (rows) o.rl.push(g.appendChild(rows(i)));
+    o.c.push(Array.from({ length: c }, () => g.appendChild(el('i'))));
+    if (sums) o.s.push(g.appendChild(el('span', 'sum')));
+  }
+  return o;
+}
+const stage = (sym, color, sub, ...kids) => { const s = el('div', 'st'), h = el('h4'); h.style.color = color; h.innerHTML = sym + `<small>${sub}</small>`; s.append(h, ...kids); return s; };
+const arrow = () => { const a = el('div', 'arr'); a.append(el('b', '', '→'), el('span')); return a; };
+const GX = mkGrid(5, 4, { cols: ['d₁', 'd₂', 'd₃', 'd₄'], rows: i => { const s = el('select', 'r'); s.setAttribute('aria-label', `Word ${i + 1}`); for (const w in VOCAB) s.add(new Option(w)); s.onchange = () => { PS.tok[i] = s.value; PS.X[i] = [...VOCAB[s.value]]; update(); }; return s; } });
+const GQ = mkGrid(5, 3), GK = mkGrid(5, 3), GV = mkGrid(5, 3), GS = mkGrid(5, 5, { rows: () => el('span', 'r') }), GA = mkGrid(5, 5, { sums: true }), GZ = mkGrid(5, 3);
+const qkv = el('div', 'qkv'); qkv.append(stage('Q', TEAL, 'queries', GQ.g), stage('K', PURPLE, 'keys', GK.g), stage('V', ORANGE, 'values', GV.g));
+const SS = stage('', YELLOW, '', GS.g), SA = stage('', YELLOW, '', GA.g), A1 = arrow(), A2 = arrow(), A3 = arrow(), A4 = arrow();
+A1.lastChild.innerHTML = '× W'; A4.lastChild.textContent = '× V';
+$('pipe').append(stage('X', WHITE, 'drag a cell', GX.g), A1, qkv, A2, SS, A3, SA, A4, stage('Z', WHITE, 'output = A·V', GZ.g));
+GX.c.forEach((r, i) => r.forEach((e, j) => { // embedding cells are sliders: pointer drag up/down, or arrow keys
+  e.tabIndex = 0; e.setAttribute('role', 'slider'); e.setAttribute('aria-valuemin', -2); e.setAttribute('aria-valuemax', 2);
+  const set = v => { PS.X[i][j] = Math.round(clamp(v, -2, 2) * 100) / 100; update(); };
+  e.onkeydown = k => { const d = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1, PageUp: .5, PageDown: -.5 }[k.key], v = d ? PS.X[i][j] + d : { Home: -2, End: 2 }[k.key]; if (v !== undefined) { k.preventDefault(); set(v); } };
+  e.onpointerdown = p => { p.preventDefault(); e.focus(); e.setPointerCapture(p.pointerId); const y0 = p.clientY, v0 = PS.X[i][j]; e.onpointermove = m => set(v0 + (y0 - m.clientY) / 40); };
+  e.onpointerup = e.onpointercancel = () => e.onpointermove = null;
+}));
+for (const G of [GQ, GS, GA, GZ]) G.c.forEach((r, i) => r.forEach(e => { e.classList.add('sel'); e.onclick = () => { PS.q = i; update(); }; }));
+const QB = TOK.map((_, i) => { const b = el('button'); b.onclick = () => { PS.q = i; update(); }; $('qpick').append(b); return b; });
+$('mask').onclick = () => { PS.mask = !PS.mask; update(); };
+$('scale').onclick = () => { PS.scale = !PS.scale; update(); };
+$('temp').oninput = () => { PS.temp = +$('temp').value; update(); };
+$('reset').onclick = () => { PS = fresh(); update(); };
+const BARS = TOK.map(() => { const d = el('div'), tr = el('span', 'tr'); tr.append(el('b')); d.append(el('span'), tr, el('span')); $('bars').append(d); return d; });
+const FACTS = [0, 1, 2].map(() => $('facts').appendChild(el('li'))), GM = mkGrid(1, 5); $('strip').append(GM.g);
+
+const argmax = a => a.indexOf(Math.max(...a));
+const visN = i => PS.mask ? i + 1 : 5; // keys row i can see
+const entropy = i => -PR.A[i].slice(0, visN(i)).reduce((s, p) => s + (p > 0 ? p * Math.log2(p) : 0), 0);
+const evenness = i => visN(i) > 1 ? entropy(i) / Math.log2(visN(i)) : 0;
+const untouched = () => PS.tok.join() === TOK.join() && PS.X.every((r, i) => r.every((v, j) => v === X[i][j]));
+const CHAL = [
+  { t: 'Make “sat” attend most to “on”.', hint: '“on” comes after “sat”. What hides later tokens? Then drag the embedding of “on” until its key matches the query of “sat”.',
+    ok: () => { const i = PS.tok.indexOf('sat'); return i >= 0 && PS.tok[argmax(PR.A[i])] === 'on'; },
+    why: () => PS.mask ? 'Fair play: you put “on” before “sat”, so it is in the past and the mask allows it.'
+      : 'You switched the mask off, so “sat” reads “on” from the future. In a language model that is cheating: “on” is exactly the word it must predict after “sat”. Trained like this, it copies the answer and fails when it writes text one token at a time.' },
+  { t: 'Make the row of “sat” almost one-hot (one weight ≥ 95%) without touching the embeddings.', hint: 'Try the temperature slider and the ÷√dₖ switch. Press Reset first if you edited X.',
+    ok: () => untouched() && Math.max(...PR.A[2]) >= .95,
+    why: () => 'Softmax exaggerates the gaps between scores. A small temperature, or no ÷√dₖ, makes the gaps bigger, so one key takes almost everything. That is why transformers divide by √dₖ: in many dimensions dot products get large, softmax saturates, and learning stalls.' },
+  { t: 'Make the last “the” spread its attention evenly over the keys it can see.', hint: 'Raise the temperature, or drag that “the” embedding toward 0 so its query becomes tiny.',
+    ok: () => { const i = PS.tok.lastIndexOf('the'); return i >= 0 && visN(i) >= 3 && evenness(i) >= .97; },
+    why: () => 'Equal scores give equal weights. High temperature squeezes the scores together; a near-zero query scores every key ≈ 0. Either way “the” takes a plain average of what it sees, which says little about any one word.' },
+];
+CHAL.forEach(c => {
+  const li = el('li'); li.innerHTML = `<div class="t"></div><span class="st8" role="status"></span><details><summary>Hint</summary></details><div class="why"></div>`;
+  li.firstChild.textContent = c.t; li.querySelector('details').append(c.hint); c.li = li; $('chal').append(li);
+});
+
+function update() {
+  PR = attention(W.WQ, W.WK, W.WV, PS.X, PS);
+  const { q, mask, scale, temp, tok } = PS, vis = (i, j) => !mask || j <= i, w = PR.A[q], win = argmax(w), n = visN(q);
+  const paint = (G, M, f, hl = true) => G.c.forEach((r, i) => r.forEach((e, j) => { e.style.background = f(M[i][j]); e.textContent = fmtN(M[i][j]); e.classList.toggle('q', hl && i === q); }));
+  paint(GX, PS.X, valFill); paint(GQ, PR.Q, valFill); paint(GK, PR.K, valFill, false); paint(GV, PR.V, valFill, false); paint(GZ, PR.Z, valFill); paint(GS, PR.Sc, valFill); paint(GA, PR.A, probFill);
+  for (let i = 0; i < 5; i++) {
+    GX.rl[i].value = tok[i]; GS.rl[i].textContent = tok[i]; GS.rl[i].classList.toggle('q', i === q); GS.cl[i].textContent = GA.cl[i].textContent = tok[i];
+    for (const G of [GK, GV]) G.c[i].forEach(e => e.classList.toggle('off', !vis(q, i))); // keys/values the query can't see
+    for (let j = 0; j < 5; j++) {
+      GS.c[i][j].classList.toggle('m', !vis(i, j)); GA.c[i][j].classList.toggle('m', !vis(i, j));
+      if (!vis(i, j)) { GS.c[i][j].textContent = '−∞'; GA.c[i][j].textContent = '0'; } else GA.c[i][j].textContent = fmt(PR.A[i][j]);
+    }
+    GA.s[i].textContent = fmt(PR.A[i].reduce((a, v) => a + v)); GA.s[i].classList.toggle('q', i === q);
+    GX.c[i].forEach((e, j) => { e.setAttribute('aria-valuenow', PS.X[i][j]); e.setAttribute('aria-label', `${tok[i]}, dimension ${j + 1}`); });
+    GM.cl[i].textContent = tok[i]; GM.c[0][i].style.background = vis(q, i) ? probFill(w[i]) : '#000'; GM.c[0][i].textContent = vis(q, i) ? pct(w[i]) : '0';
+    QB[i].textContent = tok[i]; QB[i].setAttribute('aria-pressed', i === q);
+    const b = BARS[i]; b.className = !vis(q, i) ? 'mk' : i === win ? 'win' : '';
+    b.children[0].textContent = tok[i]; b.children[1].firstChild.style.width = pct(w[i]); b.children[2].textContent = vis(q, i) ? pct(w[i]) : 'masked';
+  }
+  $('mask').setAttribute('aria-pressed', mask); $('scale').setAttribute('aria-pressed', scale); $('temp').value = temp; $('tval').textContent = fmt(temp);
+  SS.firstChild.innerHTML = `S = QKᵀ${scale ? '/√dₖ' : ''}${mask ? ' + M' : ''}<small>scores</small>`;
+  SA.firstChild.innerHTML = `A = softmax(S/τ)<small>weights</small>`;
+  A2.lastChild.innerHTML = `q·k${scale ? '<br>÷ √3' : ''}${mask ? '<br>+ mask' : ''}`; A3.lastChild.innerHTML = `softmax<br>τ = ${fmt(temp)}`;
+  $('rtitle').textContent = `Query “${tok[q]}”: where it looks`; $('strip').firstChild.textContent = `“${tok[q]}” looks at`;
+  const sh = n > 1 ? 1 - evenness(q) : 1, sums = PR.A.map(r => r.reduce((a, v) => a + v));
+  FACTS[0].innerHTML = `Looks most at <b>“${tok[win]}”</b> (${pct(w[win])})`;
+  FACTS[1].innerHTML = `Row sum <b>Σ = ${fmt(sums[q], 3)}</b>. All 5 rows sum to 1: <b>${sums.every(v => Math.abs(v - 1) < 1e-9) ? 'yes' : 'no'}</b>`;
+  FACTS[2].innerHTML = `Sharpness <span class="meter"><b style="width:${pct(sh)}"></b></span><b>${pct(sh)}</b> ` + (n > 1 ? `(entropy ${fmt(entropy(q))} of ${fmt(Math.log2(n))} bits)` : '(it sees only itself)');
+  for (const c of CHAL) {
+    const ok = c.ok(); c.done ||= ok; c.li.classList.toggle('ok', ok); c.li.classList.toggle('done', c.done);
+    c.li.querySelector('.st8').textContent = ok ? '✓ Solved' : c === CHAL[1] && !untouched() ? 'Embeddings changed: press Reset' : c.done ? 'Solved before. Not right now' : 'Not yet';
+    if (ok) c.li.querySelector('.why').textContent = c.why();
+  }
+}
+window.play = { get: () => JSON.parse(JSON.stringify({ ...PS, R: PR, solved: CHAL.map(c => c.ok()) })), set: o => { Object.assign(PS, o); update(); } }; // test hooks
+
+// ---------- TAKEAWAYS: tiny static pictures from the same computation ----------
+function mini(M, f, opt) { const G = mkGrid(M.length, M[0].length, { head: false, ...opt }); G.c.forEach((r, i) => r.forEach((e, j) => e.style.background = M[i][j] === null ? '#000' : f(M[i][j]))); return G; }
+const col = (label, color, ...kids) => { const d = el('div', 'col'), s = el('span', '', label); s.style.color = color; d.append(s, ...kids); return d; };
+const op = s => el('span', '', s);
+const VIS = {
+  qkv: () => [col('x “cat”', WHITE, mini([X[1]], valFill).g), op('→'), col('', GREY, ...[['q', TEAL, 'Q'], ['k', PURPLE, 'K'], ['v', ORANGE, 'V']].map(([l, c, m]) => col(l, c, mini([R[m][1]], valFill).g)))],
+  scores: () => [col('QKᵀ: 5 queries × 5 keys', YELLOW, mini(R.S, valFill).g)],
+  softmax: () => { const G = mini(R.A.map((r, i) => r.map((v, j) => j <= i ? v : null)), probFill, { sums: true }); G.s.forEach(s => s.textContent = '1'); return [col('A: rows sum to 1, future = 0', YELLOW, G.g)]; },
+  mix: () => [col('a “sat”', YELLOW, mini([R.A[QI].slice(0, 3)], probFill).g), op('·'), col('V', ORANGE, mini(R.V.slice(0, 3), valFill).g), op('='), col('z “sat”', WHITE, mini([R.Z[QI]], valFill).g)],
+  sharp: () => [.3, 1, 3].map(tp => { const b = el('div', 'vbars'); for (const p of attention(W.WQ, W.WK, W.WV, X, { temp: tp }).A[QI].slice(0, 3)) b.appendChild(el('b')).style.height = pct(p); return col(`τ = ${tp}`, tp === 1 ? WHITE : GREY, b, el('span', '', ['sharp', 'default', 'flat'][[.3, 1, 3].indexOf(tp)])); }),
+};
+document.querySelectorAll('[data-vis]').forEach(d => d.append(...VIS[d.dataset.vis]()));
+document.querySelectorAll('.quiz fieldset').forEach(f => {
+  const fb = f.appendChild(el('p', 'fb')); fb.setAttribute('aria-live', 'polite');
+  f.onchange = e => { const ok = e.target.hasAttribute('data-ok'); f.querySelectorAll('label').forEach(l => l.className = ''); e.target.parentElement.className = fb.className = ok ? 'right' : 'wrong'; fb.classList.add('fb'); fb.textContent = e.target.dataset.why; };
+});
+
+// ---------- modes: Watch | Play | Takeaways, deep-linkable as #play / #takeaways ----------
+const MODES = ['watch', 'play', 'takeaways'];
+function setMode(m, focus) {
+  mode = MODES.includes(m) ? m : 'watch'; document.body.dataset.mode = mode;
+  for (const k of MODES) { const b = $('tab-' + k); b.setAttribute('aria-selected', k === mode); b.tabIndex = k === mode ? 0 : -1; }
+  $('playp').hidden = mode !== 'play'; $('takep').hidden = mode !== 'takeaways';
+  if (mode === 'watch') layout(); else { setPlaying(false); hidePop(); }
+  history.replaceState(null, '', mode === 'watch' ? location.pathname + location.search : '#' + mode);
+  if (focus) $('tab-' + mode).focus();
+}
+MODES.forEach(k => $('tab-' + k).onclick = () => setMode(k));
+$('tabs').onkeydown = e => {
+  const n = MODES.indexOf(mode), to = { ArrowRight: n + 1, ArrowLeft: n + 2, Home: 0, End: 2 }[e.key];
+  if (to !== undefined) { e.preventDefault(); setMode(MODES[to % 3], true); }
+};
+addEventListener('hashchange', () => setMode(location.hash.slice(1)));
+
+layout(); update();
+setMode(location.hash.slice(1));
+setStill(RM); if (!still && mode === 'watch') setPlaying(true);
 requestAnimationFrame(tick);
 </script>
 </body>
