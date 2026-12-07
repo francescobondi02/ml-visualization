@@ -4,6 +4,6 @@
 .say .lead{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad;margin-bottom:2px}
 .say b{font-weight:700}
 .say .num{font-variant-numeric:tabular-nums;font-weight:700;padding:0 4px;border-radius:5px;background:#ffffff14}
-.k-tok{color:#ececec}  .k-emb{color:#5CD0B3} .k-q{color:#58C4DD} .k-k{color:#B189FF} .k-v{color:#FF862F}
+.k-tok{color:#ececec}  .k-emb{color:#5CD0B3} .k-q{color:#5CD0B3} .k-k{color:#B189FF} .k-v{color:#FF862F}
 .k-w{color:#F4D345}    .k-out{color:#F4D345} .k-ln{color:#B189FF} .k-ffn{color:#5CD0B3} .k-neg{color:#FC6255} .k-pos{color:#58C4DD}
 @media (max-width:600px){.say{font-size:15px}}
