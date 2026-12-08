@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The whole model: a tour · Inside a tiny GPT</title>
 <link rel="stylesheet" href="ui.css">
 <style>
@@ -32,8 +32,6 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #ctrl select{font:inherit;color:var(--fg);background:#15171e;border:1px solid var(--line);border-radius:999px;padding:8px 10px;min-width:0}
 #ctrl button{white-space:nowrap}
 #run{background:#58C4DD26;border-color:var(--blue);color:#d4f4ff;font-weight:600;white-space:nowrap}
-#jump{display:none;right:8px;font-size:14px;padding:6px 12px;border-color:var(--yellow);color:var(--yellow)}
-#swipe{right:12px;font-size:13px;color:var(--yellow);opacity:.85;pointer-events:none}
 #play{margin:0 0 4px;font-size:13px}
 #play details{margin-top:10px}
 #play summary{cursor:pointer;opacity:.85}
@@ -48,6 +46,7 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #panel.closed{width:auto}
 #panel.closed #pbody{display:none}
 #phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#grip{display:none}
 #phead h2{margin:0;font-size:16px;color:var(--blue);font-weight:600}
 #ptog{padding:2px 10px;font-size:13px}
 #desc{margin:8px 0 10px;opacity:.85}
@@ -104,23 +103,64 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 #fplay{min-width:9.5em}
 #finfo{width:100%;max-width:640px;font-size:14px;opacity:.9}
 #finfo #fmath{margin:8px 0;padding:10px 8px;border-radius:10px;background:#07080b;border:1px solid var(--line);overflow-x:auto}
-@media (orientation:portrait){#jump{display:block}}
 @media (max-width:640px){
-  #panel{top:76px;left:8px;right:8px;width:auto;max-height:40vh}
-  #panel.closed{left:auto}
+  #panel{top:auto;left:0;right:0;bottom:76px;width:auto;max-height:38dvh;border-radius:16px 16px 0 0;padding:0 14px 10px}   /* bottom sheet above the controls */
+  #phead{position:sticky;top:0;z-index:1;background:#11131a;padding:14px 0 4px;touch-action:none;cursor:grab}
+  #grip{display:block;position:absolute;top:5px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#ffffff40}
   #note{bottom:auto;top:12px}
-  #hint{top:40px;font-size:13px}
+  #hint{top:64px;font-size:14px}
   #crumb:not([hidden])~#note{display:none}
-  #cap{height:94px;padding:4px 10px}
+  #cap{height:94px;padding:4px 10px;background:#0b0d10f2}
   #fbox{padding:10px 8px 12px}
   #fcap{height:92px}
   #fbox .w{display:none}
   #ftitle{font-size:15px}
   #fplay{min-width:7.6em}
   #crumb,#kids{max-width:94vw}
-  #jump{display:block}
-  #try button{font-size:12px}
   #ctrl .w{display:none}
+}
+@media (max-width:640px), (max-height:500px){   /* phones: 44px touch targets, 14px text, full-screen focus view */
+  button,.btn,#ctrl select{min-height:44px;min-width:44px}
+  #crumb,#kids{top:max(12px,env(safe-area-inset-top))}
+  #dock{bottom:max(12px,env(safe-area-inset-bottom))}
+  #crumb button,#crumb a,#kids button,#qpick button,#play button,#ptog,#mathBtn,#pfocus,#fdet,#fzoom,#fclose,#fprev,#fnextp,#lesson{font-size:14px;padding:6px 12px}
+  #crumb a,#lesson{display:inline-flex;align-items:center}
+  #crumb h1{font-size:15px;white-space:nowrap}
+  #crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px);background:#0b0d10d9;border-radius:999px}   /* one row; scrolls to the current part */
+  #crumb>*{flex:none}
+  .say .lead,#play,#attnUI p,#wlist,#math p,#fmath p,#soon,#fstep,#finfo{font-size:14px}
+  #note{display:none}
+  #play summary{padding:12px 0}
+  #temp{min-height:44px}
+  #focus{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+  #fbox{height:100%;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  #fbox header{gap:6px}
+  #ftitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fdet,#fzoom{margin-left:0}
+  #fstrip{gap:4px}
+  #fstrip button{font-size:14px;padding:0 12px;border-color:var(--line)}
+  #fstrip span{font-size:14px}
+  #fstrip .grp{padding:0 2px}
+  #fc{flex:1 1 0;min-height:0;touch-action:pan-y}
+  #fprog{flex:none}
+  #fcap{flex:none;height:96px}
+  #fctrl{order:9;width:100%;flex-wrap:nowrap}   /* Back · Play · Next: a bottom bar under the thumb */
+  #fctrl button{flex:1;min-height:48px;padding:6px 8px;white-space:nowrap;font-size:15px}
+  #fnext{flex:1.4}
+  #fplay{min-width:0}
+  #finfo{order:8;flex:none;max-height:38%;overflow:auto;max-width:none;border-top:1px solid var(--line);padding-top:6px}
+}
+@media (max-height:500px) and (orientation:landscape){   /* landscape phone: visual left, caption and buttons right */
+  #hint{left:auto;right:12px;transform:none}
+  #cap{height:60px}
+  #cap.say{font-size:15px}
+  #fbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;column-gap:12px;row-gap:6px}
+  #fbox header,#fwhere{grid-column:1/-1}
+  #fc{grid-column:1;grid-row:3/7;height:100%}
+  #fcap{grid-column:2;grid-row:3;height:auto;align-self:center}
+  #fprog{grid-column:2;grid-row:4;width:100%}
+  #fctrl{grid-column:2;grid-row:5}
+  #finfo{grid-column:2;grid-row:6;max-height:40vh}
 }
 </style>
 </head>
@@ -129,7 +169,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 <nav id="crumb" class="ui" aria-label="Zoom path"></nav>
 <nav id="kids" class="ui" aria-label="Parts inside the current view"></nav>
 <aside id="panel" class="ui closed" aria-live="polite" hidden>
-  <div id="phead"><h2 id="ptitle">Model</h2><button id="ptog" aria-expanded="false" aria-controls="pbody">Details</button></div>
+  <div id="phead"><span id="grip" aria-hidden="true"></span><h2 id="ptitle">Model</h2><button id="ptog" aria-expanded="false" aria-controls="pbody">Details</button></div>
   <div id="pbody">
     <div id="prow" hidden><button id="pfocus">⤢ Focus</button></div>
     <p id="desc"></p>
@@ -163,10 +203,8 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   <button id="fit" aria-label="Show whole model" hidden>⤢<span class="w"> Fit</span></button>
 </div>
 </div>
-<button id="jump" class="ui" hidden>Jump to output ⇥</button>
-<div id="swipe" class="ui" aria-hidden="true" hidden>Swipe for the rest →</div>
 <div id="note" class="ui">Toy model · drag to pan, scroll to zoom</div>
-<div id="hint" class="ui" role="note" title="Dismiss">Click any part to look inside, or press Run.</div>
+<div id="hint" class="ui" role="note" title="Dismiss"><span class="tapw">Click</span> any part to look inside, or press Run.</div>
 <dialog id="focus" aria-labelledby="ftitle">
 <div id="fbox">
   <header><h2 id="ftitle"></h2><span id="fstep"></span><button id="fzoom" hidden>Zoom in</button><button id="fdet" aria-expanded="false" aria-controls="finfo">Details<span class="w"> · math</span></button><button id="fclose" aria-label="Close focus view (Escape)">✕</button></header>
@@ -181,8 +219,10 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 <script src="topics.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+const PHONE = matchMedia('(max-width:640px), (max-height:500px)');   // touch-size phones: full-screen focus view, bottom sheets
+if (matchMedia('(pointer:coarse)').matches) document.querySelector('.tapw').textContent = 'Tap';
 const C = $('#c'), RM = matchMedia('(prefers-reduced-motion: reduce)');
-let X = C.getContext('2d');   // the focus view borrows the drawing helpers by swapping X
+let X = C.getContext('2d'); const CX = X;   // the focus view borrows the drawing helpers by swapping X
 const COL = {blue:'#58C4DD', yel:'#F4D345', teal:'#5CD0B3', red:'#FC6255', orange:'#FF862F', violet:'#B189FF', white:'#ECECEC'};
 let W = 0, H = 0, DPR = 1, time = 0;
 
@@ -281,6 +321,14 @@ items.push({id:'lnf',name:'Final LayerNorm',kind:'ln',x:1594,y:TOP,w:20,h:HL,par
            {id:'un',name:'Unembedding',kind:'unembed',x:1632,y:TOP,w:56,h:HL,parent:'model'},
            {id:'out',name:'Next-token probabilities',kind:'out',x:1730,y:MID-165,w:300,h:330,parent:'model'});
 const byId = Object.fromEntries(items.map(it => [it.id, it]));
+// portrait screens: the same parts, stacked top → bottom (lanes become columns), so the whole model fits a phone
+const colX = i => 34 + i*58.4, PROW = {model:[-6,-12,372,568], tok:[-2,26,364,56], emb:[-2,86,364,46], lnf:[-2,300,364,24], un:[-2,330,364,34], out:[-2,374,364,182]};
+let PORT = false;
+for (const it of items) {
+  it.L = {x:it.x, y:it.y, w:it.w, h:it.h};
+  const k = it.k, by = 140+k*54, s = it.kind==='block' ? -1 : ['ln1','at','a1','ln2','f','a2'].findIndex(x => it.id.slice(2).startsWith(x)), r = PROW[it.id] || (s < 0 ? [-2, by, 364, 46] : [4+s*59.2, by+8, 56, 30]);
+  it.P = {x:r[0], y:r[1], w:r[2], h:r[3]};
+}
 const nameOf = it => it.kind==='ffn' ? `FFN · block ${it.k+1} · “${tokens[it.lane]}”` : it.k!=null && it.kind!=='block' ? `${it.name} · block ${it.k+1}` : it.name;
 
 // ---- panel text + MathML ----
@@ -376,26 +424,26 @@ const panel = $('#panel'), play = $('#play');
 let loose = false;   // camera moved by hand: show Fit
 function viewRect(){
   const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
-  if (W <= 640) r.y = Math.max(p.bottom, 72) + 8;
+  let bot = $('#ctrl').getBoundingClientRect().top;
+  if (W <= 640) { r.y = Math.max(...['#crumb','#hint'].map(s => $(s).getBoundingClientRect().bottom)) + 8; if (p.height) bot = Math.min(bot, p.top); }   // phones: the bottom sheet sits above the controls
   else if (p.width && !panel.classList.contains('closed')) r.w = p.left - 10;
-  const bot = $('#ctrl').getBoundingClientRect().top - capEl.offsetHeight - 18;   // caption sits between the visual and the controls
+  bot -= capEl.offsetHeight + 18;   // caption sits between the visual and the controls
   r.h = bot - r.y;
   if (r.h < 120) { r.y = 50; r.h = Math.max(bot - 60, 60); }   // short screens: let the panel overlap instead of leaving no canvas
   r.w = Math.max(r.w, 60);
   return r;
 }
 function fit(it, instant){
+  panel.style.bottom = W <= 640 ? H - $('#ctrl').getBoundingClientRect().top + 8 + 'px' : '';
   const v = viewRect();
-  const crop = it.kind==='model' && v.w < v.h;
-  if (crop) it = {kind:'model', x:-12, y:-14, w:684, h:622};   // portrait: tokens + Block 1, pan or jump for the rest
+  if (PORT && it.kind!=='model') { const r = byId[it.parent]?.kind==='block' ? byId[it.parent] : it; it = {kind:'model', x:-6, w:372, y:r.y-40, h:r.h+80}; }   // portrait: the part's row, full width
   else if (it.kind!=='model' && it.y <= TOP) it = {...it, y:-14, h:it.y+it.h+14};   // keep the prompt and column headers in view
   const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.06}[it.kind] || 1.4;
   tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
   tgt.x = it.x+it.w/2; tgt.y = it.y+it.h/2; tgt.cx = v.x+v.w/2; tgt.cy = v.y+v.h/2;
   if (instant || RM.matches) Object.assign(cam, tgt);
   const ct = Math.min(tgt.cy + it.h/2*tgt.s + 12, v.y + v.h + 10);   // caption right under the visual, same spot every time
-  capEl.style.top = ct + 'px'; $('#jump').style.bottom = $('#swipe').style.bottom = H - ct + 8 + 'px';
-  $('#swipe').hidden = !crop || loose || !$('#jump').hidden;   // first-load cue on phones: the rest of the model is off to the right
+  capEl.style.top = ct + 'px';
 }
 const toWorld = (sx,sy,c=cam) => ({x:(sx-c.cx)/c.s+c.x, y:(sy-c.cy)/c.s+c.y});
 function zoomAt(sx,sy,f){
@@ -410,7 +458,7 @@ function zoomAt(sx,sy,f){
 const runBtn = $('#run');
 const runLabel = () => runBtn.textContent = !run ? '▶ Run' : run.paused ? '▶ Resume' : '↻ Restart';
 const hideHint = () => { $('#hint').hidden = true; sessionStorage.hint = 1; };
-const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loose || sel.parent && sel.parent!=='model'); if (loose) $('#swipe').hidden = true; };
+const navUI = () => { const ph = W <= 640; $('#back').hidden = !sel.parent || ph; $('#fit').hidden = !(loose || !ph && sel.parent && sel.parent!=='model'); };   // phones: the breadcrumb is the way back
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
@@ -430,7 +478,6 @@ function select(it){
     mathLabel();
   }
   refreshAttn();
-  $('#jump').style.visibility = it.kind==='out' ? 'hidden' : '';
   caption(capFor(it));
   const hadFocus = document.activeElement && document.activeElement.closest('#crumb,#kids');
   const chain = []; for (let c=it; c; c=byId[c.parent]) chain.unshift(c);
@@ -443,6 +490,7 @@ function select(it){
     nav.append(b);
   });
   refreshKids();
+  nav.scrollLeft = nav.scrollWidth;
   if (hadFocus) (chain.length < 2 ? $('#kids').firstChild : nav.querySelector('[aria-current]')).focus();   // home: no crumb, so focus the first part
   fit(it);
 }
@@ -469,17 +517,24 @@ function setPanel(open){
 }
 const back = () => sel.parent && select(byId[sel.parent]);
 $('#ptog').onclick = () => { setPanel(panel.classList.contains('closed')); fit(sel); };
+let grab = null;   // phone bottom sheet: drag the header down to collapse, up to expand, tap to toggle
+$('#phead').addEventListener('pointerdown', e => { if (W <= 640 && !e.target.closest('button')) { grab = e.clientY; $('#phead').setPointerCapture(e.pointerId); } });
+$('#phead').addEventListener('pointermove', e => { if (grab != null) panel.style.transform = `translateY(${Math.max(0, e.clientY-grab)}px)`; });
+$('#phead').addEventListener('pointerup', e => {
+  if (grab == null) return; const dy = e.clientY-grab; grab = null; panel.style.transform = '';
+  setPanel(Math.abs(dy) < 8 ? panel.classList.contains('closed') : dy < 0); fit(sel);
+});
+$('#phead').addEventListener('pointercancel', () => { grab = null; panel.style.transform = ''; });
 function mathLabel(){ const h = $('#math').hidden, b = $('#mathBtn'); b.setAttribute('aria-expanded', !h); b.textContent = h ? 'More' : 'Less'; }
 $('#mathBtn').onclick = () => { $('#math').hidden = !$('#math').hidden; mathLabel(); fit(sel); };
 panel.addEventListener('toggle', () => fit(sel), true);   // a section opened or closed: refit the view
 $('#back').onclick = back;
 $('#fit').onclick = () => select(byId.model);
-$('#jump').onclick = () => { const on = run && !run.paused; select(byId.out); if (on) { run.paused = false; runLabel(); } };
 $('#hint').onclick = hideHint;
 if (sessionStorage.hint) hideHint();
 runBtn.onclick = () => {
   if (run && run.paused) { run.paused = false; runLabel(); return; }
-  hideHint(); $('#jump').hidden = false; run = null; resetText(); select(byId.model); startRun(1, false);   // every run starts at the input
+  hideHint(); run = null; resetText(); select(byId.model); startRun(1, false);   // every run starts at the input
 };
 // ---- play deck: prompt presets, decoding, challenges (all read the same state as the map) ----
 function startRun(left, quick){
@@ -624,7 +679,7 @@ function step(dt){
     else { const q = run.quick; run = null; grow = 1; runLabel(); if (!q && sel===byId.model) select(byId.out); caption(q ? PHASE.picked : PHASE.done); updatePlay(); return; }   // a finished Run opens Output: the next step is Generate
   }
   if (!run.quick) caption(PHASE[phase()]);
-  if (!run.quick && sel===byId.model && !ptr.size) {   // camera follows the pass when its current stage leaves the view
+  if (!run.quick && sel===byId.model && !ptr.size && !PORT) {   // camera follows the pass when its current stage leaves the view
     const un = byId.un, ou = byId.out, lx = laneX(run.t), [x0,x1] = lx != null ? [lx-40, lx+40] : phase()==='score' ? [un.x, un.x+un.w] : [ou.x, ou.x+ou.w];
     const v = viewRect(), sx = x => (x-tgt.x)*tgt.s+tgt.cx;
     if (sx(x0) < v.x || sx(x1) > v.x+v.w) tgt.x = (x0+x1)/2;
@@ -644,14 +699,14 @@ const fd = $('#focus'), fcv = $('#fc'), FX = fcv.getContext('2d'), BEAT = 3.2;  
 let foc = null, opener = null;
 const fap = (n, d=0, dur=.9) => foc.b > n ? 1 : foc.b < n ? 0 : RM.matches ? 1 : ease(clamp((foc.t-d)/dur));   // beat n fades in, earlier beats stay
 const lerp = (a,b,u) => a+(b-a)*u;
-function head(t, x, col, a=1){   // column title, kept inside the canvas
+function head(t, x, col, a=1, y=30){   // column title, kept inside the canvas
   X.font = `${Math.max(15, minFont)}px system-ui,sans-serif`; const h = X.measureText(t).width/2+4;
-  text(t, clamp(x, h, foc.LW-h), 30, 15, col, 'center', .9*a);
+  text(t, clamp(x, h, foc.LW-h), y, 15, col, 'center', .9*a);
 }
 function chip(t, x, y, col, a=1, w=100){
   if (a <= 0) return;
   X.globalAlpha = a; rr(x-w/2, y-18, w, 36, 10); X.fillStyle = rgba(col, .14); X.fill(); X.lineWidth = 2; X.strokeStyle = col; X.stroke(); X.globalAlpha = 1;
-  text(t, x, y+1, 19, COL.white, 'center', a);
+  X.font = '19px system-ui,sans-serif'; text(t, x, y+1, Math.min(19, 19*(w-12)/X.measureText(t).width), COL.white, 'center', a);   // long words shrink to fit the chip
 }
 function cells(v, x, y, cw, ch, vert, a, frame){   // a vector as colored cells (blue +, red −), from the top-left corner
   if (a <= 0) return;
@@ -664,6 +719,13 @@ function vcol(v, x, y, frame, a=1, nums=1){   // the shared In/Out look: 8 cells
   cells(v, x-15, y, 30, 27, true, a, frame);
   if (nums) v.forEach((e,j) => text(f2(e), x+22*nums, y+12+j*27, 15, COL.white, nums > 0 ? 'left' : 'right', .9*a));
 }
+function hvec(v, y, frame, a=1, nums=true, cx=180, cw=43){   // stacked phones: the In/Out vector as a row of cells, values underneath
+  if (a <= 0) return;
+  const x0 = cx-cw*v.length/2;
+  cells(v, x0, y, cw, 26, false, a, frame);
+  if (nums) v.forEach((e,j) => text(f2(e), x0+j*cw+cw/2-1, y+42, 12, COL.white, 'center', .9*a));
+}
+const cub = (p0,p1,p2,p3,u) => { const v = 1-u; return [0,1].map(k => v*v*v*p0[k]+3*v*v*u*p1[k]+3*v*u*u*p2[k]+u*u*u*p3[k]); };
 function frameCol(x, y0, n, col, a, w=76){   // frame around a column of n rows, 44 apart
   if (a <= 0) return;
   X.globalAlpha = a; rr(x-w/2, y0-20, w, (n-1)*44+40, 8); X.strokeStyle = col; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
@@ -697,7 +759,7 @@ const udot = w => { const v = layerNorm(fwd().hf[foc.v.ctx.length-1]); return uR
 const COLS = LW => LW < 700 ? [LW*.15, LW*.5, LW*.83] : [LW*.13, LW*.5, LW*.87];   // phones: wider margins for the large minimum text
 const dcol = it => it.what==='FFN' ? ['ffn', COL.teal] : ['v', COL.orange];   // a sublayer's change Δ: teal from the FFN, orange from attention
 const FOCUS = {
-  tokens:{io:() => ({in:detok(ftok()), out:[tid(ftok()[foc.q])]}),
+  tokens:{sh:420, io:() => ({in:detok(ftok()), out:[tid(ftok()[foc.q])]}),
     beats:[
       () => say('Text', `The ${K('tok','tokenizer')} reads the text: “${detok(ftok())}”.`),
       () => say('Tokens', `The text is cut into ${N(ftok().length)} ${K('tok','tokens')}, one lane each.`),
@@ -705,9 +767,21 @@ const FOCUS = {
       () => say('Follow one', `We follow ${K('tok', `“${ftok()[foc.q]}”`)}: id ${N(tid(ftok()[foc.q]))} goes on to Embed.`)],
     draw:(it, LW) => {
       const c = COLS(LW), q = foc.q, n = ftok().length, ry = i => 200+(i-(n-1)/2)*46, a0 = fap(0,0,.5), u = fap(1,0,1.2), a2 = fap(2), a3 = fap(3), fs = Math.max(19, minFont), lh = fs*1.4, lines = [];
-      head('In: text', c[0], COL.white, a0); head('Tokens', c[1], COL.white, u); head('Out: ids', c[2], COL.yel, a2);
       X.font = `${fs}px system-ui,sans-serif`;
-      for (const w of detok(ftok()).split(' ')) { const t = lines.length ? lines.at(-1)+' '+w : w; if (lines.length && X.measureText(t).width <= LW*.2) lines[lines.length-1] = t; else lines.push(w); }
+      for (const w of detok(ftok()).split(' ')) { const t = lines.length ? lines.at(-1)+' '+w : w; if (lines.length && X.measureText(t).width <= (ST ? 300 : LW*.2)) lines[lines.length-1] = t; else lines.push(w); }
+      if (ST) {   // text on top, tokens in a grid, ids below in the same grid
+        const gx = i => 64+(i%3)*116, gy = i => 176+Math.floor(i/3)*48, iy = i => 338+Math.floor(i/3)*48, ty = 64-(lines.length-1)*lh/2;
+        head('In: text', 180, COL.white, a0, 16); head('Tokens', 180, COL.white, u, 136); head('Out: ids', 180, COL.yel, a2, 300);
+        X.globalAlpha = a0; rr(18, ty-lh/2-8, 324, lines.length*lh+16, 10); X.strokeStyle = rgba(COL.white, .5); X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
+        lines.forEach((l,i) => text(l, 180, ty+i*lh, 19, COL.white, 'center', a0));
+        arrow(180, gy(n-1)+26, 180, 284, COL.yel, .45*a2);
+        ftok().forEach((w,i) => { const dim = i===q ? 1 : 1-.6*a3;
+          chip(`“${w}”`, lerp(180, gx(i), u), lerp(64, gy(i), u), i===q && a3 ? COL.yel : COL.white, u*dim, 108);
+          text(String(tid(w)), gx(i), iy(i), 19, COL.yel, 'center', a2*dim); });
+        if (a3) { X.globalAlpha = a3; rr(gx(q)-44, iy(q)-18, 88, 36, 10); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; }
+        return;
+      }
+      head('In: text', c[0], COL.white, a0); head('Tokens', c[1], COL.white, u); head('Out: ids', c[2], COL.yel, a2);
       const ty = 200-(lines.length-1)*lh/2;
       X.globalAlpha = a0; rr(c[0]-LW*.1-12, ty-lh/2-8, LW*.2+24, lines.length*lh+16, 10); X.strokeStyle = rgba(COL.white, .5); X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
       lines.forEach((l,i) => text(l, c[0], ty+i*lh, 19, COL.white, 'center', a0));
@@ -717,7 +791,7 @@ const FOCUS = {
         text(String(tid(w)), c[2], ry(i), 19, COL.yel, 'center', a2*dim); });
       if (a3) { X.globalAlpha = a3; rr(c[2]-44, ry(q)-18, 88, 36, 10); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; }
     }},
-  embed:{io:() => ({in:[tid(ftok()[foc.q])], out:fwd().h0[foc.q]}),
+  embed:{sh:490, io:() => ({in:[tid(ftok()[foc.q])], out:fwd().h0[foc.q]}),
     beats:[
       () => say('Token id', `${K('tok', `“${ftok()[foc.q]}”`)} arrives from Tokens as id ${N(tid(ftok()[foc.q]))}.`),
       () => say('Lookup', `The id picks one ${K('emb','row')} of a big learned table. Rows here: demo values.`),
@@ -725,7 +799,24 @@ const FOCUS = {
       () => { const q = foc.q; return say('+ Position', `Add a ${K('tok','position')} vector: ${K('emb', f2(emb(ftok()[q])[0]))} + ${K('tok', f2(POS[q][0]))} = ${K('pos', f2(fwd().h0[q][0]))}. Out: the lane vector.`); }],
     draw:(it, LW) => {
       const q = foc.q, w = ftok()[q], c = COLS(LW), e = emb(w), h0 = fwd().h0[q], a0 = fap(0,0,.5), a1 = fap(1), u = fap(2,0,1.1), u2 = fap(3,0,.8);
-      const vocab = [...new Set([...tokens, 'dog', 'blue', 'ran', 'of', 'sky'])].slice(0, 7).sort((a,b) => tid(a)-tid(b)), ry = r => 92+r*36, me = vocab.indexOf(w), tx = c[1]+(LW < 700 ? 24 : 0);
+      const vocab = [...new Set([...tokens, 'dog', 'blue', 'ran', 'of', 'sky'])].slice(0, 7).sort((a,b) => tid(a)-tid(b)), ry = r => ST ? 158+r*30 : 92+r*36, me = vocab.indexOf(w), tx = c[1]+(LW < 700 ? 24 : 0);
+      if (ST) {   // id on top, the table in the middle, the vector at the bottom
+        head('In: token id', 180, COL.yel, a0, 16);
+        chip(`“${w}”`, 120, 52, COL.white, a0, 110); text('id '+tid(w), 250, 52, 19, COL.yel, 'center', a0);
+        arrow(180, 76, 180, 104, COL.yel, a1);
+        head('Embedding table', 180, COL.teal, a1, 118); text('rows here: demo values · 50,000 rows in all', 180, 136, 13, COL.teal, 'center', .8*a1);
+        vocab.forEach((t,r) => { const on = r===me, a = a1*(on ? 1 : 1-.6*u);
+          text(String(tid(t)), 92, ry(r), 14, on ? COL.yel : COL.white, 'right', .7*a);
+          cells(emb(t), 100, ry(r)-12, 26, 24, false, a, on ? COL.teal : null); });
+        if (foc.b < 2) return;
+        head('Out: vector', 180, COL.blue, u, 384);
+        const v = e.map((x,j) => x+(h0[j]-x)*u2);
+        if (u < 1) v.forEach((x,j) => { X.globalAlpha = .3+.7*clamp(Math.abs(x)); X.fillStyle = x < 0 ? COL.red : COL.blue;
+          X.fillRect(lerp(100+j*26, 8+j*43, u), lerp(ry(me)-12, 400, u), lerp(24, 41, u), 24); X.globalAlpha = 1; });
+        else hvec(v, 400, COL.blue);
+        text('+ position', 180, 474, 15, COL.white, 'center', u2);
+        return;
+      }
       head('In: token id', c[0], COL.yel, a0); head('Embedding table', c[1], COL.teal, a1); head('Out: vector', c[2], COL.blue, u);
       chip(`“${w}”`, c[0], 150, COL.white, a0, LW < 700 ? 92 : 110); text('id '+tid(w), c[0], 200, 20, COL.yel, 'center', a0);
       text('⋮', c[1], 68, 18, COL.white, 'center', .4*a1); text('⋮  50,000 rows', c[1], 352, 14, COL.white, 'center', .4*a1); text('rows here: demo values', c[1], 378, 13, COL.teal, 'center', .8*a1);
@@ -740,7 +831,7 @@ const FOCUS = {
       else vcol(v, c[2], 92, COL.blue);
       text('+ position', c[2], 334, 15, COL.white, 'center', u2);
     }},
-  ln:{io:it => { const x = lnIn(it, foc.q); return {in:x, out:layerNorm(x)}; },
+  ln:{sh:496, io:it => { const x = lnIn(it, foc.q); return {in:x, out:layerNorm(x)}; },
     beats:[
       it => { const [mu,v] = moments(lnIn(it, foc.q)); return say('Input', `${K('tok', `“${ftok()[foc.q]}”`)}’s ${K('pos','lane vector')}: mean ${N(f2(mu))}, spread ${N(f2(Math.sqrt(v)))}.`); },
       () => say('Center', `Within this one token’s vector, subtract the ${K('ln','mean')}: the bars center on 0.`),
@@ -749,6 +840,16 @@ const FOCUS = {
         : `This ${K('ln','normalized copy')} feeds ${it.id.endsWith('1') ? K('v','Attention') : K('ffn','the FFN')}. The lane itself skips past.`)],
     draw:(it, LW) => {
       const {in:x, out:y} = FOCUS.ln.io(it), [mu,va] = moments(x), sd = Math.sqrt(va), c = COLS(LW), cw = LW < 700 ? 170 : 230, a0 = fap(0,0,.5), a1 = fap(1), a2 = fap(2), a3 = fap(3);
+      if (ST) {
+        head('In: lane', 180, COL.blue, a0, 16); hvec(x, 32, COL.blue, a0);
+        arrow(180, 92, 180, 114, COL.blue, .6*a0);
+        head(it.name, 180, COL.violet, 1, 128);
+        text(['', '− mean', '÷ spread', ''][foc.b], 180, 150, 15, COL.violet, 'center', fap(foc.b));
+        chart(x.map(e => (e-mu*a1)/(1+(sd-1)*a2)), 180, 250, 300, 1, COL.violet);
+        arrow(180, 394, 180, 412, COL.violet, a3);
+        head('Out: normalized', 180, COL.violet, a3, 424); hvec(y, 440, COL.violet, a3);
+        return;
+      }
       head('In: lane', c[0], COL.blue, a0); head(it.name, c[1], COL.violet); head('Out: normalized', c[2], COL.violet, a3);
       vcol(x, c[0], 92, COL.blue, a0);
       arrow(c[0]+80, 190, c[1]-cw/2-12, 190, COL.blue, .6*a0);
@@ -757,7 +858,7 @@ const FOCUS = {
       arrow(c[1]+cw/2+12, 190, c[2]-26, 190, COL.violet, a3);
       vcol(y, c[2], 92, COL.violet, a3);
     }},
-  attn:{io:it => ({in:layerNorm(fwd().blocks[it.k].h1[foc.q]), out:amix(it.k, foc.q)}),
+  attn:{sh:504, io:it => ({in:layerNorm(fwd().blocks[it.k].h1[foc.q]), out:amix(it.k, foc.q)}),
     beats:[
       () => say('Query', `${K('q', `“${ftok()[foc.q]}”`)} looks at ${K('k','itself and earlier tokens')}. Later ones are masked.`),
       it => { const A = fwd().blocks[it.k].A[foc.q], j = A.indexOf(Math.max(...A));
@@ -769,6 +870,24 @@ const FOCUS = {
       const q = foc.q, B = fwd().blocks[it.k], A = B.A[q], {in:xin, out:o} = FOCUS.attn.io(it), c = COLS(LW), ph = LW < 700, n = ftok().length, mx = Math.max(...A);
       const ix = ph ? 50 : c[0], kx = ph ? 166 : 300, wx = kx+56, vx = kx+(ph ? 114 : 104), cw = ph ? 12 : 13, L0 = vx+8*cw+6, ox = c[2], ky = j => 200+(j-(n-1)/2)*46;
       const a0 = fap(0,0,.6), a1 = fap(1), a2 = fap(2), a3 = fap(3,0,1.4), a4 = fap(3,1.1,.6);
+      if (ST) {   // query on top, one row per key (weight, value), the mix at the bottom
+        const ky = j => 128+j*44, kx = 58, wx = 114, vx = 158, cw = 16, L0 = vx+8*cw+4, M = [338, 398];
+        head(`In: LN₁ output · “${ftok()[q]}”`, 180, COL.teal, a0, 16); hvec(xin, 32, COL.violet, a0, false);
+        head('Keys · weights · values', 180, COL.violet, 1, 86);
+        ftok().forEach((t,j) => {
+          const live = j <= q, w = A[j] || 0, y0 = ky(j), cp = [[L0, y0], [M[0], y0], [M[0], (y0+M[1])/2], M];
+          chip(`“${t}”`, kx, y0, j===q ? COL.teal : COL.violet, live ? 1 : .25);
+          foc.hits.push({x:kx-50, y:y0-18, w:100, h:36, q:j});
+          if (!live) return text('masked: later token', wx, y0, 13, COL.white, 'left', .45);
+          text(w.toFixed(2), wx, y0, 15, COL.yel, 'left', a1);
+          cells(B.V[j], vx, y0-10, cw, 20, false, a2*(.25+.75*w/mx), COL.orange);
+          X.beginPath(); X.moveTo(L0, y0); X.bezierCurveTo(...cp[1], ...cp[2], ...M); X.lineWidth = 1.5+10*w*a1; X.strokeStyle = rgba(COL.yel, (.15+.7*w)*a1); X.stroke();
+          if (foc.b >= 3 && a3 < 1) { const [px,py] = cub(...cp, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
+        });
+        head('Out: mix', 180, COL.orange, a4, 404); hvec(o, 418, COL.orange, a4);
+        text('Tap a token to make it the query', 180, 492, 13, COL.white, 'center', .6);
+        return;
+      }
       head('In: LN₁ output', ix, COL.teal, a0); head('Keys · weights · values', (kx+L0)/2+(ph ? 30 : 0), COL.violet); head('Out: mix', ox, COL.orange, a4);
       text(`“${ftok()[q]}”`, ix, 64, 17, COL.teal, 'center', a0);
       vcol(xin, ix, 92, COL.violet, a0, ph ? 0 : -1);
@@ -786,7 +905,7 @@ const FOCUS = {
       vcol(o, ox, 92, COL.orange, a4);
       text('Click a token to make it the query', (kx+L0)/2, 372, 13, COL.white, 'center', .6);
     }},
-  add:{io:it => { const B = fwd().blocks[it.k], q = foc.q, at = it.what!=='FFN', x = at ? B.h1[q] : B.h2[q], d = at ? amix(it.k, q) : B.ffn[q].y;
+  add:{sh:356, io:it => { const B = fwd().blocks[it.k], q = foc.q, at = it.what!=='FFN', x = at ? B.h1[q] : B.h2[q], d = at ? amix(it.k, q) : B.ffn[q].y;
       return {in:d, skip:x, out:at ? B.h2[q] : hOut(it.k, q)}; },
     beats:[
       it => say('Skip', `The unnormalized ${K('pos','lane x')} went around ${it.what==='FFN' ? 'LN₂ and the FFN' : 'LN₁ and Attention'}, unchanged.`),
@@ -795,6 +914,18 @@ const FOCUS = {
       () => say('Why skip', `In training, the skip passes the gradient back unchanged. The branch adds its own part too.`)],
     draw:(it, LW) => {
       const {in:d, skip:x, out:o} = FOCUS.add.io(it), c = COLS(LW), dc = dcol(it)[1], a0 = fap(0,0,.5), a1 = fap(1,0,.6), a2 = fap(2), a3 = fap(3);
+      if (ST) {   // x on top, + Δ, = new x; the dashed skip runs down the left edge
+        head('In: lane x', 190, COL.blue, a0, 16); hvec(x, 32, COL.blue, a0, true, 190, 41);
+        text('+', 190, 104, 30, COL.yel, 'center', a1);
+        head(`In: Δ from ${it.what}`, 190, dc, a1, 130); hvec(d, 146, dc, a1, true, 190, 41);
+        text('=', 190, 218, 30, COL.yel, 'center', a2);
+        head('Out: new x', 190, COL.blue, a2, 244); hvec(o, 260, COL.blue, a2, true, 190, 41);
+        X.globalAlpha = a0; X.setLineDash([8,6]); X.strokeStyle = rgba(COL.blue, .45+.5*a3); X.lineWidth = 2+a3;
+        X.beginPath(); X.moveTo(18, 45); X.lineTo(8, 45); X.lineTo(8, 273); X.lineTo(18, 273); X.stroke(); X.setLineDash([]); X.globalAlpha = 1;
+        arrow(8, 262, 8, 56, COL.yel, a3);
+        text(foc.b < 3 ? 'dashed: the lane skips straight through' : 'gradient: skip path unchanged + branch path', 180, 340, 13, foc.b < 3 ? COL.blue : COL.yel, 'center', .85*a0);
+        return;
+      }
       head('In: lane x', c[0], COL.blue, a0); head(`In: Δ from ${it.what}`, c[1], dc, a1); head('Out: new x', c[2], COL.blue, a2);
       vcol(x, c[0], 92, COL.blue, a0); vcol(d, c[1], 92, dc, a1); vcol(o, c[2], 92, COL.blue, a2);
       text('+', (c[0]+c[1])/2+30, 196, 40, COL.yel, 'center', a1); text('=', (c[1]+c[2])/2+30, 196, 40, COL.yel, 'center', a2);
@@ -803,7 +934,7 @@ const FOCUS = {
       arrow(c[2]-60, 344, c[0]+60, 344, COL.yel, a3);
       text(foc.b < 3 ? 'skip: the lane goes straight through' : 'gradient: skip path unchanged + branch path', (c[0]+c[2])/2, 370, 13, foc.b < 3 ? COL.blue : COL.yel, 'center', .85*a0);
     }},
-  ffn:{io:it => { const A = fwd().blocks[it.k].ffn[foc.q]; return {in:A.x, out:A.y}; },
+  ffn:{sh:466, io:it => { const A = fwd().blocks[it.k].ffn[foc.q]; return {in:A.x, out:A.y}; },
     beats:[
       () => say('Input', `${K('tok', `“${ftok()[foc.q]}”`)}’s ${K('ln','normalized copy')} from LN₂. The FFN handles each token on its own.`),
       it => say('Hidden', `${N(12)} neurons. GELU dampens negatives; ${K('ffn', fwd().blocks[it.k].ffn[foc.q].h.filter(v => v > 0).length+' positive ones glow')}.`),
@@ -811,6 +942,19 @@ const FOCUS = {
     draw:(it, LW) => {
       const A = fwd().blocks[it.k].ffn[foc.q], {W1,W2} = FW[it.k], c = COLS(LW), a = [fap(0,0,.5), fap(1), fap(2)], cy = j => 104+j*27, hy = j => 200+(j-5.5)*19;
       const edge = (x0, y0, x1, y1, w, al) => { X.beginPath(); X.moveTo(x0,y0); X.lineTo(x1,y1); X.strokeStyle = rgba(w > 0 ? COL.blue : COL.red, al*(.06+.3*Math.min(1, Math.abs(w)))); X.lineWidth = 1; X.stroke(); };
+      if (ST) {   // input row, 12 hidden neurons, output row
+        const hx = j => 70+j*24, hy = 236, cx = j => 29+j*43;
+        head('In: LN₂ copy', 180, COL.violet, a[0], 16);
+        W1.forEach((row,j) => row.forEach((w,m) => edge(cx(m), 86, hx(j), hy-8, w, a[1])));
+        W2.forEach((row,j) => row.forEach((w,m) => edge(hx(m), hy+8, cx(j), 370, w/.5, a[2])));
+        hvec(A.x, 32, COL.violet, a[0]);
+        text('Hidden', 8, hy-10, 13, COL.teal, 'left', a[1]); text('GELU', 8, hy+10, 13, COL.teal, 'left', a[1]);
+        A.h.forEach((e,j) => { const c3 = SIGN(e), k = .25+.75*clamp(Math.abs(e));
+          X.globalAlpha = a[1]; dot(hx(j), hy, 8, `rgb(${c3.map(z => Math.round(40+(z-40)*k))})`, e > 0 ? 14 : 0);
+          X.lineWidth = 1; X.strokeStyle = rgba(COL.white, .4); X.stroke(); X.globalAlpha = 1; });
+        hvec(A.y, 376, COL.teal, a[2]); head('Out: change Δ', 180, COL.teal, a[2], 452);
+        return;
+      }
       head('In: LN₂ copy', c[0], COL.violet, a[0]); head('Hidden · GELU', c[1], COL.teal, a[1]); head('Out: change Δ', c[2], COL.teal, a[2]);
       W1.forEach((row,j) => row.forEach((w,m) => edge(c[0]+18, cy(m), c[1], hy(j), w, a[1])));
       W2.forEach((row,j) => row.forEach((w,m) => edge(c[1], hy(m), c[2]-20, cy(j), w/.5, a[2])));
@@ -820,40 +964,45 @@ const FOCUS = {
         X.lineWidth = 1; X.strokeStyle = rgba(COL.white, .4); X.stroke(); X.globalAlpha = 1; });
       vcol(A.y, c[2], 92, COL.teal, a[2]);
     }},
-  block:{io:it => ({in:fwd().blocks[it.k].h1[foc.q], out:hOut(it.k, foc.q)}),
+  block:{sh:500, io:it => ({in:fwd().blocks[it.k].h1[foc.q], out:hOut(it.k, foc.q)}),
     beats:[
       it => say('Preview', `${K('tok', `“${ftok()[foc.q]}”`)} enters Block ${it.k+1} as a ${K('pos','lane vector x')}. The stages follow next.`),
       () => say('Attention branch', `${K('ln','LN₁')} normalizes a copy for ${K('v','Attention')} only. ⊕₁ adds Attention’s output to the unnormalized lane.`),
       () => say('FFN branch', `${K('ln','LN₂')} reads the lane after ⊕₁. ⊕₂ adds the ${K('ffn','FFN')}’s output.`),
       it => { const {in:x, out:y} = FOCUS.block.io(it); return say('Out', `The lane leaves changed: ${N(f2(x[0]))} became ${N(f2(y[0]))}. Next: enter the block.`); }],
     draw:(it, LW) => {
-      const q = foc.q, {in:x, out:y} = FOCUS.block.io(it), fx = f => f*LW, ly = 250, by = 118, ph = LW < 700, ix = fx(.06), ox = fx(.94);
+      // P(along, across): along = the flow (x on wide screens, y when stacked), across = lane or branch
+      const q = foc.q, {in:x, out:y} = FOCUS.block.io(it), fx = f => ST ? 30+f*430 : f*LW, ly = ST ? 140 : 250, by = ST ? 270 : 118, sg = Math.sign(by-ly), ph = LW < 700 && !ST, ix = fx(.06), ox = fx(.94);
+      const P = (a, c) => ST ? [c, a] : [a, c], A0 = ST ? 44 : ix+19, A1 = ST ? 436 : ox-19;
       const a0 = fap(0,0,.5), a3 = fap(3,0,.8), u = foc.b===1 ? fap(1,0,2.4) : fap(2,0,2.4);
-      head('In', ix, COL.blue, a0); head('Out', ox, COL.blue, a3); head('Preview of the stages that follow', LW/2, COL.white, .7);
-      text(`“${ftok()[q]}”`, ix, 62, 16, COL.white, 'center', a0); text(`“${ftok()[q]}”`, ox, 62, 16, COL.white, 'center', a3);
-      vcol(x, ix, ly-108, COL.blue, a0, 0); vcol(y, ox, ly-108, COL.blue, a3, 0);
+      if (ST) { text(`In “${ftok()[q]}”`, 8, 27, 14, COL.blue, 'left', a0); hvec(x, 14, COL.blue, a0, false, 236, 26); text(`Out “${ftok()[q]}”`, 8, 453, 14, COL.blue, 'left', a3); hvec(y, 440, COL.blue, a3, false, 236, 26); }
+      else {
+        head('In', ix, COL.blue, a0); head('Out', ox, COL.blue, a3); head('Preview of the stages that follow', LW/2, COL.white, .7);
+        text(`“${ftok()[q]}”`, ix, 62, 16, COL.white, 'center', a0); text(`“${ftok()[q]}”`, ox, 62, 16, COL.white, 'center', a3);
+        vcol(x, ix, ly-108, COL.blue, a0, 0); vcol(y, ox, ly-108, COL.blue, a3, 0);
+      }
       const seg = (pts, dash, col, w) => { X.setLineDash(dash ? [8,6] : []); X.strokeStyle = col; X.lineWidth = w; X.beginPath(); pts.forEach(([px,py],i) => i ? X.lineTo(px,py) : X.moveTo(px,py)); X.stroke(); X.setLineDash([]); };
-      const lane = rgba(COL.blue, .8), br = rgba(COL.white, .4), B1 = [[fx(.14), ly], [fx(.14), by], [fx(.44), by], [fx(.44), ly-16]], B2 = [[fx(.52), ly], [fx(.52), by], [fx(.82), by], [fx(.82), ly-16]];
-      seg([[ix+19, ly], [fx(.14), ly]], 0, lane, 3); seg([[fx(.44)+16, ly], [fx(.52), ly]], 0, lane, 3); seg([[fx(.82)+16, ly], [ox-19, ly]], 0, lane, 3);
-      seg([[fx(.14), ly], [fx(.44)-16, ly]], 1, lane, 3); seg([[fx(.52), ly], [fx(.82)-16, ly]], 1, lane, 3);   // dashed: the lane skips the branch
-      seg(B1, 0, br, 2); seg(B2, 0, br, 2); arrow(fx(.44), ly-44, fx(.44), ly-18, COL.white, .5); arrow(fx(.82), ly-44, fx(.82), ly-18, COL.white, .5);
-      text('skip', fx(.29), ly+24, 13, COL.blue, 'center', .8); text('skip', fx(.67), ly+24, 13, COL.blue, 'center', .8);
+      const lane = rgba(COL.blue, .8), br = rgba(COL.white, .4), B1 = [P(fx(.14), ly), P(fx(.14), by), P(fx(.44), by), P(fx(.44), ly+sg*16)], B2 = [P(fx(.52), ly), P(fx(.52), by), P(fx(.82), by), P(fx(.82), ly+sg*16)];
+      seg([P(A0, ly), P(fx(.14), ly)], 0, lane, 3); seg([P(fx(.44)+16, ly), P(fx(.52), ly)], 0, lane, 3); seg([P(fx(.82)+16, ly), P(A1, ly)], 0, lane, 3);
+      seg([P(fx(.14), ly), P(fx(.44)-16, ly)], 1, lane, 3); seg([P(fx(.52), ly), P(fx(.82)-16, ly)], 1, lane, 3);   // dashed: the lane skips the branch
+      seg(B1, 0, br, 2); seg(B2, 0, br, 2); arrow(...P(fx(.44), ly+sg*44), ...P(fx(.44), ly+sg*18), COL.white, .5); arrow(...P(fx(.82), ly+sg*44), ...P(fx(.82), ly+sg*18), COL.white, .5);
+      text('skip', ...P(fx(.29), ly-sg*24), 13, COL.blue, 'center', .8); text('skip', ...P(fx(.67), ly-sg*24), 13, COL.blue, 'center', .8);
       const br1 = foc.b===1 || foc.b===2 ? (foc.b===1 ? B1 : B2) : null, dp = br1 && u < 1 ? alongPath(br1, u) : null;   // the copy that runs through the branch
       [['ln1','LN₁',.2,COL.violet,1], ['at','Attn',.32,COL.orange,1], ['a1','',.44,COL.yel,1], ['ln2','LN₂',.58,COL.violet,2], ['f'+q,'FFN',.70,COL.teal,2], ['a2','',.82,COL.yel,2]].forEach(([sfx, lab, f, col, bt]) => {
-        const sx = fx(f), add = !lab, w = add ? 36 : sfx.startsWith('ln') ? 54 : ph ? 64 : 86, h = add ? 36 : 40, y0 = add ? ly : by;
-        const lit = foc.b > bt || foc.b===bt && (!dp || dp[0] >= sx-4 && (!add || dp[1] >= ly-24)), hit = {x:sx-w/2, y:y0-h/2, w, h, it:byId['b'+it.k+sfx]};
+        const add = !lab, w = add ? 36 : sfx.startsWith('ln') ? 54 : ph ? 64 : 86, h = add ? 36 : 40, [sx, sy] = P(fx(f), add ? ly : by), d = dp && P(...dp);   // d = dp as [along, across]
+        const lit = foc.b > bt || foc.b===bt && (!dp || d[0] >= fx(f)-4 && (!add || Math.abs(d[1]-ly) <= 24)), hit = {x:sx-w/2, y:sy-h/2, w, h, it:byId['b'+it.k+sfx]};
         foc.hits.push(hit);
         X.save(); if (lit) { X.shadowColor = col; X.shadowBlur = 14*DPR; }
-        if (add) { X.beginPath(); X.arc(sx, ly, 16, 0, 7); X.fillStyle = lit ? rgba(col, .3) : '#0d0f14'; X.fill(); X.lineWidth = 2.5; X.strokeStyle = col; X.stroke(); X.restore();
-          X.beginPath(); X.moveTo(sx-9, ly); X.lineTo(sx+9, ly); X.moveTo(sx, ly-9); X.lineTo(sx, ly+9); X.strokeStyle = col; X.lineWidth = 2.5; X.stroke(); }
-        else { rr(hit.x, hit.y, w, h, 8); X.fillStyle = rgba(col, lit ? .35 : .12); X.fill(); X.lineWidth = 2; X.strokeStyle = col; X.stroke(); X.restore(); text(lab, sx, by+1, 17, COL.white, 'center'); }
+        if (add) { X.beginPath(); X.arc(sx, sy, 16, 0, 7); X.fillStyle = lit ? rgba(col, .3) : '#0d0f14'; X.fill(); X.lineWidth = 2.5; X.strokeStyle = col; X.stroke(); X.restore();
+          X.beginPath(); X.moveTo(sx-9, sy); X.lineTo(sx+9, sy); X.moveTo(sx, sy-9); X.lineTo(sx, sy+9); X.strokeStyle = col; X.lineWidth = 2.5; X.stroke(); }
+        else { rr(hit.x, hit.y, w, h, 8); X.fillStyle = rgba(col, lit ? .35 : .12); X.fill(); X.lineWidth = 2; X.strokeStyle = col; X.stroke(); X.restore(); text(lab, sx, sy+1, 17, COL.white, 'center'); }
         if (foc.hot && foc.hot.it===hit.it) { rr(hit.x-5, hit.y-5, w+10, h+10, 10); X.strokeStyle = rgba(COL.white, .8); X.lineWidth = 1.5; X.stroke(); }
       });
-      if (dp) { dot(dp[0], dp[1], 7, COL.yel, 16); const sk = alongPath(foc.b===1 ? [[fx(.14), ly], [fx(.44)-16, ly]] : [[fx(.52), ly], [fx(.82)-16, ly]], u); dot(sk[0], sk[1], 5, rgba(COL.blue, .9), 10); }
-      if (foc.b===3 && a3 < 1) { const p = alongPath([[fx(.82)+16, ly], [ox-19, ly]], a3); dot(p[0], p[1], 7, COL.yel, 16); }
-      text('Click a stage to look inside', LW/2, 374, 13, COL.white, 'center', .6);
+      if (dp) { dot(dp[0], dp[1], 7, COL.yel, 16); const sk = alongPath(foc.b===1 ? [P(fx(.14), ly), P(fx(.44)-16, ly)] : [P(fx(.52), ly), P(fx(.82)-16, ly)], u); dot(sk[0], sk[1], 5, rgba(COL.blue, .9), 10); }
+      if (foc.b===3 && a3 < 1) { const p = alongPath([P(fx(.82)+16, ly), P(A1, ly)], a3); dot(p[0], p[1], 7, COL.yel, 16); }
+      text(ST ? 'Tap a stage to look inside' : 'Click a stage to look inside', ST ? 180 : LW/2, ST ? 492 : 374, 13, COL.white, 'center', .6);
     }},
-  unembed:{io:() => ({in:layerNorm(fwd().hf[foc.v.ctx.length-1]), out:scores()}),
+  unembed:{sh:508, io:() => ({in:layerNorm(fwd().hf[foc.v.ctx.length-1]), out:scores()}),
     beats:[
       () => { const ctx = foc.v.ctx, w = K('tok', `“${ctx.at(-1)}”`);   // the walk may follow an earlier token: switching to the last one is said and drawn
         return foc.q===ctx.length-1 ? say('Final vector', `Only the last token, ${w}, is scored. Its vector comes from the ${K('ln','final LayerNorm')}.`)
@@ -863,6 +1012,23 @@ const FOCUS = {
     draw:(it, LW) => {
       const ctx = foc.v.ctx, L = ctx.length-1, sw = foc.q!==L, {in:v, out:s} = FOCUS.unembed.io(), d1 = dist(ctx, 1), top = d1[0][0], ph = LW < 700, c = COLS(LW), ry = j => 96+j*44;
       const a0 = fap(0,0,.5), a1 = fap(1), a2 = fap(2), bx = ph ? 140 : 230, bw = ph ? 245 : 380, bc = bx+bw/2;
+      if (ST) {   // final vector on top, one real dot product in the middle, the preset scores at the bottom
+        head(`In: final vector · “${ctx[L]}”`, 180, sw ? COL.yel : COL.violet, a0, 16); hvec(v, 32, sw ? COL.yel : COL.violet, a0);
+        if (sw) text(`switched from “${ctx[foc.q]}”`, 180, 96, 13, COL.yel, 'center', a0); else arrow(180, 88, 180, 108, COL.violet, a1);
+        X.globalAlpha = a1; rr(30, 112, 300, 170, 12); X.setLineDash([6,5]); X.strokeStyle = rgba(COL.white, .5); X.lineWidth = 1.5; X.stroke(); X.setLineDash([]); X.globalAlpha = 1;
+        text('How it works', 180, 134, 15, COL.white, 'center', .8*a1);
+        text(`“${top}” token row`, 180, 162, 15, COL.yel, 'center', a1);
+        cells(uRow(top), 92, 176, 22, 22, false, a1, COL.yel);
+        text('· final vector', 180, 222, 15, COL.white, 'center', a1);
+        text(`= ${f2(udot(top))}`, 180, 256, 19, COL.yel, 'center', a1);
+        const sy = j => 338+j*26;
+        head('Out: preset demo scores', 180, COL.yel, a2, 306);
+        X.globalAlpha = a2; rr(60, 320, 260, d1.length*26+10, 10); X.strokeStyle = COL.yel; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
+        d1.forEach(([w],j) => { text(w, 170, sy(j), 16, w==='Other' ? rgba(COL.white, .6) : COL.white, 'right', a2); text(f2(s[j]), 190, sy(j), 16, COL.yel, 'left', a2); });
+        text('each of 10', 312, sy(d1.length-1), 12, COL.white, 'right', .6*a2);
+        text('preset · feeds Output', 180, 496, 12, COL.white, 'center', .6*a2);
+        return;
+      }
       head('In: final vector', c[0], COL.violet, a0); head('Out: preset demo scores', c[2], COL.yel, a2);
       text(`“${ctx[L]}”`, c[0], 64, 17, sw ? COL.yel : COL.white, 'center', a0);
       vcol(v, c[0], 92, sw ? COL.yel : COL.violet, a0, -1);
@@ -883,7 +1049,7 @@ const FOCUS = {
       text('each of 10', c[2]-8, ry(d1.length-1)+24, 12, COL.white, 'center', .6*a2);
       text('preset · feeds Output', c[2]-8, 372, 12, COL.white, 'center', .6*a2);
     }},
-  out:{io:() => ({in:scores(), out:foc.v.d.map(([,p]) => p)}),
+  out:{sh:370, io:() => ({in:scores(), out:foc.v.d.map(([,p]) => p)}),
     beats:[
       () => say('Scores', `${K('out','Demo scores')} arrive from Unembed. “Other” shows the score of each of its 10 tokens.`),
       () => say('÷ T', `Each score is divided by T = ${N(foc.v.temp.toFixed(1))}. Low T sharpens bars; high T flattens them.`),
@@ -896,6 +1062,24 @@ const FOCUS = {
       const v = foc.v, s = scores(), T = v.temp, n = v.d.length, c = COLS(LW), ex = c[1], sp = LW < 700 ? '' : ' ', ry = j => 96+j*44, pk = v.mode==='greedy' ? 0 : v.pick;
       const a0 = fap(0,0,.5), a1 = fap(1), a2 = fap(2,0,1.2), a3 = fap(3), sc = foc.b ? lerp(1, 1/T, a1) : 1;
       const e = s.map((z,j) => Math.exp(z/T)*(j===n-1 ? OTHER.length : 1)), sum = e.reduce((a,b) => a+b);   // same numbers as the bars: e / sum
+      if (ST) {   // one compact table: word · score (÷ T) · e^score · probability
+        const ry = j => 74+j*40, xs = 112, xe = 200, xb = 240;
+        head('In: score', xs, COL.yel, a0, 20); head('e^score', xe, COL.yel, a2, 20); head('Out: P', 312, COL.yel, a2, 20);
+        if (foc.b===1) text(`÷ T = ${T.toFixed(1)}`, xs, 44, 13, COL.yel, 'center', a1);
+        v.d.forEach(([w,b],j) => { const y0 = ry(j), oth = j===n-1;
+          text(w, 80, y0, 16, COL.white, 'right', (oth ? .6 : 1)*a0);
+          text(f2(s[j]*sc), xs, y0, 15, COL.yel, 'center', a0);
+          text(f3(e[j]), xe, y0, 15, COL.white, 'center', a2);
+          if (oth) { text('each of 10', xs, y0+20, 12, COL.white, 'center', .7*a0); text(`10 × ${(e[j]/10).toFixed(4)}`, xe, y0+20, 12, COL.white, 'center', .7*a2); }
+          rr(xb, y0-9, Math.max(.1, 60*b*a2), 18, 4); X.globalAlpha = a2; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
+          text(pct(b), 354, y0, 14, COL.white, 'right', .85*a2);
+          if (j===pk) { X.globalAlpha = a3; rr(xb-6, y0-16, 124, 32, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
+        X.globalAlpha = a0; rr(xs-30, ry(0)-20, 60, (n-1)*40+58, 8); X.strokeStyle = COL.yel; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
+        text(`sum = ${f3(sum)}   ·   P = e^score ÷ sum`, 180, 330, 13, COL.white, 'center', .8*a2);
+        if (pk < 0) text('not drawn yet', 180, 356, 13, COL.yel, 'center', .8*a3);
+        else if (pk===n-1 && v.mode!=='greedy') text(`drew “${v.word}”`, 180, 356, 13, COL.yel, 'center', a3);
+        return;
+      }
       head(foc.b ? `In: scores ÷ ${T.toFixed(1)}` : 'In: demo scores', c[0], COL.yel, a0); head('e^score', ex, COL.yel, a2); head('Out: probabilities', c[2], COL.yel, a2);
       if (foc.b===1) text(`÷ T = ${T.toFixed(1)}`, c[0]+60, 64, 15, COL.yel, 'center', a1);
       v.d.forEach(([w,b],j) => { const y0 = ry(j), oth = j===n-1;
@@ -918,12 +1102,16 @@ const short = it => it.kind==='block' ? it.name : it.kind==='ln' ? (it.id==='lnf
 const STAGES = q => ['ln1', 'at', 'a1', 'ln2', 'f'+q, 'a2'];   // a block's stages in order (walk and strip)
 const walk = q => ['tok', 'emb', ...[0,1,2].flatMap(k => ['', ...STAGES(q)].map(s => 'b'+k+s)), 'lnf', 'un', 'out'].map(id => byId[id]);   // architecture order
 const partAt = d => { const w = walk(foc.q); return w[w.indexOf(foc.it)+d] || null; };
-function sizeFocus(){
-  const w = fcv.clientWidth, h = Math.max(160, Math.min(w*400/(w >= 700 ? 900 : 620), innerHeight-340));
-  fcv.style.height = h+'px'; fcv.width = Math.round(w*DPR); fcv.height = Math.round(h*DPR);
+function sizeFocus(){   // phones: CSS gives the canvas the space left between the bars
+  const w = fcv.clientWidth;
+  fcv.style.height = PHONE.matches ? '' : Math.max(160, Math.min(w*400/(w >= 700 ? 900 : 620), innerHeight-340))+'px';
 }
+let ST = false;   // stacked focus layout (portrait phones): In on top, the operation in the middle, Out at the bottom
 function drawFocus(){
-  const w = fcv.clientWidth, h = fcv.clientHeight, LW = w >= 700 ? 900 : 620, fs = Math.min(w/LW, h/400), ox = (w-LW*fs)/2, oy = (h-400*fs)/2, X0 = X, s0 = cam.s;
+  const w = fcv.clientWidth, h = fcv.clientHeight, X0 = X, s0 = cam.s;
+  if (fcv.width !== Math.round(w*DPR) || fcv.height !== Math.round(h*DPR)) { fcv.width = Math.round(w*DPR); fcv.height = Math.round(h*DPR); }
+  ST = PHONE.matches && w < h;
+  const LW = ST ? 360 : w >= 700 ? 900 : 620, LH = ST ? FOCUS[foc.it.kind].sh : 400, fs = Math.min(w/LW, h/LH), ox = (w-LW*fs)/2, oy = (h-LH*fs)/2;
   X = FX; cam.s = fs; minFont = 12/fs; Object.assign(foc, {LW, tf:{ox, oy, fs}, hits:[]});
   try {
     X.setTransform(DPR,0,0,DPR,0,0); X.fillStyle = '#0d0f14'; X.fillRect(0,0,w,h);
@@ -982,7 +1170,7 @@ function openFocus(it){
   hideHint(); $('#fplay').hidden = RM.matches;   // reduced motion: no autoplay, Back/Next only
   if (!fd.open) { opener = document.activeElement; fd.showModal(); }
   const v = it.lane >= view.ctx.length ? snap(tokens) : view;   // one pass snapshot for the whole walk (a lane the last pass never read starts a fresh one)
-  foc = {v, q:it.lane ?? Math.min(attnQ, v.ctx.length-1)};   // the one token this walk follows (default: the last scored token)
+  foc = {v, q:it.lane ?? Math.min(attnQ, v.ctx.length-1)}; downOn = null;   // the one token this walk follows (default: the last scored token)
   sizeFocus(); showPart(it); $('#fnext').focus();
 }
 RM.addEventListener('change', () => { if (!foc) return; $('#fplay').hidden = RM.matches; if (RM.matches) manual(); });   // reduced motion turned on: stop autoplay
@@ -996,10 +1184,20 @@ $('#fplay').onclick = () => {   // reacts at once: Pause while playing, Resume w
 };
 $('#fprev').onclick = () => goPart(partAt(-1));
 $('#fnextp').onclick = () => goPart(partAt(1));
-$('#fdet').onclick = () => { const f = $('#finfo'); f.hidden = !f.hidden; $('#fdet').setAttribute('aria-expanded', !f.hidden); if (!f.hidden) f.scrollIntoView({block:'nearest'}); };
-const fhit = e => { const r = fcv.getBoundingClientRect(), {ox, oy, fs} = foc.tf, x = (e.clientX-r.left-ox)/fs, y = (e.clientY-r.top-oy)/fs;
+$('#fdet').onclick = () => { const f = $('#finfo'); f.hidden = !f.hidden; $('#fdet').setAttribute('aria-expanded', !f.hidden); if (!f.hidden && !PHONE.matches) f.scrollIntoView({block:'nearest'}); };
+const fhit = e => { if (!foc.tf) return null; const r = fcv.getBoundingClientRect(), {ox, oy, fs} = foc.tf, x = (e.clientX-r.left-ox)/fs, y = (e.clientY-r.top-oy)/fs;
   return foc.hits.find(h => x >= h.x && x <= h.x+h.w && y >= h.y && y <= h.y+h.h) || null; };
-fcv.addEventListener('click', e => { const h = foc && fhit(e); if (!h) return;   // block view: a stage opens its own focus view; attention: a token becomes the query
+let sw0 = null, swiped = false;   // swipe left / right on the visual steps the beats (parts stay on their buttons)
+fcv.addEventListener('pointerdown', e => { sw0 = [e.clientX, e.clientY]; swiped = false; });
+fcv.addEventListener('pointercancel', () => sw0 = null);
+fcv.addEventListener('pointerup', e => {
+  if (!sw0 || !foc) return; const dx = e.clientX-sw0[0], dy = e.clientY-sw0[1], b = foc.b+(dx < 0 ? 1 : -1); sw0 = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5*Math.abs(dy)) return;
+  swiped = true; if (b >= 0 && b < FOCUS[foc.it.kind].beats.length) { manual(); beat(b); }
+});
+let downOn = null;   // a click counts only if its press started inside the dialog (the tap that opened it lands here too: ignore it)
+fd.addEventListener('pointerdown', e => downOn = e.target, true);
+fcv.addEventListener('click', e => { if (swiped) return swiped = false; const h = foc && downOn===fcv && fhit(e); if (!h) return;   // block view: a stage opens its own focus view; attention: a token becomes the query
   if (h.q==null) return goPart(h.it);
   foc.q = h.q; strip(); beat(foc.b); });
 fcv.addEventListener('pointermove', e => { if (!foc) return; foc.hot = fhit(e); fcv.classList.toggle('hot', !!foc.hot); });
@@ -1012,7 +1210,7 @@ fd.addEventListener('close', () => {
   const to = opener && opener.isConnected && opener!==document.body ? opener : $('#pfocus');
   if (to.checkVisibility()) to.focus();
 });
-fd.addEventListener('click', e => { if (e.target===fd) fd.close(); });   // a click on the dimmed backdrop
+fd.addEventListener('click', e => { if (e.target===fd && downOn===fd) fd.close(); });   // a click on the dimmed backdrop
 $('#fclose').onclick = $('#fzoom').onclick = () => fd.close();   // closing selects the part: a block zooms in
 $('#pfocus').onclick = () => openFocus(sel);
 
@@ -1027,9 +1225,11 @@ function box(it,color,p,alpha=1,fillA=.07){
   X.lineWidth = (1.4+1.6*p)/cam.s; X.strokeStyle = color; X.stroke();
   X.restore();
 }
+const lp = () => !PORT && PHONE.matches;   // landscape phone
 let minFont = 0;   // focus view on phones: keep canvas text ≥ 12 CSS px
 function text(t,x,y,size,color,align='center',alpha=1,font='system-ui,sans-serif'){
   size = Math.max(size, minFont);
+  if (X===CX && size >= 20 && lp()) size = Math.max(size, 12/cam.s);   // landscape phone map: headers, block names and tokens stay ≥ 12 px
   if (size*cam.s < 3.5 || alpha <= .01) return;
   X.globalAlpha = alpha; X.fillStyle = color; X.textAlign = align; X.textBaseline = 'middle';
   X.font = `${size}px ${font}`; X.fillText(t,x,y); X.globalAlpha = 1;
@@ -1117,6 +1317,55 @@ function drawFFN(k,i,ia,F){
   text('Δh (added)', it.x+L[2].u, it.y-3, 3.2, COL.white, 'center', nd*la);
 }
 
+// portrait: Tokens, Embed, Blocks, Final LN, Unembed and Output stacked; each token lane runs down its own column.
+// Pulses and particles keep their landscape x (the run timeline); pY maps that x to the portrait row.
+const PX = [[-100,40],[60,78],[122,96],[226,132],[240,140],[700,194],[1160,248],[1590,300]];
+const pY = x => { for (let i=1;i<PX.length;i++) if (x <= PX[i][0]) return lerp(PX[i-1][1], PX[i][1], (x-PX[i-1][0])/(PX[i][0]-PX[i-1][0])); return 300; };
+const pill = (t, x, y, size, col, a=1) => { X.font = `${size}px system-ui,sans-serif`; const w = X.measureText(t).width+14; X.globalAlpha = a; rr(x-w/2, y-size*.75, w, size*1.5, size*.75); X.fillStyle = '#0d0f14'; X.fill(); X.globalAlpha = 1; text(t, x, y+1, size, col, 'center', a); };
+function drawPortrait(){
+  const s = cam.s, n = tokens.length, ctx = view.ctx, d = view.d, VL = ctx.length-1, un = byId.un, ou = byId.out;
+  const s1 = detok(PRESETS[pi].tokens), sent = detok(allTok());
+  let fs = 20; X.font = `500 ${fs}px system-ui,sans-serif`; const tw = X.measureText(sent).width + 14; if (tw > 360) fs = Math.max(12, fs*360/tw);
+  X.font = `500 ${fs}px system-ui,sans-serif`; X.textBaseline = 'middle'; X.textAlign = 'left';
+  X.fillStyle = COL.white; X.fillText(s1, 0, 4); X.fillStyle = COL.yel; X.fillText(sent.slice(s1.length), X.measureText(s1).width, 4);
+  if (Math.floor(time*2)%2 || RM.matches) X.fillRect(X.measureText(sent).width+6, -6, 2.5, 20);
+  for (let i=0;i<6;i++) { X.strokeStyle = rgba(COL.blue, .5*laneA[i]); X.lineWidth = 2/s; X.beginPath(); X.moveTo(colX(i), 78); X.lineTo(colX(i), 300); X.stroke(); }
+  X.beginPath(); X.moveTo(colX(VL), 324); X.lineTo(colX(VL), 374); X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();   // only the last token is scored
+  text('Tokens', 0, 34, 14, COL.white, 'left', .8);
+  for (let i=0;i<6;i++) {
+    const has = i < n, t = has ? tokens[i] : '?';
+    box({x:colX(i)-27, y:47, w:54, h:30}, has ? COL.white : COL.yel, has ? pulse(-100, 60, i) : 0, laneA[i], .05);
+    X.font = '15px system-ui,sans-serif'; text(t, colX(i), 63, Math.max(11, Math.min(15, 15*48/X.measureText(t).width)), has ? COL.white : COL.yel, 'center', laneA[i]);
+  }
+  const em = byId.emb, h0 = forward().h0;
+  box(em, COL.teal, pulse(122, 206)*.5, 1, .05); text('Embed', 6, 97, 14, COL.teal, 'left', .9);
+  for (let i=0;i<n;i++) h0[i].forEach((x,j) => { X.fillStyle = rgba(x>0 ? COL.blue : COL.red, (.25+.75*clamp(Math.abs(x)))*laneA[i]); X.fillRect(colX(i)-26+j*6.6, 106, 5.6, 20); });
+  for (let k=0;k<3;k++) {
+    const b = byId['b'+k];
+    box(b, COL.blue, pulse(BX[k], BX[k]+420)*.5, 1, .1);
+    if (bF[k] < .5) { pill(b.name, 180, b.y+b.h/2, 16, COL.blue); continue; }
+    ['ln1','at','a1','ln2','f0','a2'].forEach((x,j) => { const c = byId['b'+k+x], col = [COL.violet, COL.orange, COL.yel, COL.violet, COL.teal, COL.yel][j];   // inside a selected block: its stages
+      rr(c.x, c.y, c.w, c.h, 8); X.fillStyle = '#0d0f14'; X.fill(); box(c, col, 0, bF[k], .18); text(['LN₁','Attn','⊕','LN₂','FFN','⊕'][j], c.x+c.w/2, c.y+c.h/2+1, 14, COL.white, 'center', bF[k]); });
+  }
+  box(byId.lnf, COL.violet, pulse(1594, 1614), 1, .14); pill('Final LayerNorm', 180, byId.lnf.y+12, 13, COL.violet);
+  box(un, COL.yel, pulse(1622, 1708), 1, .05); pill(`Unembed: scores for “${ctx[VL]}”`, 180, un.y+un.h/2, 14, COL.white);
+  box(ou, COL.yel, pulse(1690, 2030)*.6, 1, .03);
+  text('Next token', 8, ou.y+18, 16, COL.yel, 'left', .95);
+  text(`${view.mode==='greedy' ? 'greedy' : 'sampling'} · T = ${view.temp.toFixed(1)}`, 354, ou.y+18, 13, COL.yel, 'right', .8);
+  if (!run || run.t > T+1.6) d.forEach(([w,p],j) => {
+    const y = ou.y+46+j*22, top = j===0, oth = w==='Other';
+    text(w, 92, y, oth ? 13 : 15, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85);
+    rr(100, y-8, Math.max(180*p*ease(grow), .1), 16, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill();
+    text(pct(p), 354, y, 13, COL.white, 'right', .8);
+    if (j===view.pick) { rr(4, y-11, 352, 22, 6); X.strokeStyle = COL.yel; X.lineWidth = 2/s; X.stroke(); }
+  });
+  else text('waiting for the last token…', 180, ou.y+90, 14, COL.white, 'center', .5);
+  text('demo scores, preset per prompt', 180, ou.y+ou.h-12, 12, COL.white, 'center', .55);
+  if (!RM.matches) for (const p of P) {
+    const r = p.x > 1590 ? clamp((p.x-1590)/140) : 0, x = lerp(colX(p.i), 180, ease(r)), y = r ? lerp(300, ou.y+20, ease(r)) : pY(p.x);
+    for (let t=5;t>=0;t--) dot(x, y-t*7/s, (6-t*.8)/s, rgba(COL.yel, t ? .14 : 1), t ? 0 : 20);
+  }
+}
 function draw(){
   const s = cam.s, n = tokens.length, L = n-1;
   X.setTransform(DPR,0,0,DPR,0,0);
@@ -1129,6 +1378,7 @@ function draw(){
   const a = toWorld(0,0), b = toWorld(W,H);
   X.fillStyle = 'rgba(88,196,221,.08)';
   for (let x=Math.floor(a.x/gs)*gs; x<b.x; x+=gs) for (let y=Math.floor(a.y/gs)*gs; y<b.y; y+=gs) X.fillRect(x-.9/s, y-.9/s, 1.8/s, 1.8/s);
+  if (PORT) { drawPortrait(); return drawSel(); }
 
   // the text so far (generated part in yellow), with blinking cursor
   X.font = '500 30px system-ui,sans-serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
@@ -1158,7 +1408,7 @@ function draw(){
   }
 
   // tokens
-  text('Tokens', 50, 44, 22, COL.white, 'center', .9);
+  if (!lp()) text('Tokens', 50, 44, 22, COL.white, 'center', .9);   // landscape phone: no room for both headers at a readable size; the chips say it
   for (let i=0;i<6;i++) {
     const has = i < n, p = has ? pulse(-100, 60, i) : 0;
     box({x:6, y:LY(i)-18, w:88, h:36}, has ? COL.white : COL.yel, p, laneA[i], .05);
@@ -1203,6 +1453,10 @@ function draw(){
   if (!RM.matches) for (const p of P) {
     for (let t=5;t>=0;t--) dot(p.x-t*7/s, p.y, (6-t*.8)/s, rgba(COL.yel, t ? .14 : 1), t ? 0 : 20);
   }
+  drawSel();
+}
+function drawSel(){
+  const s = cam.s;
   if (hot && hot!==sel) { X.strokeStyle = rgba(COL.white, .5); X.lineWidth = 1.5/s; rr(hot.x-4, hot.y-4, hot.w+8, hot.h+8, 10); X.stroke(); }
   if (sel.kind!=='model') {
     X.setLineDash([6/s,5/s]); X.strokeStyle = rgba(COL.yel, .8); X.lineWidth = 1.5/s;
@@ -1226,8 +1480,9 @@ function frame(now){
 }
 function resize(){
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  if (PORT !== (W < H)) { PORT = W < H; for (const it of items) Object.assign(it, PORT ? it.P : it.L); loose = false; }
   C.width = Math.round(W*DPR); C.height = Math.round(H*DPR);
-  fit(sel, true);
+  navUI(); fit(sel, true);
   if (fd.open) sizeFocus();
 }
 addEventListener('resize', resize);
