@@ -13,7 +13,7 @@
 :root{--bg:#0b0d10;--blue:#58C4DD;--yellow:#F4D345;--teal:#5CD0B3;--red:#FC6255;--orange:#FF862F;--fg:#ececec}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y pinch-zoom;outline:none}
 canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #top{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(11,13,16,.88);border-bottom:1px solid rgba(255,255,255,.08)}
 #top>a{flex:none;color:rgba(236,236,236,.8);text-decoration:none;font-size:13px;padding:5px 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px}
@@ -186,7 +186,7 @@ body.ph #steps button{height:44px;font-size:14px}
 body.ph #steps button small{font-size:14px}
 body.ph .link{height:44px;padding:0 8px;font-size:14px}
 body.ph #dock{--cs:44px;gap:6px;padding:4px 8px calc(8px + env(safe-area-inset-bottom))}
-body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y}
+body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y pinch-zoom}
 body.ph #try{width:100%;gap:6px 8px;padding:6px 8px}
 body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .vis .col,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
 body.ph #try .g .h,body.ph .g .h{height:18px}
@@ -313,7 +313,7 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
-const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, still = RM; // reduced motion: no autoplay, each step shows its end state
+const RMQ = matchMedia('(prefers-reduced-motion: reduce)'); let still = RMQ.matches; // reduced motion: no autoplay, each step shows its end state
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const lin = (t, a, b) => clamp((t - a) / (b - a));
@@ -701,8 +701,8 @@ function drawHeads(t) {
     ctx.fillText(PHONE ? `head ${h + 1} → “${TOK[b]}” ${pct(Rh.A[QI][b])}` : `${pt ? `head ${h + 1}` : h ? 'head 2 · own weights' : 'head 1 · yours'}: “${TOK[QI]}” → “${TOK[b]}” ${pct(Rh.A[QI][b])}`, x, y - u * .35);
     grid(x, gy, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, Rh.A[i][j]), 'A' + (h + 1));
     ctx.font = uiFont(f); ctx.fillStyle = GREY; ctx.textBaseline = 'middle'; // token labels: queries left, keys below
-    const keys = !PHONE || TOK.every(w => ctx.measureText(w).width < u - 2); // phones: key labels only when they don't collide
-    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; if (keys) ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .2); }
+    const zig = PHONE && !TOK.every(w => ctx.measureText(w).width < u - 2) ? f * 1.15 : 0; // phones: key labels on two staggered rows when one row would collide
+    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .2 + k % 2 * zig); }
     box({ x, y: gy, u, tr: 0, al: 1 }, QI, b, QI, b, a, h ? PURPLE : YELLOW); ctx.globalAlpha = a; // the followed query's strongest key
     if (pt) return { x: catX + 3 * h * u, y: cy };
     grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, Rh.Z[i][j], false), 'Z' + (h + 1));
@@ -749,11 +749,17 @@ function tick(now) {
 }
 addEventListener('keydown', e => { // ← → and PageUp/PageDown move between steps, except inside controls that use those keys; PageUp/PageDown scroll Free play and Takeaways
   if (e.key === 'Escape') { if (PHONE && $('mathd').open) $('mathd').open = false; return hidePop(); }
+  if (sheet) { // phones: Tab wraps inside the open sheet, no step keys behind it
+    const f = [...sheet.querySelectorAll('button,a[href],input,select')].filter(x => x.getClientRects().length), a = document.activeElement;
+    if (e.key === 'Tab' && (e.shiftKey ? a === f[0] || !f.includes(a) : a === f.at(-1) || !sheet.contains(a))) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0)?.focus(); }
+    return;
+  }
   const d = { ArrowRight: 1, ArrowLeft: -1, ...mode === 'watch' && { PageDown: 1, PageUp: -1 } }[e.key];
   if (!d || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select,textarea,[role=slider],#pop')) return;
   e.preventDefault(); go(step + d);
 });
-addEventListener('resize', layout);
+addEventListener('resize', () => { layout(); showChip(); }); // also orientation changes
+const showChip = () => chips[step].scrollIntoView({ block: 'nearest', inline: 'center' }); // after layout(): the phone bar width depends on it
 
 // ---------- inspection: every visible number cell can be clicked or reached by keyboard ----------
 function hits(t) {
@@ -787,8 +793,13 @@ cv.onfocus = cv.onblur = () => dirty = true;
 const pop = $('pop'); let showMath = false, opener = null, popAt;
 function hidePop() {
   if (!pop.classList.contains('on')) return;
-  const back = pop.contains(document.activeElement); pop.classList.remove('on'); // CSS hides it from focus/AT once closed
+  const back = pop.contains(document.activeElement); pop.classList.remove('on'); modal(null); // CSS hides it from focus/AT once closed
   if (back) opener?.focus();
+}
+let sheet = null, inerted = [];
+function modal(box) { // phones: an open bottom sheet is modal; the page around it is inert (taps land on nothing, Tab stays in the sheet)
+  inerted.forEach(e => e.inert = false); inerted = []; sheet = box || null;
+  for (let e = sheet; e && e !== document.body; e = e.parentElement) for (const s of e.parentElement.children) if (s !== e && !s.inert) { s.inert = true; inerted.push(s); }
 }
 const N = (v, d = 3) => `<mn>${fmt(v, d)}</mn>`, NP = (v, d) => v < 0 ? `<mo>(</mo>${N(v, d)}<mo>)</mo>` : N(v, d);
 const mi = s => `<mi>${s}</mi>`, mo = s => `<mo>${s}</mo>`, tx = s => `<mtext>${s}</mtext>`;
@@ -850,8 +861,8 @@ function showPop(h, sx, sy, focus) {
   if (!pop.contains(document.activeElement)) opener = document.activeElement;
   // offsetWidth/Height ignore the CSS scale of the closed state
   const place = () => { if (PHONE) return pop.style.left = pop.style.top = ''; pop.style.left = clamp(sx + 14, 8, VW - pop.offsetWidth - 8) + 'px'; pop.style.top = clamp(sy + 14, TB + 8, Math.max(TB + 8, H - 8 - pop.offsetHeight)) + 'px'; };
-  place(); pop.classList.add('on');
-  if (focus) pop.focus();
+  place(); pop.classList.add('on'); if (PHONE) modal(pop);
+  if (focus || PHONE) pop.focus();
   const btn = pop.querySelector('[data-m]');
   if (btn) btn.onclick = () => { showMath = !showMath; pop.classList.toggle('showmath', showMath); btn.textContent = (showMath ? 'Hide' : 'Show') + ' math'; place(); };
 }
@@ -866,17 +877,22 @@ function tapCell(e) {
   if (playing) setPlaying(false);
   showPop(h, e.clientX, e.clientY);
 }
-// touch: a horizontal swipe on the picture or the caption moves between the animated steps; a tap inspects a cell
+// touch: a one-finger horizontal swipe on the picture or the caption moves between the animated steps; a tap inspects a cell.
+// A second finger cancels the swipe, so pinch zoom stays with the browser; mouse and pen only tap.
+// preventDefault: no emulated mousedown after a tap, so a sheet that the tap opens keeps the focus.
 function swipe(node, tap) {
-  let d = null;
-  node.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return tap?.(e); d = { x: e.clientX, y: e.clientY, e }; });
-  node.addEventListener('pointercancel', () => d = null);
+  let d = null; const down = new Set();
+  node.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return tap?.(e); e.preventDefault(); down.add(e.pointerId); d = down.size > 1 ? null : { x: e.clientX, y: e.clientY, e }; });
+  node.addEventListener('pointercancel', e => { down.delete(e.pointerId); d = null; });
   node.addEventListener('pointerup', e => {
-    if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, e0 = d.e; d = null;
-    if (mode === 'watch' && Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(step + (dx < 0 ? 1 : -1));
+    down.delete(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, e0 = d.e; d = null;
+    if (mode === 'watch' && !zoomed() && Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(step + (dx < 0 ? 1 : -1));
     else if (Math.hypot(dx, dy) < 12) tap?.(e0);
   });
 }
+// zoomed in by pinch: one-finger drags pan the page instead of changing the step
+const zoomed = () => (visualViewport?.scale || 1) > 1.05;
+visualViewport?.addEventListener('resize', () => [cv, $('cap')].forEach(n => n.style.touchAction = zoomed() ? 'pan-x pan-y pinch-zoom' : ''));
 swipe(cv, tapCell); swipe($('cap'));
 window.openPop = (b, i, j, math) => { // screenshot hook
   showMath = !!math; const h = hits(t).find(h => h.b === b && h.i === i && h.j === j);
@@ -1107,21 +1123,18 @@ function go(k) {
   mode = s.ch ? 'watch' : s.id; document.body.dataset.mode = mode;
   $('playp').hidden = s.id !== 'play'; $('takep').hidden = s.id !== 'takeaways';
   chips.forEach((b, i) => { i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('seen', i < k); });
-  chips[k].scrollIntoView({ block: 'nearest', inline: 'center' });
   $('back').disabled = !k; $('next').disabled = !nx; $('next').innerHTML = nx ? `Next<span>: ${nx.name}</span> ›` : 'Next ›';
   mountTry(s); $('mathd').open = false; $('mathd').hidden = !s.math; $('mathb').innerHTML = s.math?.() || '';
   dockText(); history.replaceState(null, '', '#step-' + s.id);
   t = s.ch ? s.ch[+still] : 0; setPlaying(!!s.ch && !still); // reduced motion: no autoplay, the end state at once
-  layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
+  layout(); showChip(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
 }
 $('back').onclick = () => go(step - 1); $('next').onclick = () => go(step + 1);
 $('mathd').querySelector('.close').onclick = () => $('mathd').open = false;
-$('mathd').ontoggle = () => $('mathd').open && hidePop();
-document.addEventListener('pointerdown', e => { // phones: a tap outside a bottom sheet closes it
-  if (!PHONE) return;
-  if ($('mathd').open && !$('mathd').contains(e.target)) $('mathd').open = false;
-  if (pop.classList.contains('on') && !pop.contains(e.target) && e.target !== cv) hidePop();
-}, true);
+$('mathd').ontoggle = () => { const o = $('mathd').open; if (o) hidePop(); if (PHONE) { modal(o && $('mathd').querySelector('.sheet')); $('mathd').querySelector(o ? '.close' : 'summary').focus(); } }; // closed: focus back on "Why?"
+let downOut = false; // phones: a tap that starts outside the open sheet (on the dimmed, inert page) closes it and does nothing else
+document.addEventListener('pointerdown', e => downOut = !!sheet && !sheet.contains(e.target), true);
+document.addEventListener('click', () => { if (downOut) { downOut = false; $('mathd').open = false; hidePop(); } }, true);
 $('reset0').onclick = () => { PS = fresh(); update(); };
 const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, ''); return Math.max(0, STEPS.findIndex(s => s.id === h)); }; // also old #play, #takeaways
 addEventListener('hashchange', () => go(fromHash()));
@@ -1133,7 +1146,8 @@ document.querySelector('.nav a[href="#step-play"]').onclick = e => { e.preventDe
   linkTopics($('takep'));
 }
 new ResizeObserver(() => layout()).observe($('dock'));
-document.body.classList.toggle('still', still);
+const setStill = () => { still = RMQ.matches; document.body.classList.toggle('still', still); if (still && playing) seek(span()[1]); }; // switched on mid-step: hold the step's end state
+setStill(); RMQ.onchange = setStill;
 update(); go(fromHash());
 requestAnimationFrame(tick);
 </script>
