@@ -47,13 +47,13 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #try>div:not(.g,.card),#try .grp{display:flex;align-items:center;gap:6px}
 #mathd{max-width:880px;font-size:13px;color:#8a8f98}
 #mathd summary{cursor:pointer;text-align:center}
-#mathd div{padding:4px 0;font-size:16px;max-height:30vh;overflow:auto}
+#mathb{padding:4px 0;font-size:16px;max-height:30vh;overflow:auto}
 #mathd p{margin:4px 0;text-align:center}
 #nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 #nav #next{color:#fff;border-color:rgba(88,196,221,.7)}
 .link{height:auto;padding:0;border:0;color:#8a8f98;font-size:12.5px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
-@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>span{font-size:12px}#top>a.where{padding:5px 4px}#top>a.where span,#next span{display:none}#mathd div{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
+@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>span{font-size:12px}#top>a.where{padding:5px 4px}#top>a.where span,#next span{display:none}#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
 #pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
 #pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .still #pop{transition:none}
@@ -172,6 +172,72 @@ h2.sec{margin:20px 0 10px;font-size:16px}
   .ctl{gap:10px 14px}
   #strip{top:-4px;margin:0 -12px 10px;padding:6px 12px 8px}
 }
+/* phones (shorter side ≤ 500px; layout() sets body.ph, and body.side when landscape): 44px targets, text ≥ 14px,
+   bottom sheets, steppers, collapsible Free play stages, side dock in landscape. Desktop never gets these classes. */
+.stp,.fold,.close{display:none}
+body.ph{font-size:15px}
+body.ph .say .lead{font-size:14px}
+body.ph #top{gap:6px;padding:5px 8px}
+body.ph #top>a{display:inline-flex;align-items:center;height:44px;font-size:14px}
+body.ph #top>a.where{justify-content:center;width:44px;padding:0}
+body.ph #top>a.where span,body.ph #top>span{display:none}
+body.ph button{height:44px;min-width:44px;font-size:15px}
+body.ph #steps button{height:44px;font-size:14px}
+body.ph #steps button small{font-size:14px}
+body.ph .link{height:44px;padding:0 8px;font-size:14px}
+body.ph #dock{--cs:44px;gap:6px;padding:4px 8px calc(8px + env(safe-area-inset-bottom))}
+body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y}
+body.ph #try{width:100%;gap:6px 8px;padding:6px 8px}
+body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .vis .col,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
+body.ph #try .g .h,body.ph .g .h{height:18px}
+body.ph .g i{font-size:14px}
+body.ph .g i.cur{outline:2px solid #fff;outline-offset:1px}
+body.ph :is(#dock,.panel) select{height:44px;font-size:15px}
+body.ph #try select{padding:0 2px}
+body.ph .stp{display:inline-flex;gap:6px}
+body.ph .stp button{width:52px;font-size:22px;line-height:1}
+body.ph input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:none}
+body.ph input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+body.ph input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--yellow);border:0}
+body.ph input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+body.ph input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--yellow);border:0}
+body.ph #temp{width:150px}
+body.ph #nav{width:100%;max-width:560px;flex-wrap:nowrap;gap:8px}
+body.ph #nav>:not([hidden]){flex:1 1 0;min-width:0}
+body.ph #nav #next{flex-grow:1.4}
+body.ph #next span{display:none}
+body.ph :is(#replay,#mathd summary) span{display:none}
+body.ph #replay{flex-grow:.7}
+body.ph #mathd{font-size:14px}
+body.ph #mathd summary{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);white-space:nowrap;list-style:none}
+body.ph #mathd summary::-webkit-details-marker{display:none}
+body.ph .sheet,body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid rgba(88,196,221,.4);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+body.ph #mathb{max-height:none;overflow:visible}
+body.ph #mathb p{text-align:left;font-size:15px;color:rgba(236,236,236,.85)}
+body.ph .close{display:block;margin:0 0 4px auto;font-size:14px}
+body.ph #pop{top:auto;transform:translateY(24px)}
+body.ph #pop.on{transform:none}
+body.ph #pop h3{font-size:15px}
+body.ph #pop .row{font-size:16px}
+body.ph #pop .note{font-size:14px}
+body.ph #pop button{height:44px;font-size:14px}
+body.ph.side[data-mode=watch] #top{left:auto;width:min(380px,42vw)}
+body.ph.side[data-mode=watch] #dock{top:var(--tb);left:auto;width:min(380px,42vw);justify-content:flex-end;overflow-y:auto;border-left:1px solid rgba(255,255,255,.08)}
+body.ph .panel{padding:4px 12px 40px}
+body.ph #playp{--cs:44px}
+body.ph:not(.side) :is(.pipe,.qkv){flex-direction:column;align-items:flex-start;gap:4px}
+body.ph .st h4{display:flex;align-items:center;gap:6px;height:44px;margin:0}
+body.ph .fold{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;font:16px system-ui,sans-serif;color:#8a8f98}
+body.ph:not(.side) .st{min-width:min(100%,320px)}
+body.ph .st.shut>:not(h4){display:none}
+body.ph .st.shut .fold{transform:rotate(-90deg)}
+body.ph:not(.side) .arr{width:auto;padding:0 0 0 8px;display:flex;align-items:center;gap:8px;text-align:left}
+body.ph:not(.side) .arr b{transform:rotate(90deg)}
+body.ph .st .stp{margin-top:6px}
+body.ph #strip{--cs:36px;top:-4px;margin:0 -12px 10px;padding:6px 12px 8px}
+body.ph .ctl{gap:8px 14px}
+body.ph #chal summary,body.ph .quiz label{display:flex;align-items:center;min-height:44px}
+body.ph .nav a,body.ph .nav .upnext{height:44px}
 @media (prefers-reduced-motion:reduce){:is(.panel,#dock) *{transition:none !important}}
 </style>
 </head>
@@ -239,7 +305,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 <div id="dock">
   <p id="cap" class="say"></p>
   <div id="try"></div>
-  <details id="mathd"><summary>Why? · math</summary><div id="mathb"></div></details>
+  <details id="mathd"><summary>Why?<span> · math</span></summary><div class="sheet"><button class="close">Close</button><div id="mathb"></div></div></details>
   <div id="nav"><button id="back">‹ Back</button><button id="replay">↺ Replay</button><button id="next"></button><button id="reset0" class="link" hidden>Reset to the original sentence</button></div>
 </div>
 <script src="../topics.js"></script>
@@ -307,10 +373,10 @@ const bump = (t, a, d) => Math.sin(Math.PI * lin(t, a, a + d));
 const BLK = { tokL: [5, 1], tokT: [1, 5], X: [5, 4], WQ: [4, 3], WK: [4, 3], WV: [4, 3], Q: [5, 3], K: [5, 3], V: [5, 3], S: [5, 5], sums: [5, 1], Z: [5, 3] };
 const COL = { X: WHITE, WQ: TEAL, WK: PURPLE, WV: ORANGE, Q: TEAL, K: PURPLE, V: ORANGE, S: YELLOW, Z: WHITE };
 const KF = [[0, 'L1'], [8, 'L2'], [24, 'L3'], [61, 'L7'], [76, 'L8'], [85, 'L9']];
-function layouts(pt) { // block → [x, y, transposed, label side] in cell units
+function layouts(pt, ph) { // block → [x, y, transposed, label side] in cell units
   return {
     L1: { b: { tokL: [0, 0], X: [1.6, 0] } },
-    L2: pt ? { b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.6, .5], WK: [6.6, .5], WV: [6.6, .5], Q: [.3, 7], K: [3.8, 7], V: [7.3, 7] }, ops: [['×', 6.1, 2.5]] }
+    L2: pt ? { b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.6, .5], WK: [6.6, .5], WV: [6.6, .5], ...ph ? { Q: [0, 6.8], K: [3.3, 6.8], V: [6.6, 6.8] } : { Q: [.3, 7], K: [3.8, 7], V: [7.3, 7] } }, ops: [['×', 6.1, 2.5]] }
       : { b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.7, .5], WK: [6.7, .5], WV: [6.7, .5], Q: [10.8, 0], K: [14.2, 0], V: [17.6, 0] }, ops: [['×', 6.15, 2.5], ['=', 10.25, 2.5]] },
     L3: { b: { tokL: [0, 4], Q: [1.6, 4], K: [5.2, .4, 1], tokT: [5.2, -.6], S: [5.2, 4], sums: [10.4, 4] } },
     L7: pt ? { b: { tokL: [0, 0], tokT: [1.6, -1], S: [1.6, 0], V: [1.1, 7.4], Z: [5.1, 7.4] }, ops: [['→', 4.6, 9.9]] }
@@ -323,35 +389,41 @@ function layouts(pt) { // block → [x, y, transposed, label side] in cell units
 const dims = (b, tr) => { const [r, c] = BLK[b], w = b === 'tokL' ? 1.5 : b === 'sums' ? 1.4 : c; return tr ? { w: r, h: c } : { w, h: r }; };
 
 // ---------- layout ----------
-let VW, VH, H, TB, dpr, portrait, vignette, FIT;
+let VW, VH, H, SX, TB, dpr, portrait, vignette, FIT, PHONE; // SX: stage width (less than VW when the dock sits at the side)
 function fit(L) { // unit layout → screen positions, scaled to the stage
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [b, [x, y, tr]] of Object.entries(L.b)) { const d = dims(b, tr); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + d.w); y1 = Math.max(y1, y + d.h); }
-  const top = TB + (L.top ? (portrait ? 80 : 86) : (portrait ? 44 : 26)), bot = H - 6;
+  const top = TB + (L.top ? (portrait || PHONE ? 80 : 86) : (PHONE ? 50 : portrait ? 44 : 26)), bot = H - 6;
   if (x0 > x1) return { u: 40, b: {}, ops: [], top };
   x0 -= .5; x1 += .5; y0 -= 1.1; y1 += 1.2;
-  const u = Math.min(70, (VW - 20) / (x1 - x0), (bot - top) / (y1 - y0));
-  const ox = VW / 2 - u * (x0 + x1) / 2, oy = (top + bot) / 2 - u * (y0 + y1) / 2, b = {};
+  const u = Math.min(70, (SX - 20) / (x1 - x0), (bot - top) / (y1 - y0));
+  const ox = SX / 2 - u * (x0 + x1) / 2, oy = PHONE ? top - u * y0 : (top + bot) / 2 - u * (y0 + y1) / 2, b = {}; // phones: top-aligned, the caption follows right below
   for (const [k, [x, y, tr = 0, lab]] of Object.entries(L.b)) b[k] = { x: ox + u * x, y: oy + u * y, u, tr, lab };
   return { u, b, top, ops: (L.ops || []).map(([s, x, y]) => [s, ox + u * x, oy + u * y]) };
 }
 function layout() {
   dpr = devicePixelRatio || 1; VW = innerWidth; VH = innerHeight;
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
-  portrait = VW < VH;
-  TB = $('top').offsetHeight; H = VH - $('dock').offsetHeight; // the scene lives between the step bar and the dock, never under them
-  document.body.style.setProperty('--tb', TB + 'px'); document.body.style.setProperty('--dock', VH - H + 'px');
-  const L = layouts(portrait); FIT = {}; for (const k in L) FIT[k] = fit(L[k]);
-  vignette = ctx.createRadialGradient(VW * .5, VH * .42, 0, VW * .5, VH * .42, Math.max(VW, VH) * .75);
+  PHONE = Math.min(VW, VH) <= 500; const side = PHONE && VW > VH, bd = document.body.classList; // phone landscape: dock at the right, scene uses the width
+  bd.toggle('ph', PHONE); bd.toggle('side', side);
+  if (PHONE !== ($('mathd').parentElement === $('nav'))) PHONE ? $('nav').insertBefore($('mathd'), $('next')) : $('dock').insertBefore($('mathd'), $('nav')); // phone: "Why?" sits in the bottom bar
+  const dk = $('dock'), sd = side && mode === 'watch';
+  const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
+  document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
+  portrait = PHONE ? SX < H : VW < VH;
+  const L = layouts(portrait, PHONE); FIT = {};
+  if (PHONE) { const L2 = layouts(!portrait, PHONE); for (const k in L) { const a = fit(L[k]), b = fit(L2[k]); FIT[k] = b.u > a.u * 1.05 ? b : a; } } // phones: whichever arrangement gives bigger cells
+  else for (const k in L) FIT[k] = fit(L[k]);
+  vignette = ctx.createRadialGradient(SX * .5, VH * .42, 0, SX * .5, VH * .42, Math.max(VW, VH) * .75);
   vignette.addColorStop(0, '#141a22'); vignette.addColorStop(1, BG);
   dirty = true; hidePop();
-  if (STEPS[step].ch) { const lift = Math.max(0, H - visBottom() - 12); $('cap').style.transform = lift ? `translateY(${-lift}px)` : ''; } // caption right under the drawn blocks
+  if (STEPS[step].ch) { const lift = sd ? 0 : Math.max(0, H - visBottom() - 12); $('cap').style.transform = lift ? `translateY(${-lift}px)` : ''; } // caption right under the drawn blocks
 }
-function visBottom() { // lowest point of every layout this step shows, plus room for labels below
+function visBottom() { // lowest point of every layout this step shows, plus room for labels below (phones: also the layout a step tweens in from)
   const [a, e] = span(); let y = 0;
   KF.forEach(([t0, k], n) => {
     const F = FIT[k], t1 = KF[n + 1]?.[0] ?? 1e9;
-    if (t0 <= e && t1 > a) for (const [b, s] of Object.entries(F.b)) y = Math.max(y, s.y + (dims(b, s.tr).h + (b === 'S' ? .9 : .25)) * s.u);
+    if (t0 <= e && (t1 > a || PHONE && t1 === a)) for (const [b, s] of Object.entries(F.b)) y = Math.max(y, s.y + (dims(b, s.tr).h + (b === 'S' ? .9 : .25)) * s.u);
   });
   if (STEPS[step].id === 'multihead') { const g = headGeom(); y = Math.max(y, g.cy + 5.9 * g.u); }
   return y;
@@ -391,12 +463,16 @@ function noGlow() { ctx.shadowBlur = 0; }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 const mathFont = f => `italic ${f}px "STIX Two Math","Cambria Math","Latin Modern Math",Georgia,serif`;
 const uiFont = f => `${f}px system-ui,sans-serif`;
+const fz = (v, a, b) => clamp(v, PHONE ? Math.max(a, 12) : a, PHONE ? Math.max(b, 12) : b); // canvas text size; phones never below 12px
 function num(str, cx, cy, s, color = WHITE) {
   if (s < 17) return;
-  ctx.font = uiFont(clamp(s * .3, 8, 19)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = color; glow('#000', 3); ctx.fillText(str, cx, cy + 1); noGlow();
+  ctx.font = uiFont(fz(s * .3, 8, 19)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (PHONE && ctx.measureText(str).width > s * .96) str = str.replace('−', '-'); // tight phone cells: the narrower minus
+  if (PHONE && ctx.measureText(str).width > s * .96) ctx.letterSpacing = '-1px'; // then tighter letters (browsers without canvas letterSpacing skip this)
+  if (PHONE && ctx.measureText(str).width > s * .96) return ctx.letterSpacing = '0px'; // still too small to read: color only, tap for the value
+  ctx.fillStyle = color; glow('#000', 3); ctx.fillText(str, cx, cy + 1); noGlow(); ctx.letterSpacing = '0px';
 }
-const cellStr = (v, s) => fmt(v, s < 26 ? 1 : 2);
+const cellStr = (v, s) => PHONE ? (ctx.font = uiFont(fz(s * .3, 8, 19)), fmt(v, ctx.measureText('−0.00').width < s * .92 ? 2 : 1)) : fmt(v, s < 26 ? 1 : 2); // phones: 2 decimals wherever any value fits, so a matrix stays uniform
 function frame(x, y, s) { ctx.fillStyle = 'rgba(255,255,255,.045)'; rrect(x, y, s, s, s * .14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); }
 const valFill = v => rgba(sc(v), .1 + .62 * clamp(Math.abs(v) / VMAX)), probFill = p => rgba(YELLOW, .06 + .8 * p); // shared with Play/Takeaways
 function valCell(x, y, s, v, numbers = true) {
@@ -404,7 +480,7 @@ function valCell(x, y, s, v, numbers = true) {
   if (numbers) num(cellStr(v, s), x + s / 2, y + s / 2, s);
 }
 function probCell(x, y, s, p) { ctx.fillStyle = probFill(p); rrect(x, y, s, s, s * .14); ctx.fill(); }
-function scoreCell(x, y, s, i, j, t) {
+function scoreCell(x, y, s, i, j, t, nums = true) {
   const v = lerp(R.S[i][j], R.Sc[i][j], seg(t, 39, 41)), masked = PS.mask && j > i, mk = masked ? seg(t, mAt(i, j), mAt(i, j) + .8) : 0;
   const kr = seg(t, rAt(i), rAt(i) + 1), p = R.A[i][j], shown = (t >= 40 ? R.Sc : R.S)[i][j];
   if (mk) { ctx.fillStyle = rgba('#000000', .6 * mk); rrect(x, y, s, s, s * .14); ctx.fill(); }
@@ -414,6 +490,7 @@ function scoreCell(x, y, s, i, j, t) {
     ctx.fillStyle = rgba(YELLOW, .7 * kr); rrect(bx, by, bw, bh, Math.min(3, bh / 2)); ctx.fill();
   }
   const a0 = ctx.globalAlpha;
+  if (!nums) return;
   if (!masked) num(cellStr(kr >= .5 ? p : shown, s), x + s / 2, y + s / 2, s);
   else {
     ctx.globalAlpha = a0 * (1 - mk); num(cellStr(shown, s), x + s / 2, y + s / 2, s);
@@ -440,7 +517,7 @@ function render(t) {
   const sn = scene(t), { st } = sn;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VW, H); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SX, H); ctx.clip();
 
   // operator glyphs between blocks
   ctx.fillStyle = GREY; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -452,20 +529,20 @@ function render(t) {
     for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
       const p = cellXY(s, i, j), x = p.x + pad, y = p.y + pad, ct = content(b, i, j, t);
       if (b.startsWith('tok')) {
-        ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = WHITE; ctx.font = uiFont(clamp(s.u * .34, 10, 20)); ctx.textBaseline = 'middle';
+        ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = WHITE; ctx.font = uiFont(fz(s.u * .34, 10, 20)); ctx.textBaseline = 'middle';
         if (b === 'tokL') { ctx.textAlign = 'right'; ctx.fillText(TOK[i], s.x + s.u * 1.4 - (1 - ct.a) * 12, p.y + s.u / 2); }
         else { ctx.textAlign = 'center'; ctx.fillText(TOK[j], p.x + s.u / 2, p.y + s.u * .55); }
         continue;
       }
       if (b === 'sums') {
-        ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = YELLOW; ctx.font = uiFont(clamp(s.u * .3, 8, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(s.u * .3, 8, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('Σ ' + fmt(R.A[i].reduce((a, v) => a + v)), x + (1 - ct.a) * 10, p.y + s.u / 2); continue;
       }
       ctx.globalAlpha = s.al; frame(x, y, cs);
       if (ct.a <= 0) continue;
       ctx.save(); ctx.globalAlpha = s.al * ct.a;
       const k = (.7 + .3 * ct.a) * (1 + .18 * (ct.pulse || 0)); ctx.translate(x + cs / 2, y + cs / 2); ctx.scale(k, k); ctx.translate(-x - cs / 2, -y - cs / 2);
-      b === 'S' ? scoreCell(x, y, cs, i, j, t) : valCell(x, y, cs, ct.v);
+      const nums = showNum(b, i, j, t, cs); b === 'S' ? scoreCell(x, y, cs, i, j, t, nums) : valCell(x, y, cs, ct.v, nums);
       ctx.restore();
     }
     if (b.startsWith('tok') || b === 'sums') continue;
@@ -493,6 +570,14 @@ function render(t) {
   }
 }
 
+function showNum(b, i, j, t, s) { // phones: numbers on the followed token's row and on the cells being computed; other cells show color, tap for the value
+  if (!PHONE || s >= 40) return true;
+  if (i === (b === 'K' && t >= 24 ? argmax(R.S[QI]) : QI) && 'XQKVSZ'.includes(b)) return true; // keys: the best match of the followed query
+  const cur = SW.find(w => t >= w[3] && t < w[3] + w[4]);
+  if (cur) { const [m, ci, cj, at, d] = cur, cp = Math.round(cj ? cj - 1 + ease(clamp((t - at) / d * 2.5)) : 0); if (b === 'X' && i === ci || b === 'W' + m && j === cp || b === m && i === ci && j === cj) return true; }
+  if (t >= 26 && t < 32.5) return b === 'K' && i === Math.floor((t - 26) / 1.3);
+  return t >= 63 && t < 69.3 && b === 'V' && i === Math.floor((t - 63) / (6 / NT()));
+}
 function box(s, i0, j0, i1, j1, a, col = YELLOW) { // outline around cells (i0,j0)..(i1,j1); fractional indices slide
   if (!s || a <= 0) return;
   const p = cellXY(s, i0, j0), q = cellXY(s, i1, j1), x = Math.min(p.x, q.x), y = Math.min(p.y, q.y);
@@ -531,10 +616,10 @@ function drawGhosts(t, st) { // value rows fly into the output, scaled by their 
     for (let k = 0; k < 3; k++) {
       const a = cellXY(st.V, j, k), b = cellXY(st.Z, QI, k), x = lerp(a.x, b.x, e) + st.V.u * .05, y = lerp(a.y, b.y, e) + st.V.u * .05 - Math.sin(Math.PI * g) * st.V.u * .6;
       if (!k) p0 = { x, y };
-      valCell(x, y, cs, w * R.V[j][k]);
+      valCell(x, y, cs, w * R.V[j][k], !PHONE || cs >= 30);
       ctx.strokeStyle = rgba(YELLOW, .8); ctx.lineWidth = 1.5; rrect(x, y, cs, cs, cs * .14); ctx.stroke();
     }
-    ctx.fillStyle = YELLOW; ctx.font = uiFont(clamp(st.V.u * .32, 11, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(st.V.u * .32, 11, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     glow('#000', 4); ctx.fillText('×' + fmt(w), p0.x, p0.y - 4); noGlow();
     ctx.globalAlpha = 1;
   }
@@ -576,42 +661,48 @@ function eqLines(t) {
   return L;
 }
 function drawEq(t) {
-  let y = TB + (portrait ? 16 : 14);
+  let y = TB + (portrait || PHONE ? 16 : 14);
   for (const ln of eqLines(t)) {
-    let fs = (ln.big ? 30 : 21) * (portrait ? .7 : 1);
-    if (ln.big && !portrait) y = TB + 26;
+    let fs = (ln.big ? 30 : 21) * (portrait || PHONE ? .7 : 1);
+    if (ln.big && !portrait && !PHONE) y = TB + 26;
     const measure = () => ln.parts.reduce((s, p) => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return s + w; }, 0);
-    let tw = measure(); const maxW = VW - 40;
-    if (tw > maxW) { fs *= maxW / tw; tw = measure(); }
-    let x = VW / 2 - tw / 2;
-    for (const p of ln.parts) {
-      const e = p.at < 0 ? 1 : seg(t, p.at, p.at + .4);
-      ctx.globalAlpha = ln.a * e; ctx.fillStyle = p.c;
-      x += sym([p.s, p.sub], x, y + fs * .35 + (1 - e) * 8, fs, 'left');
+    const maxW = SX - (PHONE ? 20 : 40), pw = p => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return w; };
+    let tw = measure();
+    if (tw > maxW) { fs = Math.max(PHONE ? 12 : 0, fs * maxW / tw); tw = measure(); }
+    const rows = [[]]; let rw = 0; // phones: wrap at part boundaries rather than shrink below 12px
+    for (const p of ln.parts) { const w = pw(p); if (rw + w > maxW && rows.at(-1).length) { rows.push([]); rw = 0; } rows.at(-1).push(p); rw += w; }
+    for (const r of rows) {
+      let x = SX / 2 - r.reduce((s, p) => s + pw(p), 0) / 2;
+      for (const p of r) {
+        const e = p.at < 0 ? 1 : seg(t, p.at, p.at + .4);
+        ctx.globalAlpha = ln.a * e; ctx.fillStyle = p.c;
+        x += sym([p.s, p.sub], x, y + fs * .35 + (1 - e) * 8, fs, 'left');
+      }
+      y += fs * (rows.length > 1 ? 1.4 : 1.7);
     }
-    y += fs * 1.7;
   }
   ctx.globalAlpha = 1;
 }
 
 // multi-head preview: two heads side by side, concatenated, mixed by W_O (illustrative)
 function headGeom() { // portrait: heads side by side, without their own Z grids
-  const top = FIT.L9.top + 10, avail = H - top - 10, pt = portrait, u = Math.min(pt ? 30 : 44, (VW - (pt ? 30 : 60)) / (pt ? 14 : 20), avail / 14.5);
+  const top = FIT.L9.top + 10, avail = H - top - 10, pt = portrait, u = Math.min(pt ? 30 : 44, (SX - (pt ? 30 : 60)) / (pt ? 14 : 20), avail / 14.5);
   return { top, u, cy: top + 8.4 * u };
 }
 let HH = []; // multi-head cells drawn in the last frame, so they can be clicked and reached by keyboard like the others
 function drawHeads(t) {
   HH = []; const al = seg(t, 85.6, 86.6), DIM = .15, both = PS.head === 2 ? 1 : DIM; if (al <= 0) return; // Try it: show head 1, head 2 or both
-  const { top, u, cy } = headGeom(), pt = portrait, cs = u * .9, cx = VW / 2, catX = cx - 7 * u;
+  const { top, u, cy } = headGeom(), pt = portrait, cs = u * .9, cx = SX / 2, catX = cx - 7 * u;
   const grid = (x, y, r, c, f, b) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { frame(x + j * u, y + i * u, cs); f(x + j * u, y + i * u, i, j); if (b && ctx.globalAlpha > .5) HH.push({ b, i, j, x: x + j * u, y: y + i * u, s: cs }); } };
   const head = (h, x, y) => {
     const a = al * seg(t, 85.6 + .5 * h, 86.6 + .5 * h) * (PS.head === 2 || PS.head === h ? 1 : DIM), Rh = h ? R2 : R;
-    ctx.globalAlpha = a; ctx.fillStyle = h ? PURPLE : YELLOW; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const b = argmax(Rh.A[QI]), gy = y + (1 - a) * 20, f = clamp(u * .3, 9, 13);
-    ctx.fillText(`${pt ? `head ${h + 1}` : h ? 'head 2 · own weights' : 'head 1 · yours'}: “${TOK[QI]}” → “${TOK[b]}” ${pct(Rh.A[QI][b])}`, x, y - u * .35);
+    ctx.globalAlpha = a; ctx.fillStyle = h ? PURPLE : YELLOW; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const b = argmax(Rh.A[QI]), gy = y + (1 - a) * 20, f = fz(u * .3, 9, 13);
+    ctx.fillText(PHONE ? `head ${h + 1} → “${TOK[b]}” ${pct(Rh.A[QI][b])}` : `${pt ? `head ${h + 1}` : h ? 'head 2 · own weights' : 'head 1 · yours'}: “${TOK[QI]}” → “${TOK[b]}” ${pct(Rh.A[QI][b])}`, x, y - u * .35);
     grid(x, gy, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, Rh.A[i][j]), 'A' + (h + 1));
     ctx.font = uiFont(f); ctx.fillStyle = GREY; ctx.textBaseline = 'middle'; // token labels: queries left, keys below
-    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .2); }
+    const keys = !PHONE || TOK.every(w => ctx.measureText(w).width < u - 2); // phones: key labels only when they don't collide
+    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; if (keys) ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .2); }
     box({ x, y: gy, u, tr: 0, al: 1 }, QI, b, QI, b, a, h ? PURPLE : YELLOW); ctx.globalAlpha = a; // the followed query's strongest key
     if (pt) return { x: catX + 3 * h * u, y: cy };
     grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, Rh.Z[i][j], false), 'Z' + (h + 1));
@@ -623,16 +714,16 @@ function drawHeads(t) {
       const x = lerp(z[h].x, catX + h * 3 * u, k), y = lerp(z[h].y, cy, k);
       ctx.globalAlpha = al * both * (pt ? k : 1); grid(x, y, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, (h ? R2 : R).Z[i][j], false), k > .99 && 'C' + (h + 1));
     }
-    ctx.globalAlpha = al * k * both; ctx.fillStyle = GREY; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.fillText('concat (5 × 6)', catX, cy - u * .35);
+    ctx.globalAlpha = al * k * both; ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.fillText('concat (5 × 6)', catX, cy - u * .35);
   }
   const o = seg(t, 90, 91);
   if (o > 0) {
     ctx.globalAlpha = al * o * both; ctx.fillStyle = GREY; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     sym(['× W', 'O'], catX + 7.5 * u, cy + 2.8 * u, clamp(u * .6, 14, 24));
     ctx.font = mathFont(clamp(u * .6, 14, 24)); ctx.fillText('=', catX + 9.1 * u, cy + 2.5 * u);
-    ctx.font = uiFont(clamp(u * .36, 10, 13)); ctx.textAlign = 'center'; ctx.fillText('(6 × 4)', catX + 7.5 * u, cy + 3.6 * u);
+    ctx.font = uiFont(fz(u * .36, 10, 13)); ctx.textAlign = 'center'; ctx.fillText('(6 × 4)', catX + 7.5 * u, cy + 3.6 * u);
     grid(catX + 10 * u, cy, 5, 4, (gx, gy, i, j) => valCell(gx, gy, cs, OUT[i][j], false), 'O');
-    ctx.fillStyle = GREY; ctx.font = uiFont(clamp(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(pt ? '5 × 4, like X' : '5 × 4, same shape as X', catX + 10 * u, cy - u * .35);
+    ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(pt ? '5 × 4, like X' : '5 × 4, same shape as X', catX + 10 * u, cy - u * .35);
   }
   ctx.globalAlpha = 1;
 }
@@ -643,7 +734,7 @@ const span = () => STEPS[step].ch || [0, 0];
 function setPlaying(v) {
   playing = v; if (v) hidePop();
   const [a, e] = span();
-  $('replay').textContent = v ? '❚❚ Pause' : t > a && t < e - 1e-6 ? '▶ Resume' : '↺ Replay';
+  const [g, w] = v ? ['❚❚', 'Pause'] : t > a && t < e - 1e-6 ? ['▶', 'Resume'] : ['↺', 'Replay']; $('replay').innerHTML = `${g}<span> ${w}</span>`; $('replay').setAttribute('aria-label', w); // phones show the glyph only
 }
 $('replay').onclick = () => { const [a, e] = span(); if (!playing && t >= e - 1e-6) t = a; setPlaying(!playing); };
 window.seek = s => { t = s; setPlaying(false); dirty = true; hidePop(); }; // test hook: any time of the scene
@@ -657,7 +748,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 addEventListener('keydown', e => { // ← → and PageUp/PageDown move between steps, except inside controls that use those keys; PageUp/PageDown scroll Free play and Takeaways
-  if (e.key === 'Escape') return hidePop();
+  if (e.key === 'Escape') { if (PHONE && $('mathd').open) $('mathd').open = false; return hidePop(); }
   const d = { ArrowRight: 1, ArrowLeft: -1, ...mode === 'watch' && { PageDown: 1, PageUp: -1 } }[e.key];
   if (!d || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select,textarea,[role=slider],#pop')) return;
   e.preventDefault(); go(step + d);
@@ -754,24 +845,39 @@ function scorePop(R, i, j, ph, head, withMath) { // score / weight cell: show th
   return h + note(ph < 3 ? `d<sub>k</sub> = 3. Step shown: ${['raw dot product', 'scaled', 'masked', ''][ph]}.` : head === '2' ? 'Head 2 has its own W<sub>Q</sub>, W<sub>K</sub> (toy weights). On the original sentence it favors the previous token.' : 'Softmax over the keys this token can see.') + withMath(m);
 }
 function showPop(h, sx, sy, focus) {
-  popAt = [h, sx, sy]; pop.innerHTML = popHTML(h); pop.classList.toggle('showmath', showMath);
+  popAt = [h, sx, sy]; pop.innerHTML = '<button class="close">Close</button>' + popHTML(h); pop.classList.toggle('showmath', showMath); pop.firstChild.onclick = hidePop; // phones: a bottom sheet
   pop.setAttribute('aria-label', pop.querySelector('h3').textContent);
   if (!pop.contains(document.activeElement)) opener = document.activeElement;
   // offsetWidth/Height ignore the CSS scale of the closed state
-  const place = () => { pop.style.left = clamp(sx + 14, 8, VW - pop.offsetWidth - 8) + 'px'; pop.style.top = clamp(sy + 14, TB + 8, Math.max(TB + 8, H - 8 - pop.offsetHeight)) + 'px'; };
+  const place = () => { if (PHONE) return pop.style.left = pop.style.top = ''; pop.style.left = clamp(sx + 14, 8, VW - pop.offsetWidth - 8) + 'px'; pop.style.top = clamp(sy + 14, TB + 8, Math.max(TB + 8, H - 8 - pop.offsetHeight)) + 'px'; };
   place(); pop.classList.add('on');
   if (focus) pop.focus();
   const btn = pop.querySelector('[data-m]');
   if (btn) btn.onclick = () => { showMath = !showMath; pop.classList.toggle('showmath', showMath); btn.textContent = (showMath ? 'Hide' : 'Show') + ' math'; place(); };
 }
-const hitAt = e => hits(t).find(h => e.clientX >= h.x && e.clientX < h.x + h.s && e.clientY >= h.y && e.clientY < h.y + h.s);
+const hitAt = (e, pad = 0) => { // touch: the nearest cell within a finger's width
+  const c = h => Math.hypot(e.clientX - h.x - h.s / 2, e.clientY - h.y - h.s / 2);
+  return hits(t).filter(h => e.clientX >= h.x - pad && e.clientX < h.x + h.s + pad && e.clientY >= h.y - pad && e.clientY < h.y + h.s + pad).sort((a, b) => c(a) - c(b))[0];
+};
 cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(e) ? 'pointer' : 'default'; }); // pointer only over inspectable cells
-cv.addEventListener('pointerdown', e => {
-  const h = hitAt(e);
+function tapCell(e) {
+  const h = hitAt(e, e.pointerType === 'mouse' ? 0 : 10);
   if (!h) return hidePop();
   if (playing) setPlaying(false);
   showPop(h, e.clientX, e.clientY);
-});
+}
+// touch: a horizontal swipe on the picture or the caption moves between the animated steps; a tap inspects a cell
+function swipe(node, tap) {
+  let d = null;
+  node.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return tap?.(e); d = { x: e.clientX, y: e.clientY, e }; });
+  node.addEventListener('pointercancel', () => d = null);
+  node.addEventListener('pointerup', e => {
+    if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, e0 = d.e; d = null;
+    if (mode === 'watch' && Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(step + (dx < 0 ? 1 : -1));
+    else if (Math.hypot(dx, dy) < 12) tap?.(e0);
+  });
+}
+swipe(cv, tapCell); swipe($('cap'));
 window.openPop = (b, i, j, math) => { // screenshot hook
   showMath = !!math; const h = hits(t).find(h => h.b === b && h.i === i && h.j === j);
   if (h) showPop(h, h.x + h.s / 2, h.y + h.s / 2);
@@ -794,23 +900,35 @@ function mkGrid(r, c, { cols = [], rows, sums, head = true } = {}) { // one matr
   }
   return o;
 }
-const stage = (sym, color, sub, ...kids) => { const s = el('div', 'st'), h = el('h4'); h.style.color = color; h.innerHTML = sym + `<small>${sub}</small>`; s.append(h, ...kids); return s; };
+const stage = (sym, color, sub, ...kids) => { // phones: each stage folds away with its ▾ button
+  const s = el('div', 'st'), h = el('h4'), f = el('button', 'fold', '▾'); h.style.color = color; h.innerHTML = sym + `<small>${sub}</small>`; h.append(f);
+  f.setAttribute('aria-expanded', true); f.setAttribute('aria-label', 'Show or hide this stage'); f.onclick = () => f.setAttribute('aria-expanded', !s.classList.toggle('shut'));
+  s.append(h, ...kids); return s;
+};
 const arrow = () => { const a = el('div', 'arr'); a.append(el('b', '', '→'), el('span')); return a; };
 const GX = mkGrid(5, 4, { cols: ['d₁', 'd₂', 'd₃', 'd₄'], rows: i => { const s = el('select', 'r'); s.setAttribute('aria-label', `Word ${i + 1}`); for (const w in VOCAB) s.add(new Option(w)); s.onchange = () => { PS.tok[i] = s.value; PS.X[i] = [...VOCAB[s.value]]; update(); }; return s; } });
 const GQ = mkGrid(5, 3), GK = mkGrid(5, 3), GV = mkGrid(5, 3), GS = mkGrid(5, 5, { rows: () => el('span', 'r') }), GA = mkGrid(5, 5, { sums: true }), GZ = mkGrid(5, 3);
 const qkv = el('div', 'qkv'); qkv.append(stage('Q', TEAL, 'queries', GQ.g), stage('K', PURPLE, 'keys', GK.g), stage('V', ORANGE, 'values', GV.g));
 const SS = stage('', YELLOW, '', GS.g), SA = stage('', YELLOW, '', GA.g), A1 = arrow(), A2 = arrow(), A3 = arrow(), A4 = arrow();
 A1.lastChild.innerHTML = '× W'; A4.lastChild.textContent = '× V';
-$('pipe').append(stage('X', WHITE, 'drag a cell', GX.g), A1, qkv, A2, SS, A3, SA, A4, stage('Z', WHITE, 'output = A·V', GZ.g));
+const GXS = stage('X', WHITE, 'drag a cell', GX.g); $('pipe').append(GXS, A1, qkv, A2, SS, A3, SA, A4, stage('Z', WHITE, 'output = A·V', GZ.g));
+let curSl = null;
+function stepper(G, def) { // touch: tap a cell, then − / + by 0.1 (dragging still works)
+  const g = el('span', 'stp'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Change the selected cell');
+  for (const [t, d] of [['−', -.1], ['+', .1]]) { const b = el('button', '', t); b.setAttribute('aria-label', d < 0 ? 'Decrease selected cell by 0.1' : 'Increase selected cell by 0.1'); b.onclick = () => { const c = G.g.contains(curSl) ? curSl : def(), { row, j, set } = c.sl; set(PS.X[row()][j] + d); }; g.append(b); }
+  return g;
+}
 function xSlider(e, row, j) { // embedding cells are sliders: pointer drag up/down, or arrow keys; row() = which token
   e.tabIndex = 0; e.setAttribute('role', 'slider'); e.setAttribute('aria-valuemin', -2); e.setAttribute('aria-valuemax', 2);
   const set = v => { PS.X[row()][j] = Math.round(clamp(v, -2, 2) * 100) / 100; update(); };
   e.onkeydown = k => { const d = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1, PageUp: .5, PageDown: -.5 }[k.key], v = d ? PS.X[row()][j] + d : { Home: -2, End: 2 }[k.key]; if (v !== undefined) { k.preventDefault(); set(v); } };
+  e.onfocus = () => { curSl?.classList.remove('cur'); curSl = e; e.classList.add('cur'); }; e.sl = { row, j, set }; // the cell the − / + stepper changes
   e.onpointerdown = p => { p.preventDefault(); e.focus(); e.setPointerCapture(p.pointerId); const y0 = p.clientY, v0 = PS.X[row()][j]; e.onpointermove = m => set(v0 + (y0 - m.clientY) / 40); };
   e.onpointerup = e.onpointercancel = () => e.onpointermove = null;
 }
 GX.c.forEach((r, i) => r.forEach((e, j) => xSlider(e, () => i, j)));
 const GXQ = mkGrid(1, 4, { cols: ['d₁', 'd₂', 'd₃', 'd₄'] }); GXQ.c[0].forEach((e, j) => xSlider(e, () => PS.q, j)); // the followed token's row, for the step controls
+const XQS = el('span', 'grp'); XQS.append(GXQ.g, stepper(GXQ, () => GXQ.c[0][0])); GXS.append(stepper(GX, () => GX.c[PS.q][0]));
 const HB = ['Head 1', 'Head 2', 'Both'].map((s, k) => { const b = el('button', '', s); b.onclick = () => { PS.head = k; update(); }; return b; }), HG = el('span'); HG.setAttribute('role', 'group'); HG.setAttribute('aria-label', 'Show'); HG.append(...HB);
 for (const G of [GQ, GS, GA, GZ]) G.c.forEach((r, i) => r.forEach(e => { e.classList.add('sel'); e.onclick = () => { PS.q = i; update(); }; }));
 const QB = TOK0.map((_, i) => { const b = el('button'); b.onclick = () => { PS.q = i; update(); }; $('qpick').append(b); return b; });
@@ -926,12 +1044,12 @@ const STEPS = [
   { id: 'qkv', name: 'Q, K, V', ch: [8, 23.7],
     cap: () => edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
       : `Each token makes a ${K('q', 'query')} (what it seeks), ${K('k', 'key')} (what it offers), ${K('v', 'value')} (what it passes on).`,
-    ctl: () => [() => `Drag a cell of x ${qt()} up or down`, GXQ.g],
+    ctl: () => [() => PHONE ? `x ${qt()}: drag a cell, or tap it and use − +` : `Drag a cell of x ${qt()} up or down`, XQS],
     math: () => M(`${mi('Q')}${mo('=')}${mi('X')}${sub(mi('W'), mi('Q'))}${mo(',')}${mi('K')}${mo('=')}${mi('X')}${sub(mi('W'), mi('K'))}${mo(',')}${mi('V')}${mo('=')}${mi('X')}${sub(mi('W'), mi('V'))}`) +
       M(`${ij('q')}${mo('=')}${sum(mi('k'))}${ij('x', 'i', 'k')}${sub(mrow(mo('('), sub(mi('W'), mi('Q')), mo(')')), mi('k') + mi('j'))}`) + para('The same three W serve every token, so editing one row of X changes only that row of Q, K and V. Each W is 4 × 3, so every q, k and v has d<sub>k</sub> = 3 numbers.') },
   { id: 'scores', name: 'Scores', ch: [24, 36.5],
     cap: () => { const b = argmax(R.S[QI]); return `${K('w', 'Score')} = ${K('q', 'q')}·${K('k', 'k')}: how well they match. ${K('q', qt())} matches ${K('k', tok(b))} best: ${NUM(fmt(R.S[QI][b]), 'w')}.`; },
-    ctl: () => ['Query', $('qpick'), () => `drag x ${qt()}`, GXQ.g],
+    ctl: () => ['Query', $('qpick'), () => `drag x ${qt()}`, XQS],
     math: () => M(`${ij('s')}${mo('=')}${sub(mi('q'), mi('i'))}${mo('·')}${sub(mi('k'), mi('j'))}${mo('=')}${sum(mi('d'))}${ij('q', 'i', 'd')}${ij('k', 'j', 'd')}`) + M(`${mi('S')}${mo('=')}${mi('Q')}${sup(mi('K'), mi('T'))}`) + para('Every query meets every key. A score is large when q and k point the same way, and it grows with their lengths.') },
   { id: 'scale', name: 'Scale', ch: [37.5, 43],
     row: rowM,
@@ -997,6 +1115,13 @@ function go(k) {
   layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
 }
 $('back').onclick = () => go(step - 1); $('next').onclick = () => go(step + 1);
+$('mathd').querySelector('.close').onclick = () => $('mathd').open = false;
+$('mathd').ontoggle = () => $('mathd').open && hidePop();
+document.addEventListener('pointerdown', e => { // phones: a tap outside a bottom sheet closes it
+  if (!PHONE) return;
+  if ($('mathd').open && !$('mathd').contains(e.target)) $('mathd').open = false;
+  if (pop.classList.contains('on') && !pop.contains(e.target) && e.target !== cv) hidePop();
+}, true);
 $('reset0').onclick = () => { PS = fresh(); update(); };
 const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, ''); return Math.max(0, STEPS.findIndex(s => s.id === h)); }; // also old #play, #takeaways
 addEventListener('hashchange', () => go(fromHash()));
