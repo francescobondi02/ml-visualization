@@ -226,6 +226,13 @@ function slots(n) {
 
 // ---------- drawing primitives (draw on whichever canvas `g` points to)
 function rr(x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.roundRect(x, y, w, h, r); }
+// text with superscripts: parts = [[text], [exponent, 1], ...]
+function mtxt(parts, x, y, size, col, align = 'center', wt = 600) {
+  const sz = p => p[1] ? Math.max(14, size * .75) : size, w = parts.map(p => { g.font = `${wt} ${sz(p)}px ${FONT}`; return g.measureText(p[0]).width; }), tw0 = w.reduce((a, b) => a + b, 0);
+  let cx = align == 'center' ? x - tw0 / 2 : align == 'right' ? x - tw0 : x;
+  parts.forEach((p, i) => { txt(p[0], cx, p[1] ? y - size * .38 : y, sz(p), col, 'left', wt); cx += w[i]; });
+}
+const mix = (a, b, t) => { const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = h(a), Bc = h(b); return `rgb(${A.map((v, i) => Math.round(v + (Bc[i] - v) * t)).join(',')})`; };
 function txt(s, x, y, size, col, align = 'center', wt = 600) { g.font = `${wt} ${size}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); }
 function tw(s, size, wt = 600) { g.font = `${wt} ${size}px ${FONT}`; return g.measureText(s).width; }
 function pill(s, x, y, size, col, a = 1, fill = '#0b0d10', wt = 600) {
@@ -828,38 +835,60 @@ const FOCUS = [
       if (B(2) > 0 && B(2) < 1) arrow(...fpt(zo.m1 - 4, zo.cc), ...fpt(zu.m0 - 4, zu.cc), C.teal, .7 * Math.sin(Math.PI * B(2)), 2.5);
     } },
   { title: 'Scores → probabilities', hon: 'illustrative scores · real softmax', topic: 'generation', z: [.7, 3], beats: [
-      'The last vector gives a <b class="k-pos">score</b> to every token in the vocabulary.',
-      'Divide by temperature <b>T</b> (here 1), then take <b>e</b><sup>score</sup>: every value turns positive.',
-      'Divide each by the <b>sum</b>. These are the <b class="k-out">probabilities</b>; they add up to 1.'],
+      'The last vector gives every token a <b class="k-pos">score</b>. Scores can be <b class="k-neg">negative</b>.',
+      'Take <b>e</b><sup>score</sup>: every value turns positive, and big scores grow much bigger.',
+      'Stack them up: the <b>sum</b>. 50,252 other tokens are tiny, but many.',
+      'Divide each by the sum: the <b class="k-out">probabilities</b>. Same shape, now they add up to 1.'],
     draw(Z, B) {
-      const [zi, zo] = Z;
+      const [zi, zo] = Z, R = zo.r, n = SM.toks.length, rows = n + 1, EL = '#d7dde5';
       zhead(zi, 'Last vector: “the”'); zhead(zo, 'Softmax, step by step', C.yellow);
       const [ci, hi] = vfit(zi.r.w - 8, zi.r.h - 30, 4, 50), ip = fpt(zi.mc, zi.cc - (fhz ? 14 : 0)); vcells(...ip, vecs(' the', 4)[3], ci, 1, hi);
-      const note = fhz ? [ip[0], ip[1] + (hi ? ci / 2 : ci * 2) + 22] : [ip[0], ip[1] + (hi ? ci / 2 : 2 * ci) + 14];
-      if (fhz) txt('× table → 50,257 scores', ...note, 14, C.mute, 'center', 500);
-      // the table: token | score | ÷T | e^ | ÷ sum | bar
-      const R = zo.r, rows = SM.toks.length + 1, rh = Math.min(46, R.h / (rows + 3)), fsz = rh < 30 ? 14 : 16, y0 = R.y + R.h / 2 - rh * (rows + 2.6) / 2;
-      const cols = fhz ? [.1, .22, .34, .5, .66] : [.12, .32, .5, .68, .88], X = f => R.x + R.w * f, bx = fhz ? X(.74) : R.x + 4, bmax = fhz ? R.x + R.w - bx - 60 : R.w - 8;
-      const a1 = seg(B(0), .1, .5), a2 = seg(B(1), .1, .6), a3 = seg(B(2), .1, .6);
-      const head = ['token', 'score z', '÷ T', 'e^(z/T)', '÷ sum'];
-      head.forEach((h, j) => { const a = [1, a1, a2, a2, a3][j]; g.globalAlpha = a; txt(fhz || j != 3 ? h : 'eᶻ', X(cols[j]), y0 + rh * .5, 14, j == 4 ? C.yellow : C.mute, 'center', 600); });
-      g.globalAlpha = 1; FX.sm = { rows: [], sum: SM.sum.toFixed(1), N: SM.N, each: String(SM.each), barFull: bmax, pFull: 100 * Math.max(...SM.p) };
-      const pmax = Math.max(...SM.p);
+      if (fhz) txt('× table → 50,257 scores', ip[0], ip[1] + (hi ? ci / 2 : ci * 2) + 22, 14, C.mute, 'center', 500);
+      const a0 = seg(B(0), .1, .5), a1 = seg(B(1), .1, .7), a2 = B(2), a3 = seg(B(3), .1, .7);
+      // lines: header, rows, stacked sum bar, its label, the "other" note
+      const cmp = R.h / (rows + 4.4) < 26, rh = Math.min(44, R.h / (rows + (cmp ? 3.4 : 4.4))), fsz = rh < 30 ? 14 : 16, y0 = R.y + (R.h - rh * (rows + (cmp ? 3 : 4))) / 2, X = f => R.x + R.w * f;
+      const cols = fhz ? [.07, .19, .33, .47] : [.1, .33, .6, .86];
+      const lx = fhz ? X(.55) : R.x + 4, L = fhz ? R.x + R.w - lx - 16 : R.w - 8;   // bar lane: right of the table, or under each row on phones
+      const emax = Math.max(...SM.e.slice(0, n)), pmax = Math.max(...SM.p);
+      g.globalAlpha = 1; txt('token', X(cols[0]), y0 + rh * .5, 14, C.mute, 'center', 600);
+      g.globalAlpha = a0; txt('score', X(cols[1]), y0 + rh * .5, 14, C.blue, 'center', 600);
+      g.globalAlpha = a1; mtxt([['e'], ['score', 1]], X(cols[2]), y0 + rh * .5, 17, C.fg);
+      g.globalAlpha = a3; txt('÷ sum', X(cols[3]), y0 + rh * .5, 14, C.yellow, 'center', 600);
+      g.globalAlpha = 1; FX.sm = { rows: [], sum: SM.sum.toFixed(1), N: SM.N, each: String(SM.each), barFull: L, pFull: 100 * pmax };
       for (let j = 0; j < rows; j++) {
-        const other = j == rows - 1, y = y0 + rh * (j + 1.5), z = other ? SM.zo : SM.z[j], lab = other ? 'other' : SM.toks[j];
+        const other = j == n, y = y0 + rh * (j + 1.5), z = other ? SM.zo : SM.z[j], e = SM.e[j].toFixed(1), pct = (100 * SM.p[j]).toFixed(1);
         if (j == 0 && a3 > .5) { g.globalAlpha = .12 * a3; rr(R.x + 4, y - rh / 2 + 2, R.w - 8, rh - 4, 8); g.fillStyle = C.yellow; g.fill(); }
-        g.globalAlpha = 1; txt(lab, X(cols[0]), y, fsz, other ? C.mute : C.fg, 'center', 600);
-        g.globalAlpha = a1; txt(fmt(z, 1) + (other && fhz ? ' each' : ''), X(cols[1]), y, fsz, C.blue, 'center', 650);
-        g.globalAlpha = a2; txt(fmt(z / SM.T, 1), X(cols[2]), y, fsz, C.fg, 'center', 500);
-        const e = SM.e[j].toFixed(1); txt(other ? (fhz ? e + ' total' : 'Σ ' + e) : e, X(cols[3]), y, fsz, C.fg, 'center', 650);
-        const pct = (100 * SM.p[j]).toFixed(1); g.globalAlpha = a3; txt(pct + '%', X(cols[4]), y, fsz, other ? C.mute : C.yellow, 'center', 700);
-        const len = bmax * SM.p[j] / pmax * a3; if (fhz) rr(bx, y - rh * .26, Math.max(2, len), rh * .52, 4); else rr(bx, y + rh * .5 - 5, Math.max(2, len), 4, 2); g.fillStyle = rgba(other ? C.mute : C.yellow, .85); g.fill();
-        g.globalAlpha = 1; FX.sm.rows.push({ label: SM.toks[j] || 'other', z: fmt(z, 1), e, pct, bar: bmax * SM.p[j] / pmax });
+        g.globalAlpha = 1; txt(other ? 'other' : SM.toks[j], X(cols[0]), y, fsz, other ? C.mute : C.fg, 'center', 600);
+        g.globalAlpha = a0; txt(fmt(z, 1) + (other && fhz ? ' each' : ''), X(cols[1]), y, fsz, z < 0 ? C.red : C.blue, 'center', 650);
+        g.globalAlpha = a1; txt(other ? (fhz ? e + ' total' : 'Σ ' + e) : e, X(cols[2]), y, fsz, C.fg, 'center', 650);
+        g.globalAlpha = a3; txt(pct + '%', X(cols[3]), y, fsz, other ? C.mute : C.yellow, 'center', 700);
+        // the bar: a score (from a zero line, negative to the left), then e^score, then the same shape as a probability
+        const by = fhz ? y - rh * .26 : y + rh * .5 - 5, bh = fhz ? rh * .52 : 4, ax = lx + L * .4, k = L * .38 / 7.7;
+        if (a0 > 0 && a1 < 1) { g.globalAlpha = a0 * (1 - a1); rr(z < 0 ? ax + z * k : ax, by, Math.max(2, Math.abs(z) * k), bh, 3); g.fillStyle = rgba(z < 0 ? C.red : C.blue, .85); g.fill(); }
+        const len = L * SM.e[j] / emax;
+        if (a1 > 0) { g.globalAlpha = a1; rr(lx, by, Math.max(2, len * a1), bh, 3); g.fillStyle = a3 > 0 ? mix(EL, other ? C.mute : C.yellow, a3) : EL; g.fill(); }
+        g.globalAlpha = 1; FX.sm.rows.push({ label: SM.toks[j] || 'other', z: fmt(z, 1), e, pct, bar: L * SM.p[j] / pmax });
       }
-      const yS = y0 + rh * (rows + 1.5); g.globalAlpha = a2;
-      g.strokeStyle = '#ffffff40'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(cols[3]) - 40, yS - rh / 2); g.lineTo(X(cols[3]) + 40, yS - rh / 2); g.stroke();
-      txt('sum = ' + SM.sum.toFixed(1), X(cols[3]), yS, fsz, C.fg, 'center', 700);
-      txt(fhz ? `other: ${SM.N.toLocaleString('en-US')} tokens × e^${fmt(SM.zo, 1)} (${SM.each}) ≈ ${SM.e.at(-1).toFixed(1)} total` : `other: ${SM.N.toLocaleString('en-US')} × ${SM.each} ≈ Σ ${SM.e.at(-1).toFixed(1)}`, R.x + R.w / 2, yS + rh * .85, 14, C.mute, 'center', 500);
+      if (a0 > 0 && a1 < 1) { g.globalAlpha = .5 * (1 - a1); g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(lx + L * .4, y0 + rh); g.lineTo(lx + L * .4, y0 + rh * (rows + 1)); g.stroke(); }
+      // the stack: every e^score side by side; its length is the sum
+      const sy = y0 + rh * (rows + 1.6), sx = R.x + 12, sw = R.w - 24;
+      if (a2 > 0) {
+        let x = sx;
+        for (let j = 0; j < rows; j++) {
+          const w = sw * SM.p[j], aj = seg(a2, .05 + .1 * j, .35 + .1 * j), other = j == n; if (aj <= 0) { x += w; continue; }
+          const bh = Math.max(12, rh * .6); g.globalAlpha = aj; rr(x + 1, sy - bh / 2, w - 2, bh, 4); g.fillStyle = mix(EL, other ? C.mute : C.yellow, a3); g.fill();
+          const lab = a3 > .5 ? Math.round(100 * SM.p[j]) + '%' : other ? 'other' : SM.toks[j]; g.font = `700 14px ${FONT}`;
+          if (bh >= 18 && g.measureText(lab).width < w - 8) txt(lab, x + w / 2, sy, 14, '#111', 'center', 700);
+          x += w;
+        }
+        // short screens: the sum and the "other" note share one line
+        const ly = sy + Math.max(rh * .95, 22), sumX = cmp ? sx + sw * .25 : sx + sw / 2, nX = cmp ? sx + sw * .7 : sx + sw / 2, nY = cmp ? ly : ly + rh * .85;
+        g.globalAlpha = seg(a2, .7, 1) * (1 - a3);
+        mtxt([['Σ e'], ['score', 1], [' = ' + SM.sum.toFixed(1)]], sumX, ly, 17, C.fg, 'center', 700);
+        g.globalAlpha = a3; txt(`÷ ${SM.sum.toFixed(1)}  →  total = 100%`, sumX, ly, 16, C.yellow, 'center', 700);
+        g.globalAlpha = seg(a2, .7, 1);
+        mtxt([[`other: ${SM.N.toLocaleString('en-US')}${fhz && !cmp ? ' tokens' : ''} × e`], [fmt(SM.zo, 1), 1], [` ≈ ${SM.e[n].toFixed(1)}`]], nX, nY, 15, C.mute, 'center', 500);
+      }
       g.globalAlpha = 1;
     } },
   { title: 'Pick and repeat', hon: 'replay of token 1 · example random draw', topic: 'generation', z: [1, 1.15, 1.15], beats: [

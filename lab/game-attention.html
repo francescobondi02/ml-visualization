@@ -77,6 +77,7 @@ function attention(WQ, WK, WV, x = X0, { scale = true, mask = true, temp = 1 } =
 }
 const R = attention(W.WQ, W.WK, W.WV), QI = 4, TOK = TOK0, J = 2; // QI: query "the"; J: the worked key "sat"
 const colv = v => v.map(x => [x]);
+const EX = R.Sc[QI].map(Math.exp), ESUM = EX.reduce((a, b) => a + b); // softmax for "the", shown step by step
 
 // ---------- helpers ----------
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -93,6 +94,7 @@ const terms = (a, ca, b, cb) => a.map((x, k) => B(ca, fp(x)) + '×' + B(cb, fp(b
 const r2 = v => Math.round(v * 100) / 100;
 const dot = (a, ca, b, cb, v, c) => { const ok = fmt(a.reduce((s, x, k) => s + r2(x) * r2(b[k]), 0)) === fmt(v);
   return `${terms(a, ca, b, cb)} ${ok ? '=' : '≈'} ${B(c, fmt(v))}${ok ? '' : ' <span class="unr">(from unrounded values)</span>'}`; };
+const sumEq = (v, t) => fmt(v.reduce((s, x) => s + r2(x), 0)) === fmt(t) ? '=' : '≈'; // rounded terms that do not add up exactly get ≈
 const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 
 // ---------- the world: matrices at fixed world positions, one world per beat; the camera frames 2-3 of them ----------
@@ -110,8 +112,9 @@ const WORLDS = [
     s: mat(276, 122, colv(R.S[QI]), { color: YELLOW, title: ['s'], icon: 'S', src: 'Scol' }),
     S: mat(480, 80, R.S, { color: YELLOW, title: ['S', '', 'all scores'], rl: TOK, cl: TOK, icon: 'S' }) },
   { s: mat(60, 40, colv(R.S[QI]), { color: YELLOW, title: ['s'], rl: TOK, icon: 'S', src: 'Scol' }),
-    sc: mat(158, 40, colv(R.Sc[QI]), { color: YELLOW, title: ['s/√3'], icon: 'S', src: 'Sccol' }),
-    a: mat(256, 40, colv(R.A[QI]), { color: YELLOW, title: ['a'], icon: 'A', kind: 'w', bars: true, src: 'Acol' }),
+    sc: mat(172, 40, colv(R.Sc[QI]), { color: YELLOW, title: ['s/√3'], rl: TOK, icon: 'S', src: 'Sccol' }),
+    e: mat(284, 40, colv(EX), { color: WHITE, title: ['e', '', '', 's/√3'], rl: TOK, icon: 'S', src: 'Ecol' }),
+    a: mat(396, 40, colv(R.A[QI]), { color: YELLOW, title: ['a'], rl: TOK, icon: 'A', kind: 'w', bars: true, src: 'Acol' }),
     A: mat(60, 330, R.A, { color: YELLOW, title: ['A', '', 'all weights'], rl: TOK, cl: TOK, icon: 'A', kind: 'w', mask: true }) },
   { a: mat(60, 40, colv(R.A[QI]), { color: YELLOW, title: ['a'], rl: TOK, icon: 'A', kind: 'w', src: 'Acol' }),
     V: mat(146, 40, R.V, { color: ORANGE, title: ['V'], icon: 'V' }),
@@ -161,9 +164,12 @@ const BEATS = [
     { show: ['s', 'sc'], cam: [[0, ['s', 'sc']]], fill: { sc: [.3, .85] }, hl: [{ m: 'sc', row: J, t: .9 }],
       say: () => `Divide by √3, the key size, so ${B('k-w', 'scores')} stay moderate.`,
       f: () => `sat: ${B('k-w', fmt(R.S[QI][J]))} ÷ √3 = ${B('k-w', fmt(R.Sc[QI][J]))}` },
-    { show: ['s', 'sc', 'a'], cam: [[.25, ['s', 'sc', 'a']]], fill: { a: [.35, .85] }, hl: [{ m: 'a', t: .9 }],
-      say: () => `Softmax turns scores into ${B('k-w', 'weights')} that sum to <span class="num">1</span>.`,
-      f: () => `a${sub('j')} = e${sub('s/√3')} ÷ Σ e${sub('s/√3')}<br>${R.A[QI].map(v => B('k-w', fmt(v))).join(' + ')} = 1 (rounded)` },
+    { show: ['s', 'sc', 'e'], cam: [[.25, ['s', 'sc', 'e']]], fill: { e: [.35, .85] }, hl: [{ m: 'e', row: J, t: .9 }],
+      say: () => `Take e<sup>x</sup>: every value turns ${B('k-pos', 'positive')}, and big scores grow most.`,
+      f: () => `sat: e<sup>${fmt(R.Sc[QI][J])}</sup> = ${fmt(EX[J])}<br>sum = ${EX.map(fmt).join(' + ')} ${sumEq(EX, ESUM)} ${fmt(ESUM)}` },
+    { show: ['e', 'a'], cam: [[.25, ['e', 'a']]], fill: { a: [.35, .85] }, hl: [{ m: 'a', t: .9 }],
+      say: () => `Divide each by the sum: ${B('k-w', 'weights')} that add up to <span class="num">1</span>.`,
+      f: () => `sat: ${fmt(EX[J])} ÷ ${fmt(ESUM)} = ${B('k-w', fmt(R.A[QI][J]))}<br>${R.A[QI].map(v => B('k-w', fmt(v))).join(' + ')} ${sumEq(R.A[QI], 1)} 1` },
     { show: ['A'], cam: [[0, ['A']]], fill: { A: [.3, .8, ALL(WORLDS[2].A).filter(([i, j]) => j > i), ALL(WORLDS[2].A).filter(([i, j]) => j <= i)] }, hl: [{ m: 'A', row: QI, t: .9 }],
       say: () => `Mask: a token sees only itself and earlier tokens. Later tokens get weight <span class="num">0</span>.`,
       f: () => `${THE} is last, so it sees all 5: ${R.A[QI].map(v => B('k-w', fmt(v))).join(' ')}` },
@@ -251,7 +257,7 @@ const fontPx = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Robot
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
 // Draw text only if its whole box sits in its area; record the box in client pixels for the checker.
-function text(str, x, y, px, color, { align = 'center', weight = 600, kind = 'label', area = MAIN, subStr = '', alpha = 1 } = {}) {
+function text(str, x, y, px, color, { align = 'center', weight = 600, kind = 'label', area = MAIN, subStr = '', sup = false, alpha = 1 } = {}) {
   if (alpha < .05) return 0;
   ctx.font = fontPx(px, weight); const w1 = ctx.measureText(str).width, sp = px * .7;
   ctx.font = fontPx(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
@@ -259,7 +265,7 @@ function text(str, x, y, px, color, { align = 'center', weight = 600, kind = 'la
   if (!inside(box, area)) return 0;
   ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.font = fontPx(px, weight); ctx.fillText(str, x0, y);
-  if (subStr) { ctx.font = fontPx(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
+  if (subStr) { ctx.font = fontPx(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * (sup ? -.35 : .3)); }
   ctx.globalAlpha = 1;
   const r = cv.getBoundingClientRect(), k = r.width / L.stage[2];
   texts.push({ s: str + subStr, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: px * k });
@@ -289,10 +295,10 @@ function render() {
     const rev = revealOf(m.name, t), dimRow = sh.dim?.[m.name], cw = CW * z, ch = CH * z, x0 = X(m.x), y0 = Y(m.y);
     const rowA = i => dimRow != null && i !== dimRow ? .4 : 1;
     // title and labels sit outside the cells, never on them
-    const ty = y0 - (m.cl ? CLH * z : 0) - TH * z / 2 - 2 * z, [tt, ts = '', note = ''] = m.title;
-    const tw = text(tt, x0, ty, 18 * z, m.color, { align: 'left', weight: 800, subStr: ts, alpha: a, kind: 'title' });
+    const ty = y0 - (m.cl ? CLH * z : 0) - TH * z / 2 - 2 * z, [tt, ts = '', note = '', sp = ''] = m.title;
+    const tw = text(tt, x0, ty, 18 * z, m.color, { align: 'left', weight: 800, subStr: ts || sp, sup: !!sp, alpha: a, kind: 'title' });
     if (note && tw) text(note, x0 + tw + 8 * z, ty, 14 * z, GREY, { align: 'left', weight: 500, alpha: a, kind: 'title' });
-    if (m.rl) m.rl.forEach((s, i) => text(s, x0 - 8 * z, y0 + (i + .5) * ch, 16 * z, (m.rl.length === 1 || i === QI) ? TEAL : WHITE, { align: 'right', alpha: a * rowA(i), kind: 'row' }));
+    if (m.rl && !shotOf().show.some(k => k !== m.name && world()[k] && world()[k].y === m.y && world()[k].x < m.x)) m.rl.forEach((s, i) => text(s, x0 - 8 * z, y0 + (i + .5) * ch, 16 * z, (m.rl.length === 1 || i === QI) ? TEAL : WHITE, { align: 'right', alpha: a * rowA(i), kind: 'row' }));
     if (m.cl) m.cl.forEach((s, j) => text(s, x0 + (j + .5) * cw, y0 - CLH * z / 2, 15 * z, j === QI ? TEAL : WHITE, { alpha: a, kind: 'col' }));
     ctx.globalAlpha = a; rr(x0 - 3 * z, y0 - 3 * z, m.cols * cw + 6 * z, m.rows * ch + 6 * z, 8 * z); ctx.strokeStyle = rgba(m.color, .55); ctx.lineWidth = 1.5; ctx.stroke();
     for (let i = 0; i < m.rows; i++) for (let j = 0; j < m.cols; j++) {
@@ -379,11 +385,12 @@ function explain(m, i, j) { // [title, value, formula html] for one cell
   if (src[0] === 'W') return [`W${sub(src[1])}, row ${i + 1}, column ${j + 1}`, v, 'A toy weight, picked by hand. A real model learns it in training.'];
   if ('QKV'.includes(src)) { const c = { Q: 'k-q', K: 'k-k', V: 'k-v' }[src]; return [`${src.toLowerCase()} for ${tok(ti)}, part ${tj + 1}`, v, `x${sub(TOK[ti])} × column ${tj + 1} of W${sub(src)}:<br>${dot(X0[ti], 'k-tok', W['W' + src].map(r => r[tj]), c, v, c)}`]; }
   if (src === 'S' || src === 'Scol') return [`score of ${tok(ti)} against ${tok(tj)}`, v, `q${sub(TOK[ti])} · k${sub(TOK[tj])} = ${dot(R.Q[ti], 'k-q', R.K[tj], 'k-k', v, 'k-w')}`];
+  if (src === 'Ecol') return [`e<sup>x</sup> for ${tok(ti)}`, v, `e<sup>${fmt(R.Sc[QI][i])}</sup> = ${fmt(v)}: always positive`];
   if (src === 'Sccol') return [`scaled score, ${tok(ti)} against ${tok(tj)}`, v, `${B('k-w', fmt(R.S[ti][tj]))} ÷ √3 = ${B('k-w', fmt(v))}`];
   if (src === 'A' || src === 'Acol') {
     if (tj > ti) return [`weight of ${tok(ti)} on ${tok(tj)}`, v, `Masked: ${tok(tj)} comes after ${tok(ti)}, so the weight is exactly 0.`];
     const e = R.Sc[ti].slice(0, ti + 1).map(Math.exp);
-    return [`weight of ${tok(ti)} on ${tok(tj)}`, v, `e${sub(fmt(R.Sc[ti][tj]))} ÷ (sum of e${sub('s/√3')} over the ${ti + 1} visible tokens)<br>= ${fmt(e[tj])} ÷ ${fmt(e.reduce((x, y) => x + y))} = ${B('k-w', fmt(v))}`];
+    return [`weight of ${tok(ti)} on ${tok(tj)}`, v, `e<sup>${fmt(R.Sc[ti][tj])}</sup> ÷ (sum of e<sup>s/√3</sup> over the ${ti + 1} visible tokens)<br>= ${fmt(e[tj])} ÷ ${fmt(e.reduce((x, y) => x + y))} = ${B('k-w', fmt(v))}`];
   }
   return [`z for ${tok(ti)}, part ${tj + 1}`, v, `Σ a${sub('j')} v${sub('j')} = ${dot(R.A[ti].slice(0, ti + 1), 'k-w', R.V.slice(0, ti + 1).map(r => r[tj]), 'k-v', v, 'k-out')}`];
 }
