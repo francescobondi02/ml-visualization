@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Self-attention · game canvas prototype</title>
+<link rel="stylesheet" href="../ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
+body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
+#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
+.zone{position:absolute;box-sizing:border-box}
+#top{display:flex;align-items:center;gap:8px;padding:0 4px 0 14px;border-bottom:1px solid #ffffff14}
+#top h1{font:700 17px/1.1 system-ui,sans-serif;margin:0;white-space:nowrap}
+#top .tag{font:600 12px/1 system-ui,sans-serif;color:#9aa3ad;border:1px solid #ffffff26;border-radius:99px;padding:4px 8px;white-space:nowrap}
+#top .sp{flex:1}
+#close{width:44px;height:44px;display:grid;place-items:center;color:#ececec;text-decoration:none;font-size:22px;border-radius:12px;cursor:pointer}
+#close:hover,#close:focus-visible{background:#ffffff14}
+#stage{display:block}
+#cap{padding:12px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+#cap .head{display:flex;justify-content:space-between;align-items:center;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad}
+#cap .dots{display:flex;gap:5px}
+#cap .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff26}
+#cap .dots i.on{background:#ececec}
+#cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
+#cap .f{font:500 15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
+#cap .f:empty{display:none}
+.nw{white-space:nowrap}
+#bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
+#bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bar button#play{flex:1.4;border-color:#F4D34599}
+#bar button:active{background:#252d36}
+#bar button:disabled{opacity:.35;cursor:default}
+#scrim{position:absolute;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:#171c22;border-radius:18px 18px 0 0;border-top:1px solid #ffffff26;padding:10px 16px 20px;box-sizing:border-box;transform:translateY(105%);transition:transform .25s}
+#app.sheet #scrim{opacity:1;pointer-events:auto}
+#app.sheet #sheet{transform:none}
+#sheet .row{display:flex;align-items:center;gap:8px}
+#sheet h2{flex:1;margin:0;font:700 17px/1.3 system-ui,sans-serif}
+#sheet .x{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff14;color:#ececec;font-size:20px;cursor:pointer}
+#sheet .v{font:800 34px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:6px 0}
+#sheet .f{font:500 15px/1.5 system-ui,sans-serif;color:#c9ced4;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){#sheet,#scrim{transition:none}}
+.unr{color:#8a929c;font-weight:400;font-size:.85em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<div id="app">
+  <header id="top" class="zone"><h1>Self-attention</h1><span class="tag">toy numbers</span><span class="sp"></span><a id="close" href="../map.html#step-4" aria-label="Close, back to the map">✕</a></header>
+  <canvas id="stage" class="zone" aria-label="Animated matrices. Tap a cell for its formula. Swipe for next or previous beat."></canvas>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
+  <nav id="bar" class="zone"><button id="back" aria-label="Previous shot">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next shot">Next ›</button></nav>
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="row"><h2 id="sh-t"></h2><button class="x" id="sh-x" aria-label="Close">✕</button></div><div class="v" id="sh-v"></div><div class="f" id="sh-f"></div></div>
+</div>
+<script>
+'use strict';
+// Throwaway prototype: the tour's step-4 attention animation as a fixed full-screen "game canvas" app.
+// ---------- palette and toy numbers: copied from lessons/attention.html ----------
+const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
+const TOK0 = ['The', 'cat', 'sat', 'on', 'the'], DK = 3, X0 = [[0.1, -0.2, 1.0, 0.3], [1.0, 0.1, -0.1, 0.5], [0.2, 1.0, 0.0, -0.4], [-0.3, 0.4, 0.2, 0.8], [0.1, -0.1, 0.9, -0.6]];
+const W = {
+  WQ: [[0.3, -0.6, 0.8], [1.6, 0.5, -0.3], [-0.5, 0.9, 0.2], [0.6, 0.3, -0.8]],
+  WK: [[1.7, 0.3, -0.5], [-0.3, 0.6, 0.9], [0.2, 1.1, -0.6], [0.5, -0.8, 0.3]],
+  WV: [[0.8, -0.3, 0.5], [0.2, 0.9, -0.4], [-0.5, 0.3, 0.7], [0.4, 0.6, -0.2]],
+};
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, a, k) => s + a * B[k][j], 0)));
+function attention(WQ, WK, WV, x = X0, { scale = true, mask = true, temp = 1 } = {}) {
+  const Q = mm(x, WQ), K = mm(x, WK), V = mm(x, WV);
+  const S = Q.map(q => K.map(k => q.reduce((s, a, d) => s + a * k[d], 0)));
+  const Sc = S.map(r => r.map(v => scale ? v / Math.sqrt(DK) : v));
+  const A = Sc.map((r, i) => { const vis = j => !mask || j <= i, m = Math.max(...r.filter((_, j) => vis(j))), e = r.map((v, j) => vis(j) ? Math.exp((v - m) / temp) : 0), z = e.reduce((a, b) => a + b); return e.map(v => v / z); });
+  return { Q, K, V, S, Sc, A, Z: mm(A, V) };
+}
+const R = attention(W.WQ, W.WK, W.WV), QI = 4, TOK = TOK0, J = 2; // QI: query "the"; J: the worked key "sat"
+const colv = v => v.map(x => [x]);
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const ease = t => t * t * (3 - 2 * t);
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
+const fmt = v => { const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); };
+const fp = v => Math.round(v * 100) < 0 ? `(${fmt(v)})` : fmt(v);
+const B = (c, s) => `<b class="${c}">${s}</b>`;
+const sub = s => `<sub>${s}</sub>`;
+const THE = B('k-q', '“the”');
+const terms = (a, ca, b, cb) => a.map((x, k) => B(ca, fp(x)) + '×' + B(cb, fp(b[k]))).join(' + ');
+// worked sum with the rounded numbers on screen; "≈" when those do not reproduce the shown result exactly
+const r2 = v => Math.round(v * 100) / 100;
+const dot = (a, ca, b, cb, v, c) => { const ok = fmt(a.reduce((s, x, k) => s + r2(x) * r2(b[k]), 0)) === fmt(v);
+  return `${terms(a, ca, b, cb)} ${ok ? '=' : '≈'} ${B(c, fmt(v))}${ok ? '' : ' <span class="unr">(from unrounded values)</span>'}`; };
+const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
+
+// ---------- the world: matrices at fixed world positions, one world per beat; the camera frames 2-3 of them ----------
+const CW = 62, CH = 36, LW = 50, TH = 30, CLH = 24, BARW = 40, FONT = 16;
+const mat = (x, y, data, o) => ({ x, y, data, rows: data.length, cols: data[0].length, ...o });
+const WORLDS = [
+  { X: mat(60, 40, X0, { color: WHITE, title: ['X', '', 'toy inputs'], rl: TOK, icon: 'X' }),
+    xT: mat(380, 40, colv(X0[QI]), { color: WHITE, title: ['x', 'the'], icon: 'X', src: 'X' }),
+    WQ: mat(466, 40, W.WQ, { color: TEAL, title: ['W', 'Q'], icon: 'WQ' }),
+    q: mat(466, 224, [R.Q[QI]], { color: TEAL, title: ['q', 'the'], rl: ['the'], icon: 'Q', src: 'Q', row0: QI }),
+    K: mat(60, 340, R.K, { color: PURPLE, title: ['K', '', 'keys'], rl: TOK, icon: 'K' }),
+    V: mat(340, 340, R.V, { color: ORANGE, title: ['V', '', 'values'], rl: TOK, icon: 'V' }) },
+  { q: mat(60, 40, [R.Q[QI]], { color: TEAL, title: ['q', 'the'], rl: ['the'], icon: 'Q', src: 'Q', row0: QI }),
+    K: mat(60, 122, R.K, { color: PURPLE, title: ['K'], rl: TOK, icon: 'K' }),
+    s: mat(276, 122, colv(R.S[QI]), { color: YELLOW, title: ['s'], icon: 'S', src: 'Scol' }),
+    S: mat(480, 80, R.S, { color: YELLOW, title: ['S', '', 'all scores'], rl: TOK, cl: TOK, icon: 'S' }) },
+  { s: mat(60, 40, colv(R.S[QI]), { color: YELLOW, title: ['s'], rl: TOK, icon: 'S', src: 'Scol' }),
+    sc: mat(158, 40, colv(R.Sc[QI]), { color: YELLOW, title: ['s/√3'], icon: 'S', src: 'Sccol' }),
+    a: mat(256, 40, colv(R.A[QI]), { color: YELLOW, title: ['a'], icon: 'A', kind: 'w', bars: true, src: 'Acol' }),
+    A: mat(60, 330, R.A, { color: YELLOW, title: ['A', '', 'all weights'], rl: TOK, cl: TOK, icon: 'A', kind: 'w', mask: true }) },
+  { a: mat(60, 40, colv(R.A[QI]), { color: YELLOW, title: ['a'], rl: TOK, icon: 'A', kind: 'w', src: 'Acol' }),
+    V: mat(146, 40, R.V, { color: ORANGE, title: ['V'], icon: 'V' }),
+    z: mat(146, 266, [R.Z[QI]], { color: YELLOW, title: ['z', 'the'], rl: ['the'], icon: 'Z', src: 'Z', row0: QI }),
+    Z: mat(450, 40, R.Z, { color: YELLOW, title: ['Z', '', 'outputs'], rl: TOK, icon: 'Z' }) },
+];
+for (const w of WORLDS) for (const [k, m] of Object.entries(w)) m.name = k;
+const ICONS = [['X', WHITE], ['WQ', TEAL], ['WK', PURPLE], ['WV', ORANGE], ['Q', TEAL], ['K', PURPLE], ['V', ORANGE], ['S', YELLOW], ['A', YELLOW], ['Z', YELLOW]];
+const bbox = m => [m.x - (m.rl ? LW : 0), m.y - TH - (m.cl ? CLH : 0), m.x + m.cols * CW + (m.bars ? BARW + 6 : 0), m.y + m.rows * CH];
+const rowBox = (m, i) => [m.x - (m.rl ? LW : 0), m.y + i * CH, m.x + m.cols * CW + (m.bars ? BARW + 6 : 0), m.y + (i + 1) * CH];
+const ALL = m => { const o = []; for (let i = 0; i < m.rows; i++) for (let j = 0; j < m.cols; j++) o.push([i, j]); return o; };
+const xr = X0[QI], qr = R.Q[QI];
+
+// ---------- shots: each beat is a few short shots ----------
+// show: matrices on stage; cam: [arrive time, things to frame]; fill: [t0, t1, cells revealed in order, cells shown from the start];
+// hl: yellow outlines (whole matrix, a row, or the column being filled); dim: keep one row bright
+const BEATS = [
+  { name: 'Q, K, V', shots: [
+    { show: ['X'], cam: [[0, ['X']]], hl: [{ m: 'X', row: QI, t: .45 }],
+      say: () => `Each token is a row of 4 toy numbers. We follow ${THE}.`,
+      f: () => `x${sub('the')} = (${xr.map(fmt).join(', ')})` },
+    { show: ['xT', 'WQ', 'q'], cam: [[.25, ['xT', 'WQ', 'q']]], fill: { q: [.35, .9] }, hl: [{ m: 'xT', t: .3 }, { m: 'WQ', colAt: 'q' }],
+      say: () => `${B('k-q', 'Query')} q: what ${THE} ${B('k-q', 'seeks')}. <span class="nw">q = x × ${B('k-q', 'W<sub>Q</sub>')}.</span>`,
+      f: (c = 0) => `q${sub(c + 1)} = ${dot(xr, 'k-tok', W.WQ.map(r => r[c]), 'k-q', qr[c], 'k-q')}` },
+    { show: ['K'], cam: [[.25, ['K']]], fill: { K: [.3, .85] },
+      say: () => `${B('k-k', 'Key')} k: what each token ${B('k-k', 'offers')}. <span class="nw">K = X × ${B('k-k', 'W<sub>K</sub>')}.</span>`,
+      f: () => `k${sub('the')} = x${sub('the')} × W${sub('K')} = ${vec(R.K[QI], 'k-k')}` },
+    { show: ['V'], cam: [[.25, ['V']]], fill: { V: [.3, .85] },
+      say: () => `${B('k-v', 'Value')} v: what each token ${B('k-v', 'passes on')}. <span class="nw">V = X × ${B('k-v', 'W<sub>V</sub>')}.</span>`,
+      f: () => `v${sub('the')} = x${sub('the')} × W${sub('V')} = ${vec(R.V[QI], 'k-v')}` },
+  ] },
+  { name: 'Scores', shots: [
+    { show: ['q', 'K'], cam: [[0, ['q', 'K']]], hl: [{ m: 'q', t: .2 }, { m: 'K', t: .5 }],
+      say: () => `${B('k-w', 'Score')} = ${B('k-q', 'q')} · ${B('k-k', 'k')}: how well ${THE} matches each token.`,
+      f: () => `s${sub('j')} = ${B('k-q', 'q₁')}${B('k-k', 'k₁')} + ${B('k-q', 'q₂')}${B('k-k', 'k₂')} + ${B('k-q', 'q₃')}${B('k-k', 'k₃')}` },
+    { show: ['q', 'K', 's'], cam: [[0, ['q', 'K', 's']], [.35, ['q', ['K', J], ['s', J]]]], fill: { s: [.7, .7, [[J, 0]]] }, hl: [{ m: 'q', t: .3 }, { m: 'K', row: J, t: .3 }, { m: 's', row: J, t: .7 }],
+      say: () => `One worked score: ${THE} against “sat”. Same direction, big score.`,
+      f: () => `s${sub('sat')} = ${dot(qr, 'k-q', R.K[J], 'k-k', R.S[QI][J], 'k-w')}` },
+    { show: ['q', 'K', 's'], cam: [[.3, ['q', 'K', 's']]], fill: { s: [.3, .85, [[0, 0], [1, 0], [3, 0], [4, 0]], [[J, 0]]] },
+      say: () => `Repeat for every token: five ${B('k-w', 'scores')} for ${THE}.`,
+      f: () => `s = ${vec(R.S[QI], 'k-w')}` },
+    { show: ['S'], cam: [[0, ['S']]], dim: { S: QI }, hl: [{ m: 'S', row: QI, t: .3 }],
+      say: () => `Every token gets its own ${B('k-w', 'score')} row. Ours is the last row.`,
+      f: () => `S = ${B('k-q', 'Q')} × ${B('k-k', 'K')}ᵀ, 5 × 5` },
+  ] },
+  { name: 'Softmax', shots: [
+    { show: ['s', 'sc'], cam: [[0, ['s', 'sc']]], fill: { sc: [.3, .85] }, hl: [{ m: 'sc', row: J, t: .9 }],
+      say: () => `Divide by √3, the key size, so ${B('k-w', 'scores')} stay moderate.`,
+      f: () => `sat: ${B('k-w', fmt(R.S[QI][J]))} ÷ √3 = ${B('k-w', fmt(R.Sc[QI][J]))}` },
+    { show: ['s', 'sc', 'a'], cam: [[.25, ['s', 'sc', 'a']]], fill: { a: [.35, .85] }, hl: [{ m: 'a', t: .9 }],
+      say: () => `Softmax turns scores into ${B('k-w', 'weights')} that sum to <span class="num">1</span>.`,
+      f: () => `a${sub('j')} = e${sub('s/√3')} ÷ Σ e${sub('s/√3')}<br>${R.A[QI].map(v => B('k-w', fmt(v))).join(' + ')} = 1 (rounded)` },
+    { show: ['A'], cam: [[0, ['A']]], fill: { A: [.3, .8, ALL(WORLDS[2].A).filter(([i, j]) => j > i), ALL(WORLDS[2].A).filter(([i, j]) => j <= i)] }, hl: [{ m: 'A', row: QI, t: .9 }],
+      say: () => `Mask: a token sees only itself and earlier tokens. Later tokens get weight <span class="num">0</span>.`,
+      f: () => `${THE} is last, so it sees all 5: ${R.A[QI].map(v => B('k-w', fmt(v))).join(' ')}` },
+  ] },
+  { name: 'Mix', shots: [
+    { show: ['a', 'V'], cam: [[0, ['a', 'V']]], weigh: true, hl: [{ m: 'V', row: J, t: .75 }, { m: 'a', row: J, t: .75 }],
+      say: () => `Scale each ${B('k-v', 'value')} row by its ${B('k-w', 'weight')}. “sat” counts most.`,
+      f: () => `${B('k-w', fmt(R.A[QI][J]))} × ${vec(R.V[J], 'k-v')}` },
+    { show: ['a', 'V', 'z'], cam: [[.25, ['a', 'V', 'z']]], weigh: 1, fill: { z: [.35, .9] }, hl: [{ m: 'V', colAt: 'z' }],
+      say: () => `Add the scaled rows: <span class="nw">${B('k-out', 'z<sub>the</sub>')} = Σ ${B('k-w', 'a<sub>j</sub>')} ${B('k-v', 'v<sub>j</sub>')}.</span>`,
+      f: (c = 0) => `z${sub(c + 1)} = ${dot(R.A[QI], 'k-w', R.V.map(r => r[c]), 'k-v', R.Z[QI][c], 'k-out')}` },
+    { show: ['Z'], cam: [[.3, ['Z']]], dim: { Z: QI }, hl: [{ m: 'Z', row: QI, t: .45 }],
+      say: () => `Every token does this at once. ${B('k-out', 'Z')}: one new row per token.`,
+      f: () => `${B('k-out', 'z<sub>the</sub>')} = ${vec(R.Z[QI], 'k-out')}` },
+  ] },
+];
+
+// ---------- layout: one portrait and one landscape design in fixed logical units, scaled uniformly ----------
+// The long side stretches between 800 and 900 units to fill the screen; any extra goes to the stage.
+const PORT = H => ({ W: 390, H, top: [0, 0, 390, 52], stage: [0, 52, 390, H - 340], cap: [0, H - 288, 390, 192], bar: [0, H - 96, 390, 96] });
+const LAND = W => ({ W, H: 390, top: [0, 0, W, 46], stage: [0, 46, W - 330, 344], cap: [W - 330, 46, 330, 250], bar: [W - 330, 296, 330, 94] });
+const STRIP = 42;
+const $ = id => document.getElementById(id);
+const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
+let L = PORT(800), S = 1, DPR = 1, MAIN;
+function layout() {
+  const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
+  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
+  const land = vw > vh && vh < 560;
+  L = land ? LAND(clamp(vw * 390 / vh, 800, 900)) : PORT(clamp(vh * 390 / vw, 800, 900));
+  S = Math.min(vw / L.W, vh / L.H, 1.3);
+  app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
+  app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
+  for (const z of ['top', 'stage', 'cap', 'bar']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  DPR = devicePixelRatio || 1;
+  cv.width = Math.round(L.stage[2] * S * DPR); cv.height = Math.round(L.stage[3] * S * DPR);
+  MAIN = [8, STRIP + 8, L.stage[2] - 16, L.stage[3] - STRIP - 16];
+  render();
+}
+
+// ---------- state and timeline ----------
+const DUR = 4.2, HOLD = .9; // seconds per shot, pause between shots
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let beat = 0, shot = 0, p = 0, playing = !RM.matches, last = 0;
+const shotOf = (b = beat, s = shot) => BEATS[b].shots[s];
+const world = () => WORLDS[beat];
+const nShots = b => BEATS[b].shots.length;
+
+function frame(specs) { // camera that frames the named matrices or rows
+  let r = [1e9, 1e9, -1e9, -1e9];
+  for (const sp of specs) { const [n, i] = Array.isArray(sp) ? sp : [sp], m = world()[n], b = i == null ? bbox(m) : rowBox(m, i); r = [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])]; }
+  const pad = 14, w = r[2] - r[0] + 2 * pad, h = r[3] - r[1] + 2 * pad;
+  return { cx: (r[0] + r[2]) / 2, cy: (r[1] + r[3]) / 2, z: Math.min(MAIN[2] / w, MAIN[3] / h, 1.5) };
+}
+function camAt(s, t) { // starts where the previous shot of this beat ended, eases to each key
+  const keys = shotOf(beat, s).cam.map(([a, f]) => [a, frame(f)]);
+  let c = s > 0 ? camAt(s - 1, 1) : keys[0][1];
+  for (const [a, k] of keys) { const u = ease(lin(t, a - .25, a)); c = { cx: c.cx + (k.cx - c.cx) * u, cy: c.cy + (k.cy - c.cy) * u, z: c.z + (k.z - c.z) * u }; }
+  return c;
+}
+function alphaOf(name, t) {
+  const now = shotOf().show.includes(name), before = shot > 0 && shotOf(beat, shot - 1).show.includes(name);
+  if (now && before) return 1;
+  if (now) return ease(lin(t, .08, .28));
+  if (before) return 1 - ease(lin(t, 0, .15));
+  return 0;
+}
+function revealOf(name, t) { // per cell: 0 hidden .. 1 shown
+  const f = shotOf().fill?.[name], shots = BEATS[beat].shots;
+  if (!f) { const empty = shots.slice(shot + 1).some(s => s.fill?.[name]) && !shots.slice(0, shot).some(s => s.fill?.[name]); return () => empty ? 0 : 1; }
+  const [t0, t1, order = ALL(world()[name]), keep = []] = f, has = (l, i, j) => l.findIndex(([a, b]) => a === i && b === j);
+  return (i, j) => {
+    if (has(keep, i, j) >= 0) return 1;
+    const k = has(order, i, j);
+    if (k < 0) return 0;
+    const at = order.length > 1 ? t0 + (t1 - t0) * k / (order.length - 1) : t0;
+    return lin(t, at - .06, at);
+  };
+}
+function fillCol(name, t) { const f = shotOf().fill?.[name]; if (!f) return -1; const n = world()[name].cols; return clamp(Math.floor(lin(t, f[0] - .08, f[1] + .02) * n), 0, n - 1); }
+
+// ---------- drawing ----------
+let texts = [], hits = [];
+const fontPx = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
+// Draw text only if its whole box sits in its area; record the box in client pixels for the checker.
+function text(str, x, y, px, color, { align = 'center', weight = 600, kind = 'label', area = MAIN, subStr = '', alpha = 1 } = {}) {
+  if (alpha < .05) return 0;
+  ctx.font = fontPx(px, weight); const w1 = ctx.measureText(str).width, sp = px * .7;
+  ctx.font = fontPx(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
+  if (!inside(box, area)) return 0;
+  ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = fontPx(px, weight); ctx.fillText(str, x0, y);
+  if (subStr) { ctx.font = fontPx(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
+  ctx.globalAlpha = 1;
+  const r = cv.getBoundingClientRect(), k = r.width / L.stage[2];
+  texts.push({ s: str + subStr, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: px * k });
+  return w;
+}
+function render() {
+  if (!MAIN) return;
+  const t = RM.matches ? 1 : clamp(p), sh = shotOf(), cam = camAt(shot, t), z = cam.z, amax = Math.max(...R.A[QI]);
+  texts = []; hits = [];
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, L.stage[2], L.stage[3]);
+  // icon strip: every matrix as a small labeled chip; the ones on stage light up
+  const used = new Set(sh.show.map(n => world()[n].icon)), iw = (L.stage[2] - 16) / ICONS.length;
+  ICONS.forEach(([n, c], k) => {
+    const x = 8 + k * iw, on = used.has(n);
+    rr(x + 2, 7, iw - 4, STRIP - 14, 7); ctx.fillStyle = on ? rgba(c, .22) : '#ffffff08'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = on ? c : '#ffffff1f'; ctx.stroke();
+    text(n[0], x + iw / 2 - (n.length > 1 ? 3 : 0), STRIP / 2, 14, on ? c : GREY, { area: [0, 0, L.stage[2], STRIP], subStr: n.slice(1), kind: 'icon', weight: 700 });
+  });
+  ctx.fillStyle = '#ffffff14'; ctx.fillRect(0, STRIP, L.stage[2], 1);
+  // main area: the camera maps world units to the screen
+  const X = wx => MAIN[0] + MAIN[2] / 2 + (wx - cam.cx) * z, Y = wy => MAIN[1] + MAIN[3] / 2 + (wy - cam.cy) * z;
+  ctx.save(); ctx.beginPath(); ctx.rect(...MAIN); ctx.clip();
+  const hl = [];
+  for (const m of Object.values(world())) {
+    const a = alphaOf(m.name, t); if (a < .01) continue;
+    const rev = revealOf(m.name, t), dimRow = sh.dim?.[m.name], cw = CW * z, ch = CH * z, x0 = X(m.x), y0 = Y(m.y);
+    const rowA = i => dimRow != null && i !== dimRow ? .4 : 1;
+    // title and labels sit outside the cells, never on them
+    const ty = y0 - (m.cl ? CLH * z : 0) - TH * z / 2 - 2 * z, [tt, ts = '', note = ''] = m.title;
+    const tw = text(tt, x0, ty, 18 * z, m.color, { align: 'left', weight: 800, subStr: ts, alpha: a, kind: 'title' });
+    if (note && tw) text(note, x0 + tw + 8 * z, ty, 14 * z, GREY, { align: 'left', weight: 500, alpha: a, kind: 'title' });
+    if (m.rl) m.rl.forEach((s, i) => text(s, x0 - 8 * z, y0 + (i + .5) * ch, 16 * z, (m.rl.length === 1 || i === QI) ? TEAL : WHITE, { align: 'right', alpha: a * rowA(i), kind: 'row' }));
+    if (m.cl) m.cl.forEach((s, j) => text(s, x0 + (j + .5) * cw, y0 - CLH * z / 2, 15 * z, j === QI ? TEAL : WHITE, { alpha: a, kind: 'col' }));
+    ctx.globalAlpha = a; rr(x0 - 3 * z, y0 - 3 * z, m.cols * cw + 6 * z, m.rows * ch + 6 * z, 8 * z); ctx.strokeStyle = rgba(m.color, .55); ctx.lineWidth = 1.5; ctx.stroke();
+    for (let i = 0; i < m.rows; i++) for (let j = 0; j < m.cols; j++) {
+      const v = m.data[i][j], r = rev(i, j), cx = x0 + j * cw, cy = y0 + i * ch, masked = m.mask && j > i;
+      let ra = a * rowA(i);
+      if (sh.weigh && m.name === 'V') ra *= 1 - (.75 - .75 * R.A[QI][i] / amax) * (sh.weigh === 1 ? 1 : ease(lin(t, .2, .6)));
+      ctx.globalAlpha = a; rr(cx + 2 * z, cy + 2 * z, cw - 4 * z, ch - 4 * z, 5 * z); ctx.fillStyle = '#ffffff0a'; ctx.fill();
+      if (r <= 0) continue;
+      ctx.globalAlpha = ra * r;
+      ctx.fillStyle = masked ? '#ffffff06' : m.kind === 'w' ? rgba(YELLOW, .12 + .6 * v) : rgba(v >= 0 ? BLUE : RED, .16 + .34 * Math.min(1, Math.abs(v) / 1.5));
+      ctx.fill();
+      if (r < 1) { ctx.globalAlpha = (1 - r) * a; ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.stroke(); }
+      const shown = text(fmt(v), cx + cw / 2, cy + ch / 2, FONT * z, masked ? GREY : m.kind === 'w' && v > .5 ? '#111' : WHITE, { weight: 700, alpha: ra * r, kind: 'cell' });
+      if (shown && r >= 1 && a > .5) hits.push({ m, i, j, b: [cx, cy, cw, ch] });
+      if (m.bars && !masked) { ctx.globalAlpha = ra * r; ctx.fillStyle = YELLOW; rr(cx + cw + 6 * z, cy + 9 * z, BARW * z * v / amax, ch - 18 * z, 3 * z); ctx.fill(); }
+    }
+    for (const h of sh.hl || []) if (h.m === m.name) {
+      if (h.colAt) { const j = fillCol(h.colAt, t); if (j >= 0 && t >= .3) hl.push([[x0 + j * cw, y0, cw, m.rows * ch], a]); }
+      else hl.push([h.row != null ? [x0, y0 + h.row * ch, m.cols * cw, ch] : [x0, y0, m.cols * cw, m.rows * ch], ease(lin(t, h.t, h.t + .1)) * a]);
+    }
+  }
+  for (const [b, ha] of hl) { if (ha < .01) continue; ctx.globalAlpha = ha; rr(b[0] - 4 * z, b[1] - 4 * z, b[2] + 8 * z, b[3] + 8 * z, 9 * z); ctx.strokeStyle = YELLOW; ctx.lineWidth = 3; ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.restore();
+  zoom = z;
+}
+let zoom = 1;
+
+// ---------- caption card and controls ----------
+let fCol = 0; // the worked sum follows the column being filled (q₁ → q₃, z₁ → z₃)
+const curCol = () => { const h = shotOf().hl?.find(h => h.colAt); return h ? fillCol(h.colAt, p) : 0; };
+const atEnd = () => beat === 3 && shot === nShots(3) - 1 && p >= 1;
+function setCaption() {
+  const sh = shotOf();
+  $('beatname').textContent = `Beat ${beat + 1}/4 · ${BEATS[beat].name}`;
+  $('dots').innerHTML = BEATS[beat].shots.map((_, k) => `<i class="${k === shot ? 'on' : ''}"></i>`).join('');
+  $('say').innerHTML = sh.say(); $('formula').innerHTML = sh.f(fCol = curCol());
+  $('back').disabled = beat === 0 && shot === 0;
+  $('next').disabled = beat === 3 && shot === nShots(3) - 1;
+  $('play').textContent = playing ? '❚❚ Pause' : atEnd() ? '↺ Replay' : '▶ Play';
+}
+function go(b, s, q = 0) { beat = clamp(b, 0, 3); shot = clamp(s, 0, nShots(beat) - 1); p = q; closeSheet(); setCaption(); render(); }
+function step(d) { // next/back shot, across beats
+  let b = beat, s = shot + d;
+  if (s < 0) { if (b === 0) return; b--; s = nShots(b) - 1; } else if (s >= nShots(b)) { if (b === 3) return; b++; s = 0; }
+  go(b, s, RM.matches ? 1 : 0);
+}
+function togglePlay() {
+  if (!playing && atEnd()) go(0, 0);
+  playing = !playing; last = performance.now(); setCaption();
+}
+$('back').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('play').onclick = togglePlay;
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ') { e.preventDefault(); togglePlay(); } else if (e.key === 'Escape') closeSheet(); });
+function tick(now) {
+  if (playing) {
+    p += (now - last) / 1000 / DUR;
+    if (p >= 1 + HOLD / DUR) { if (beat === 3 && shot === nShots(3) - 1) { p = 1; playing = false; setCaption(); } else step(1); }
+  }
+  last = now; render(); if (curCol() !== fCol) $('formula').innerHTML = shotOf().f(fCol = curCol()); requestAnimationFrame(tick);
+}
+
+// ---------- touch: swipe = next/back beat, tap a cell = bottom sheet ----------
+const toLocal = e => { const r = cv.getBoundingClientRect(), k = L.stage[2] / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+const hitAt = ([x, y]) => hits.find(({ b }) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]);
+let down = null, swiped = false;
+app.addEventListener('pointerdown', e => { down = e.target.closest('button,a,#sheet') ? null : { x: e.clientX, y: e.clientY }; });
+app.addEventListener('pointerup', e => {
+  if (!down) return;
+  const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
+  swiped = Math.hypot(dx, dy) >= 10;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { const b = beat + (dx < 0 ? 1 : -1); if (b >= 0 && b <= 3) go(b, 0, RM.matches ? 1 : 0); }
+});
+// open on click, not pointerup: the click that follows a tap would otherwise land on the new scrim and close the sheet
+cv.addEventListener('click', e => { if (swiped) return; const h = hitAt(toLocal(e)); if (h) openSheet(h); });
+cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(toLocal(e)) ? 'pointer' : 'default'; });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+function explain(m, i, j) { // [title, value, formula html] for one cell
+  const vecSrc = ['Scol', 'Sccol', 'Acol'].includes(m.src), src = m.src || m.name, v = m.data[i][j];
+  const ti = m.row0 ?? (vecSrc ? QI : i), tj = vecSrc ? i : j, tok = s => `“${TOK[s]}”`;
+  if (src === 'X') { const r = m.name === 'xT' ? QI : i, c = m.name === 'xT' ? i : j; return [`x for ${tok(r)}, number ${c + 1}`, v, 'A toy input number, picked by hand. A real model learns these embeddings.']; }
+  if (src[0] === 'W') return [`W${sub(src[1])}, row ${i + 1}, column ${j + 1}`, v, 'A toy weight, picked by hand. A real model learns it in training.'];
+  if ('QKV'.includes(src)) { const c = { Q: 'k-q', K: 'k-k', V: 'k-v' }[src]; return [`${src.toLowerCase()} for ${tok(ti)}, part ${tj + 1}`, v, `x${sub(TOK[ti])} × column ${tj + 1} of W${sub(src)}:<br>${dot(X0[ti], 'k-tok', W['W' + src].map(r => r[tj]), c, v, c)}`]; }
+  if (src === 'S' || src === 'Scol') return [`score of ${tok(ti)} against ${tok(tj)}`, v, `q${sub(TOK[ti])} · k${sub(TOK[tj])} = ${dot(R.Q[ti], 'k-q', R.K[tj], 'k-k', v, 'k-w')}`];
+  if (src === 'Sccol') return [`scaled score, ${tok(ti)} against ${tok(tj)}`, v, `${B('k-w', fmt(R.S[ti][tj]))} ÷ √3 = ${B('k-w', fmt(v))}`];
+  if (src === 'A' || src === 'Acol') {
+    if (tj > ti) return [`weight of ${tok(ti)} on ${tok(tj)}`, v, `Masked: ${tok(tj)} comes after ${tok(ti)}, so the weight is exactly 0.`];
+    const e = R.Sc[ti].slice(0, ti + 1).map(Math.exp);
+    return [`weight of ${tok(ti)} on ${tok(tj)}`, v, `e${sub(fmt(R.Sc[ti][tj]))} ÷ (sum of e${sub('s/√3')} over the ${ti + 1} visible tokens)<br>= ${fmt(e[tj])} ÷ ${fmt(e.reduce((x, y) => x + y))} = ${B('k-w', fmt(v))}`];
+  }
+  return [`z for ${tok(ti)}, part ${tj + 1}`, v, `Σ a${sub('j')} v${sub('j')} = ${dot(R.A[ti].slice(0, ti + 1), 'k-w', R.V.slice(0, ti + 1).map(r => r[tj]), 'k-v', v, 'k-out')}`];
+}
+let wasPlaying = false;
+function openSheet({ m, i, j }) {
+  const [t, v, f] = explain(m, i, j);
+  $('sh-t').innerHTML = t; $('sh-v').textContent = fmt(v); $('sh-v').style.color = m.color; $('sh-f').innerHTML = f;
+  wasPlaying = playing; playing = false; setCaption();
+  app.classList.add('sheet'); $('sh-x').focus();
+}
+function closeSheet() { if (!app.classList.contains('sheet')) return; app.classList.remove('sheet'); if (wasPlaying) { playing = true; last = performance.now(); } wasPlaying = false; setCaption(); }
+$('sh-x').onclick = closeSheet; $('scrim').onclick = closeSheet;
+
+// ---------- test hook ----------
+window.proto = {
+  get beat() { return beat; }, get shot() { return shot; }, get p() { return p; }, get playing() { return playing; }, get zoom() { return zoom; },
+  get texts() { return texts; }, get stage() { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
+  beats: BEATS.map(b => ({ name: b.name, shots: b.shots.length })), weights: R.A[QI],
+  seek(b, s, q = 0) { playing = false; go(b, s, q); return texts; },
+  hits: () => { const r = cv.getBoundingClientRect(), k = r.width / L.stage[2]; return hits.map(h => ({ m: h.m.name, i: h.i, j: h.j, x: r.left + (h.b[0] + h.b[2] / 2) * k, y: r.top + (h.b[1] + h.b[3] / 2) * k })); },
+};
+addEventListener('resize', layout);
+RM.addEventListener?.('change', render);
+setCaption(); layout(); last = performance.now(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
