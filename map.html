@@ -33,6 +33,7 @@ button:disabled,button[aria-disabled=true]{opacity:.55;cursor:default;border-col
 #ctrl button{white-space:nowrap}
 #run{background:#58C4DD26;border-color:var(--blue);color:#d4f4ff;font-weight:600;white-space:nowrap}
 #jump{display:none;right:8px;font-size:14px;padding:6px 12px;border-color:var(--yellow);color:var(--yellow)}
+#swipe{right:12px;font-size:13px;color:var(--yellow);opacity:.85;pointer-events:none}
 #play{margin:0 0 4px;font-size:13px}
 #play details{margin-top:10px}
 #play summary{cursor:pointer;opacity:.85}
@@ -143,6 +144,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 </div>
 </div>
 <button id="jump" class="ui" hidden>Jump to output ⇥</button>
+<div id="swipe" class="ui" aria-hidden="true" hidden>Swipe for the rest →</div>
 <div id="note" class="ui">Toy model · drag to pan, scroll to zoom</div>
 <div id="hint" class="ui" role="note" title="Dismiss">Click any part to look inside, or press Run.</div>
 <dialog id="focus" aria-labelledby="ftitle">
@@ -150,7 +152,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   <header><h2 id="ftitle"></h2><span id="fstep"></span><button id="fclose" aria-label="Close focus view (Escape)">✕</button></header>
   <canvas id="fc" role="img"></canvas>
   <div id="fcap" class="say" aria-live="polite"></div>
-  <div id="fctrl"><button id="fback">← Back</button><button id="freplay">↻ Replay</button><button id="fnext">Next →</button><button id="frun">▶ Run in map</button><span id="flesson"></span></div>
+  <div id="fctrl"><button id="fback">← Back</button><button id="fplay">▶ Play component</button><button id="fnext">Next →</button><button id="frun">▶ Run in map</button><span id="flesson"></span></div>
 </div>
 </dialog>
 <script src="topics.js"></script>
@@ -293,7 +295,7 @@ const CAP = {
   embed:say('Embedding', `Each token becomes a ${K('emb','vector')}: ${K('pos','blue +')}, ${K('neg','red −')}.`),
   block:say('Block', `${K('ln','Normalize')}, ${K('v','attend')}, add. ${K('ln','Normalize')}, ${K('ffn','FFN')}, add.`),
   ln:it => it.id==='lnf' ? say('Final LayerNorm', `One last ${K('ln','rescale')} before scoring words.`) : say('LayerNorm', `Rescales a copy of each vector to ${K('ln','mean 0, spread 1')}.`),
-  attn:say('Attention', `Each token looks at itself and earlier ones. Thicker ${K('v','curve')} = more weight.`),
+  attn:say('Attention', `Each token looks at itself and earlier ones. Thicker ${K('w','curve')} = more weight.`),
   ffn:say('FFN', `A small ${K('ffn','neural net')} works on one token at a time.`),
   unembed:say('Unembedding', `The last vector gets ${K('out','one score per word')} (demo scores).`),
   out:() => say('Output', `Softmax turns demo scores into ${K('out','probabilities')}. ${decodeTxt(view)}`),
@@ -354,14 +356,16 @@ function viewRect(){
 }
 function fit(it, instant){
   const v = viewRect();
-  if (it.kind==='model' && v.w < v.h) it = {kind:'model', x:-12, y:-14, w:684, h:622};   // portrait: tokens + Block 1, pan or jump for the rest
+  const crop = it.kind==='model' && v.w < v.h;
+  if (crop) it = {kind:'model', x:-12, y:-14, w:684, h:622};   // portrait: tokens + Block 1, pan or jump for the rest
   else if (it.kind!=='model' && it.y <= TOP) it = {...it, y:-14, h:it.y+it.h+14};   // keep the prompt and column headers in view
   const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.06}[it.kind] || 1.4;
   tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
   tgt.x = it.x+it.w/2; tgt.y = it.y+it.h/2; tgt.cx = v.x+v.w/2; tgt.cy = v.y+v.h/2;
   if (instant || RM.matches) Object.assign(cam, tgt);
   const ct = Math.min(tgt.cy + it.h/2*tgt.s + 12, v.y + v.h + 10);   // caption right under the visual, same spot every time
-  capEl.style.top = ct + 'px'; $('#jump').style.bottom = H - ct + 8 + 'px';
+  capEl.style.top = ct + 'px'; $('#jump').style.bottom = $('#swipe').style.bottom = H - ct + 8 + 'px';
+  $('#swipe').hidden = !crop || loose || !$('#jump').hidden;   // first-load cue on phones: the rest of the model is off to the right
 }
 const toWorld = (sx,sy,c=cam) => ({x:(sx-c.cx)/c.s+c.x, y:(sy-c.cy)/c.s+c.y});
 function zoomAt(sx,sy,f){
@@ -376,7 +380,7 @@ function zoomAt(sx,sy,f){
 const runBtn = $('#run');
 const runLabel = () => runBtn.textContent = !run ? '▶ Run' : run.paused ? '▶ Resume' : '↻ Restart';
 const hideHint = () => { $('#hint').hidden = true; sessionStorage.hint = 1; };
-const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loose || sel.parent && sel.parent!=='model'); };
+const navUI = () => { $('#back').hidden = !sel.parent; $('#fit').hidden = !(loose || sel.parent && sel.parent!=='model'); if (loose) $('#swipe').hidden = true; };
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
 function select(it){
   if (run && !run.paused) { run.paused = true; runLabel(); }   // inspecting pauses the run
@@ -484,13 +488,18 @@ $('#reset').onclick = () => { resetText(); caption(capFor(sel)); };
 play.addEventListener('click', e => { if (e.target.closest('[aria-disabled=true]')) e.stopPropagation(); }, true);   // disabled-looking buttons keep keyboard focus
 addEventListener('keydown', e => {
   const typing = e.target.closest('button,input,select');
-  if (fd.open) { if (e.key==='ArrowRight') $('#fnext').click(); else if (e.key==='ArrowLeft') $('#fback').click(); return; }   // Escape closes the dialog natively
+  if (fd.open) {   // Escape closes the dialog natively; Tab wraps at its ends
+    if (e.key==='Tab') { const f = [...fd.querySelectorAll('button,a[href]')].filter(b => b.checkVisibility()), i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i===f.length-1) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0).focus(); } }
+    else if (e.key==='ArrowRight') $('#fnext').click(); else if (e.key==='ArrowLeft') $('#fback').click();
+    return;
+  }
   if (e.key==='Escape') back();
   else if (!typing && (e.key==='+'||e.key==='=')) zoomAt(tgt.cx, tgt.cy, 1.5);
   else if (!typing && e.key==='-') zoomAt(tgt.cx, tgt.cy, 1/1.5);
 });
 const route = () => {   // #attention, #output, any part id (#emb, #b1at) or kind (#embed, #ffn); #focus-<part> also opens its focus view
-  let h = decodeURIComponent(location.hash.slice(1)); const f = h.startsWith('focus-'); if (f) h = h.slice(6);
+  let h = decodeURIComponent(location.hash.slice(1)); const f = h.startsWith('focus-'); if (f) h = h.slice(6); else fd.close();
   const id = {attention:'b0at', output:'out'}[h] || h, it = byId[id] || items.find(c => c.kind===h && c.kind!=='model');
   if (it && !(it.lane >= tokens.length)) { select(it); if (f) openFocus(it); }
 };
@@ -611,9 +620,9 @@ const PART = {
     dots:(t,it,q) => [{i:q, x:along(it.x-60, it.x+it.w+60, t, 0, 1.4), y:LY(q)}]},
   attn:{dur:3.6, cap:it => { const q = q0(), w = forward().blocks[it.k].A[q].map((v,j) => [tokens[j], v]).sort((a,b) => b[1]-a[1]);
       return say('Attention alone', `query “${tokens[q]}”: ${K('w', words(w.slice(0,2).map(([t,v]) => [t, v.toFixed(2)])))}${w.length > 2 ? ', …' : ''}. Then it ${K('v','mixes values')}.`); },
-    dots:(t,it,q) => { const x0 = it.x+24, x1 = it.x+it.w-24, cx = it.x+it.w/2, y1 = LY(q), u = ease(clamp((t-1.2)/1.8)), v = 1-u;
-      return forward().blocks[it.k].A[q].map((w,j) => { const y0 = LY(j);   // weights grow at each key, then values ride the curves into the query
-        return {i:q, r:(.3+2.2*w)*clamp(t/.8), x:v*v*v*x0+3*v*v*u*cx+3*v*u*u*cx+u*u*u*x1, y:v*v*v*y0+3*v*v*u*y0+3*v*u*u*y1+u*u*u*y1}; }); }},
+    dots:(t,it,q) => { const x0 = it.x+24, x1 = it.x+it.w-24, u = ease(clamp((t-1.2)/1.8));
+      return forward().blocks[it.k].A[q].map((w,j) => { const [x,y] = bez(x0, LY(j), x1, LY(q), u);   // weights grow at each key, then values ride the curves into the query
+        return {i:q, r:(.3+2.2*w)*clamp(t/.8), x, y}; }); }},
   ffn:{dur:2.6, cap:it => { const A = forward().blocks[it.k].ffn[it.lane];
       return say('FFN alone', `“${tokens[it.lane]}” ${K('ffn', `lights ${A.h.filter(v => v > 0).length} of ${A.h.length}`)} hidden neurons. Their output is added back.`); },
     dots:(t,it) => [{i:it.lane, x:along(it.x-20, it.x+it.w+20, t, 0, 2), y:LY(it.lane)}]},
@@ -691,16 +700,18 @@ function chart(v, cx, cy, w, a, frame){   // bar chart of one vector around a ze
   X.setLineDash([6,5]); X.strokeStyle = COL.violet; X.lineWidth = 2; X.beginPath(); X.moveTo(cx-w/2, cy-mu*40); X.lineTo(cx+w/2, cy-mu*40); X.stroke(); X.setLineDash([]);
   if (frame) { rr(cx-w/2-8, cy-90, w+16, 180, 10); X.strokeStyle = frame; X.stroke(); }
   X.globalAlpha = 1;
-  text(`mean ${f2(mu)} · spread ${f2(Math.sqrt(va))}`, cx, cy+108, 14, COL.white, 'center', .8*a);
+  text(`mean ${f2(mu)}`, cx, cy+106, 14, COL.white, 'center', .8*a); text(`spread ${f2(Math.sqrt(va))}`, cx, cy+132, 14, COL.white, 'center', .8*a);   // two lines: fits phones
 }
 const uRow = w => vec(rng(hash('U'+w)), D, 1);   // stand-in unembedding row (the shown scores are demo scores)
+const udot = w => { const v = layerNorm(forward().hf[view.ctx.length-1]); return uRow(w).reduce((s,u,j) => s+u*v[j], 0); };   // one real dot product of the drawn vectors
 const COLS = LW => [LW*.13, LW*.5, LW*.87];
 const FOCUS = {
   embed:{beats:[
     () => say('Token', `Start with one token: ${K('tok', `“${tokens[q0()]}”`)}.`),
     () => say('Id', `It has an id in the vocabulary: ${N(tid(tokens[q0()]))}.`),
     () => say('Lookup', `The id picks one ${K('emb','row')} of the embedding table.`),
-    () => say('Vector', `Add a ${K('pos','position')} vector. Now it is ${K('emb', D+' numbers')}: ${N(f2(forward().h0[q0()][0]))}, …`)],
+    () => { const q = q0(), e = emb(tokens[q])[0], h = forward().h0[q][0];
+      return say('Vector', `Add a ${K('pos','position')} vector: ${K('emb', f2(e))} + ${K('pos', f2(h-e))} = ${N(f2(h))}. Now ${K('emb', D+' numbers')}.`); }],
     draw:(it, LW) => {
       const q = q0(), w = tokens[q], c = COLS(LW), e = emb(w), h0 = forward().h0[q], a1 = fap(1), a2 = fap(2), u = fap(3, 0, 1.1), u2 = fap(3, 1.3, .8);
       const vocab = [...new Set([...tokens, 'dog', 'blue', 'ran', 'of', 'sky'])].slice(0, 7).sort((a,b) => tid(a)-tid(b)), ry = r => 92+r*36, me = vocab.indexOf(w);
@@ -723,7 +734,7 @@ const FOCUS = {
   attn:{beats:[
     it => say('Query and keys', `Query ${K('q', `“${tokens[q0()]}”`)} looks at ${K('k','itself and earlier tokens')}.`),
     it => { const A = forward().blocks[it.k].A[q0()], j = A.indexOf(Math.max(...A));
-      return say('Weights', `One ${K('w','weight')} per key; they sum to 1. Biggest: “${tokens[j]}” ${N(A[j].toFixed(2))}.`); },
+      return say('Weights', `${K('w','Weights')} = softmax of demo scores, not Q·K. They sum to 1. Biggest: “${tokens[j]}” ${N(A[j].toFixed(2))}.`); },
     () => say('Values', `Each key carries a ${K('v','value')} vector, scaled by its weight.`),
     () => say('Mix', `The scaled values add up: a new vector for ${K('q', `“${tokens[q0()]}”`)}.`)],
     draw:(it, LW) => {
@@ -742,47 +753,51 @@ const FOCUS = {
         if (foc.b >= 3 && a3 < 1) { const [px,py] = bez(L0, y0, qx, qy, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
       });
       chip(`“${tokens[q]}”`, c[2], qy, COL.teal, 1, 104);
-      text('demo scores, not Q·K', (L0+qx)/2, 365, 13, COL.white, 'center', .5*a1);
       arrow(c[2], qy+24, c[2], oy-34, COL.orange, a4);
       text(`new “${tokens[q]}”`, c[2], oy-14, 15, COL.orange, 'center', a4);
       cells(mix(B.V), c[2]-72, oy, 18, 26, false, a4, COL.orange);
     }},
   unembed:{beats:[
     () => say('Final vector', `Start from the last token, ${K('tok', `“${view.ctx.at(-1)}”`)}, after the final ${K('ln','LayerNorm')}.`),
-    () => say('Compare', `Compare it with ${K('out','every word’s row')}: a dot product.`),
-    () => { const [w,p] = dist(view.ctx, 1)[0]; return say('Scores', `Each comparison gives one ${K('out','score')}. Demo: “${w}” ${N(f2(Math.log(p)))}.`); },
-    () => say('Softmax', `Softmax turns scores into ${K('out','probabilities')}: “${view.d[0][0]}” ${N(pct(view.d[0][1]))}.`)],
+    () => say('Compare', `Compare it with ${K('out','every word’s row')}: a dot product. “${view.d[0][0]}”: ${N(f2(udot(view.d[0][0])))}.`),
+    () => { const [w,p] = dist(view.ctx, 1)[0]; return say('Scores', `This toy shows preset ${K('out','demo scores')} instead: “${w}” ${N(f2(Math.log(p)))}.`); },
+    () => say('Softmax', `${view.temp===1 ? 'Softmax turns' : `Divide by T = ${view.temp.toFixed(1)}, then softmax turns`} scores into ${K('out','probabilities')}: “${view.d[0][0]}” ${N(pct(view.d[0][1]))}.`)],
     draw:(it, LW) => {
       const L = view.ctx.length-1, v = layerNorm(forward().hf[L]), d1 = dist(view.ctx, 1), c = COLS(LW), ry = j => 96+j*44, a1 = fap(1), a2 = fap(2), a3 = fap(3, 0, 1.2);
+      const T = foc.b===3 ? view.temp : 1;   // softmax beat: the score column shows score ÷ T, exactly what softmax reads
       head('Final vector', c[0], COL.violet); head('Every word', c[1], COL.yel, a1); head('Probabilities', c[2], COL.yel, a3);
+      text(T===1 ? 'demo score' : `score ÷ ${T.toFixed(1)}`, c[1]+80, 66, 13, COL.yel, 'center', a2);
       chip(`“${view.ctx[L]}”`, c[0], 66, COL.white, 1, 104);
       cells(v, c[0]-15, 104, 30, 26, true, 1, COL.violet);
       d1.forEach(([w,p],j) => {
         const oth = w==='Other', y0 = ry(j), b = view.d[j];
         if (!oth) { curve(c[0]+22, 208, c[1]-60, y0); X.strokeStyle = rgba(COL.yel, .35*fap(1, j*.12, .5)); X.lineWidth = 1.5; X.stroke(); }
-        text(w, c[1]-66, y0, 17, oth ? rgba(COL.white, .6) : COL.white, 'right', a1);
-        if (oth) text('10 rare words', c[1]-56, y0, 13, COL.white, 'left', .55*a1);
-        else { cells(uRow(w), c[1]-56, y0-10, 13, 20, false, a1); text(f2(Math.log(p)), c[1]+58, y0, 16, COL.yel, 'left', a2); }
+        text(oth ? 'Other (10)' : w, c[1]-66, y0, 17, oth ? rgba(COL.white, .6) : COL.white, 'right', a1);
+        if (oth) text('each', c[1]-56, y0, 13, COL.white, 'left', .55*a1);
+        else cells(uRow(w), c[1]-56, y0-10, 13, 20, false, a1, j===0 && foc.b===1 ? COL.white : null);
+        text(f2(Math.log(oth ? p/OTHER.length : p)/T), c[1]+58, y0, 16, COL.yel, 'left', a2);
         rr(c[2]-80, y0-10, Math.max(.1, 90*b[1]*a3), 20, 4); X.globalAlpha = a3; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
         text(pct(b[1]), c[2]+16, y0, 14, COL.white, 'left', .85*a3);
       });
-      text('demo scores', c[1]+80, 365, 13, COL.white, 'center', .5*a2);
+      text(`dot product: “${d1[0][0]}” row · vector = ${f2(udot(d1[0][0]))}`, c[1], 365, 13, COL.white, 'center', .7*a1);
     }},
   ln:{beats:[
     it => { const [mu,v] = moments(lnIn(it, q0())); return say('Input', `${K('tok', `“${tokens[q0()]}”`)} comes in: mean ${N(f2(mu))}, spread ${N(f2(Math.sqrt(v)))}.`); },
     () => say('Center', `Subtract the ${K('ln','mean')}: the bars now center on 0.`),
-    () => say('Scale', `Divide by the spread: ${K('ln','mean 0, spread 1')}.`)],
+    () => say('Scale', `Divide by the spread: ${K('ln','mean 0, spread ≈ 1')} before learned scale and shift.`)],
     draw:(it, LW) => {
-      const x = lnIn(it, q0()), [mu,va] = moments(x), sd = Math.sqrt(va), c = COLS(LW), a1 = fap(1), a2 = fap(2);
+      const x = lnIn(it, q0()), [mu,va] = moments(x), sd = Math.sqrt(va), c = COLS(LW), a1 = fap(1), a2 = fap(2), ph = LW < 700;
       const cur = x.map(e => (e-mu*a1)/(1+(sd-1)*a2));
-      head('In', c[0], COL.white); head(it.name, c[1], COL.violet); head('Out', c[2], COL.violet, a2);
-      chart(x, c[0], 190, 140, 1); chart(cur, c[1], 190, 230, 1, COL.violet); chart(layerNorm(x), c[2], 190, 140, a2);
-      text(foc.b===2 ? '÷ spread' : '− mean', c[1], 72, 18, COL.violet, 'center', foc.b ? fap(foc.b) : 0);
+      head('In', c[0], COL.white); head(it.name, c[1], COL.violet); head('Out', c[2], COL.violet, ph ? a1 : a2);
+      chart(x, c[0], 190, 140, 1);
+      if (ph) { chart(cur, c[2], 190, 140, a1, COL.violet); arrow(c[0]+90, 190, c[2]-90, 190, COL.violet, a1); }   // phones: the Out chart itself centers, then scales
+      else { chart(cur, c[1], 190, 230, 1, COL.violet); chart(layerNorm(x), c[2], 190, 140, a2); }
+      text(foc.b===2 ? '÷ spread' : '− mean', c[1], ph ? 166 : 72, 18, COL.violet, 'center', foc.b ? fap(foc.b) : 0);
     }},
   ffn:{beats:[
     it => say('Input', `${K('tok', `“${tokens[it.lane]}”`)} after LayerNorm: ${N(D)} numbers.`),
-    it => say('Hidden', `${N(12)} neurons; ${K('ffn', forward().blocks[it.k].ffn[it.lane].h.filter(v => v > 0).length+' light up')} (GELU > 0).`),
-    () => say('Output', `They combine into Δh, ${K('w','added back')} to the lane.`)],
+    it => say('Hidden', `${N(12)} neurons; ${K('ffn', forward().blocks[it.k].ffn[it.lane].h.filter(v => v > 0).length+' positive ones glow')} (GELU > 0).`),
+    it => say('Output', `They combine into a change ${K('w','Δh')}, added to ${K('tok', `“${tokens[it.lane]}”`)}’s vector.`)],
     draw:(it, LW) => {
       const A = forward().blocks[it.k].ffn[it.lane], {W1,W2} = FW[it.k], c = COLS(LW), a = [1, fap(1), fap(2)], col = [A.x, A.h, A.y];
       const pos = (l,j) => [c[l], 200+(j-(col[l].length-1)/2)*(l===1 ? 23 : 32)];
@@ -798,7 +813,8 @@ const FOCUS = {
     () => say('Scores', `Demo ${K('out','scores')}, divided by temperature T = ${N(view.temp.toFixed(1))}.`),
     () => say('Softmax', `Softmax makes them ${K('out','probabilities')}. With “Other”, they sum to 1.`),
     () => view.mode==='greedy' ? say('Pick', `Greedy takes the highest: ${K('out', `“${view.d[0][0]}”`)} ${N(pct(view.d[0][1]))}.`)
-      : say('Pick', `Sampling draws one token, weighted by the ${K('out','bars')}.`)],
+      : say('Pick', view.pick < 0 ? `Sampling draws one token, weighted by the ${K('out','bars')}. Not drawn yet.`
+        : `Sampling drew ${K('out', `“${view.d[view.pick][0]}”`)}, weighted by the bars.`)],
     draw:(it, LW) => {
       const d1 = dist(view.ctx, 1), c = COLS(LW), ry = j => 96+j*44, a1 = fap(1, 0, 1.2), a2 = fap(2), pk = view.mode==='greedy' ? 0 : view.pick;
       head('Scores ÷ T', c[0], COL.yel); head('Softmax', c[1], COL.yel, a1); head('Probabilities', c[2], COL.yel, a1);
@@ -808,6 +824,7 @@ const FOCUS = {
         rr(c[2]-80, y0-10, Math.max(.1, 90*b*a1), 20, 4); X.globalAlpha = a1; X.fillStyle = j===0 ? COL.yel : w==='Other' ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
         text(pct(b), c[2]+16, y0, 14, COL.white, 'left', .85*a1);
         if (j===pk) { X.globalAlpha = a2; rr(c[2]-90, y0-17, 166, 34, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
+      if (pk < 0) text('sampling: not drawn yet', c[1], 365, 14, COL.yel, 'center', .8*a2);
       arrow(c[1]-90, 206, c[1]+90, 206, COL.yel, a1); text('e^(score) / sum', c[1], 186, 15, COL.yel, 'center', a1);
     }},
 };
@@ -824,9 +841,9 @@ function drawFocus(){
     FOCUS[foc.it.kind].draw(foc.it, LW);
   } finally { X = X0; cam.s = s0; minFont = 0; }
 }
-function beat(b){
+function beat(b, auto=false){   // auto: part of ▶ Play component, which steps on by itself
   const F = FOCUS[foc.it.kind], n = F.beats.length, last = b >= n-1;
-  foc.b = clamp(b, 0, n-1); foc.t = 0;
+  foc.b = clamp(b, 0, n-1); foc.t = 0; foc.auto = auto;
   const html = F.beats[foc.b](foc.it);
   $('#fcap').innerHTML = `<div>${html}</div>`; fcv.setAttribute('aria-label', $('#fcap').textContent);
   $('#fstep').textContent = `${foc.b+1} / ${n}`;
@@ -840,6 +857,7 @@ function openFocus(it){
   $('#ftitle').textContent = nameOf(it);
   const t = topicById(TOPIC[it.kind]), url = t && topicUrl(t);
   $('#flesson').innerHTML = url ? `<a class="btn" href="${url}">▶ Open lesson</a>` : '';
+  $('#fplay').hidden = RM.matches;   // reduced motion: no autoplay, Back/Next only
   if (!fd.open) fd.showModal();
   sizeFocus(); beat(0); $('#fnext').focus();
 }
@@ -851,9 +869,9 @@ fd.addEventListener('close', () => {
 });
 fd.addEventListener('click', e => { if (e.target===fd) fd.close(); });   // a click on the dimmed backdrop
 $('#fclose').onclick = () => fd.close();
-$('#fback').onclick = () => foc.b > 0 && beat(foc.b-1);
+$('#fback').onclick = () => { foc.auto = false; if (foc.b > 0) beat(foc.b-1); };
 $('#fnext').onclick = () => beat(foc.b < FOCUS[foc.it.kind].beats.length-1 ? foc.b+1 : 0);
-$('#freplay').onclick = () => beat(foc.b);
+$('#fplay').onclick = () => beat(0, true);
 $('#frun').onclick = () => { const it = foc.it; fd.close(); select(it); $('#prun').click(); };
 $('#pfocus').onclick = () => openFocus(sel);
 
@@ -1063,7 +1081,7 @@ function frame(now){
   for (const key of ['x','y','cx','cy']) cam[key] += (tgt[key]-cam[key])*k;
   cam.s = Math.exp(Math.log(cam.s) + (Math.log(tgt.s)-Math.log(cam.s))*k);
   step(dt); stepPart(dt); P = prun ? partDots() : particles();
-  if (foc) { foc.t += dt; drawFocus(); }
+  if (foc) { foc.t += dt; if (foc.auto && foc.t > 3.2 && foc.b < FOCUS[foc.it.kind].beats.length-1) beat(foc.b+1, true); drawFocus(); }
   for (let i=0;i<6;i++) laneA[i] += ((i<tokens.length ? 1 : .15)-laneA[i])*k;
   attnF += ((sel.kind==='attn' ? 1 : 0)-attnF)*k;
   BX.forEach((_,i) => { const b = byId['b'+i]; bF[i] += ((sel===b || sel.parent===b.id ? 1 : da(b, 520, 820))-bF[i])*k; });

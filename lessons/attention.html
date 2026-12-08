@@ -8,8 +8,8 @@
 <title>Self-attention, step by step</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
-/* caption colors = canvas colors in this lesson: Q is teal, X and Z are white */
-.k-q{color:var(--teal)}.k-emb,.k-out{color:var(--fg)}
+/* caption colors = canvas colors in this lesson: X and Z are white (Q teal comes from ui.css) */
+.k-emb,.k-out{color:var(--fg)}
 :root{--bg:#0b0d10;--blue:#58C4DD;--yellow:#F4D345;--teal:#5CD0B3;--red:#FC6255;--orange:#FF862F;--fg:#ececec}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden}
@@ -764,8 +764,10 @@ function showPop(h, sx, sy, focus) {
   const btn = pop.querySelector('[data-m]');
   if (btn) btn.onclick = () => { showMath = !showMath; pop.classList.toggle('showmath', showMath); btn.textContent = (showMath ? 'Hide' : 'Show') + ' math'; place(); };
 }
+const hitAt = e => hits(t).find(h => e.clientX >= h.x && e.clientX < h.x + h.s && e.clientY >= h.y && e.clientY < h.y + h.s);
+cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(e) ? 'pointer' : 'default'; }); // pointer only over inspectable cells
 cv.addEventListener('pointerdown', e => {
-  const h = hits(t).find(h => e.clientX >= h.x && e.clientX < h.x + h.s && e.clientY >= h.y && e.clientY < h.y + h.s);
+  const h = hitAt(e);
   if (!h) return hidePop();
   if (playing) setPlaying(false);
   showPop(h, e.clientX, e.clientY);
