@@ -49,13 +49,13 @@ a{color:var(--blue)}
 #fv{padding:0;border:1px solid #ffffff26;border-radius:18px;background:#0e1116;color:var(--fg);width:min(1180px,96vw);height:min(800px,94dvh);max-width:none;max-height:none;box-shadow:0 20px 80px #000c}
 #fv::backdrop{background:#05070acc;backdrop-filter:blur(6px)}
 #fv .in{display:grid;grid-template-rows:auto 1fr auto;height:100%}
-#fv header{position:relative;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:12px 62px 6px 20px}
+#fv header{position:relative;z-index:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:12px 62px 6px 20px}
 #fv h2{margin:0;font-size:19px;font-weight:650}
 #fv h2 span{color:#9aa3ad;font-weight:600;margin-right:6px}
 #fv header em{font-style:normal;font-size:14px;color:#8a929c}
 #fv .x{top:8px;right:10px}
 #fstage{position:relative;min-height:0}
-#fc{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fc,#femb{position:absolute;inset:0;width:100%;height:100%;display:block;border:0}
 #fv footer{display:grid;justify-items:center;gap:8px;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}
 #fcap{margin:0;min-height:2.9em;text-align:center}
 #flink{margin:0}
@@ -97,7 +97,7 @@ a{color:var(--blue)}
 <dialog id="fv" aria-labelledby="ft">
   <div class="in">
     <header><h2 id="ft"></h2><em id="fhon"></em><button id="fx" class="x" aria-label="Close focus view">✕</button></header>
-    <div id="fstage"><canvas id="fc" aria-label="Focus view diagram"></canvas></div>
+    <div id="fstage"><canvas id="fc" aria-label="Focus view diagram"></canvas><iframe id="femb" title="Self-attention animation" hidden></iframe></div>
     <footer>
       <div id="fprog" class="prog" aria-hidden="true"></div>
       <p id="fcap" class="say" aria-live="polite"></p>
@@ -140,9 +140,8 @@ const DIST = [
   [['.', .52], ['and', .21], [',', .09], ['there', .04], ['in', .03]],
   [['She', .29], ['The', .22], ['It', .18], ['Then', .08], ['A', .05]],
   [['purred', .36], ['slept', .21], ['smiled', .12], ['yawned', .06], ['sat', .05]]];
-// Attention of " the" over itself and earlier tokens: real softmax of illustrative scores.
-const ASC = [0, 1.92, 1.04, 0.51, 1.47], ATT = (() => { const e = ASC.map(Math.exp), s = e.reduce((a, b) => a + b); return e.map(v => v / s); })();
-const AV1 = [0.2, 0.9, -0.3, 0.1, 0.6]; // first number of each value vector
+// Attention of " the" over itself and earlier tokens: the self-attention lesson's scaled scores q·k/√3, so the main view and the embedded lesson agree.
+const ASC = [-0.4126, -1.1651, 0.6834, 0.3021, 0.0066], ATT = (() => { const e = ASC.map(Math.exp), s = e.reduce((a, b) => a + b); return e.map(v => v / s); })();
 
 const NAMES = ['big-picture', 'tokens', 'vectors', 'blocks', 'attention', 'ffn', 'scores', 'pick'];
 const STEPS = [
@@ -790,55 +789,13 @@ const FOCUS = [
       if (u > 0 && u < 1) { const passedN = [0, 1, 2].filter(b => pos >= zo.m0 + b * (S + gap) + S - Math.min(26, S * .14)).length; const [x, y] = fpt(pos, cc); vcells(x, y, run[passedN], 16, 1, fhz); }
       const oa = B(2); if (oa > 0) { const [co, ho] = vfit(zu.r.w - 8, zu.r.h - 8, 4, 54), p = fpt(zu.mc, zu.cc); vcells(p[0], p[1], run[3], co, oa, ho); }
     } },
-  { title: 'Inside a block: attention', hon: 'illustrative weights', topic: 'attention', z: [1.15, 1.25, 1], beats: [
-      'From its vector, each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).',
-      '<b class="k-q">“the”</b> sends a query. Each <b class="k-k">key</b>, its own and earlier ones, gets a match score.',
-      'Softmax turns scores into <b class="k-w">weights</b> that sum to 1. Later tokens are hidden.',
-      'The output is the <b class="k-w">weighted</b> mix of <b class="k-v">values</b>. Here is its first number.'],
-    draw(Z, B) {
-      const [zi, zo, zu] = Z, n = 6, w2 = ATT.map(w => +w.toFixed(2)), prod = w2.map((w, i) => +(w * AV1[i]).toFixed(2)), total = prod.reduce((a, b) => a + b, 0);
-      const sl = Math.min(fhz ? 70 : 80, (fhz ? zi.X : zi.X) / n), size = fhz ? (sl < 40 ? 14 : 17) : 15;
-      zhead(zi, fhz ? 'Tokens · keys · values' : 'Tokens, keys, values');
-      zhead(zo, B(2) > .5 ? 'Weights · Σ = 1.00' : 'Match scores: query · key', B(2) > .5 ? C.yellow : C.mute);
-      zhead(zu, 'Weighted mix (1st number)', C.mute, B(3) > 0 ? 1 : .4);
-      FX.att = { q: 4, keys: [], w: [] };
-      for (let i = 0; i < n; i++) {
-        const c = slot(zi, n, i, fhz ? 70 : 80), ghost = i == 5, q = i == 4, P = m => fpt(m, c);
-        const mChip = zi.m0 + zi.L * (fhz ? .22 : .2), mK = zi.m0 + zi.L * (fhz ? .58 : .55), mV = zi.m0 + zi.L * (fhz ? .84 : .86);
-        if (ghost) { chip('later', ...P(mChip), size, C.mute, .55, { dash: 1, tcol: C.mute }); g.globalAlpha = .7; txt('hidden', ...P(lerp(zo.m0, zo.m1, fhz ? .15 : .12)), 14, C.mute); g.globalAlpha = 1; continue; }
-        chip(BASE[i][0].trim(), ...P(mChip), size, q ? C.teal : '#ffffff88', 1, { lw: q ? 2.4 : 1.4, fill: q ? rgba(C.teal, .15) : undefined });
-        const [kx, ky] = P(mK), ka = seg(B(0), .1 + .07 * i, .4 + .07 * i), va = seg(B(0), .4 + .07 * i, .7 + .07 * i);
-        g.globalAlpha = ka; rr(kx - 13, ky - 13, 26, 26, 6); g.fillStyle = rgba(C.violet, .2); g.fill(); g.strokeStyle = C.violet; g.lineWidth = 1.3; g.stroke(); txt('k', kx, ky, 14, C.violet, 'center', 700);
-        g.globalAlpha = va; txt(fmt(AV1[i], 1), ...P(mV), 15, C.orange, 'center', 700); g.globalAlpha = 1;
-        // query → key: score
-        const sa = seg(B(1), .1 + .12 * i, .4 + .12 * i), [sx, sy] = P(zo.m0 + zo.L * (fhz ? .14 : .1));
-        if (sa > 0) txt(ASC[i].toFixed(2), sx, sy, 15, C.fg, 'center', 600);
-        // weight bar (yellow)
-        const wa = seg(B(2), .05 * i, .6 + .05 * i), m0 = zo.m0 + zo.L * (fhz ? .3 : .24), len = (zo.L * (fhz ? .5 : .52)) * w2[i] / .41 * wa, th = Math.min(18, sl * .4);
-        if (wa > 0) {
-          const R = frect(m0, m0 + Math.max(2, len), c - th / 2, c + th / 2); g.globalAlpha = 1; rr(R.x, R.y, R.w, R.h, 4); g.fillStyle = rgba(C.yellow, .85); g.fill();
-          txt(w2[i].toFixed(2), ...P(m0 + len + (fhz ? 26 : 14)), 15, C.yellow, 'center', 700);
-        }
-        FX.att.keys.push(i); FX.att.w.push(ATT[i]);
-        // weight × value
-        const pa = seg(B(3), .06 * i, .5 + .06 * i);
-        if (pa > 0) {
-          const full = `${w2[i].toFixed(2)}×${fmt(AV1[i], 1)}=${fmt(prod[i])}`, fits = fhz && tw('0.17×−0.3=−0.05', 15) < zu.L * .62;
-          g.globalAlpha = pa; txt(fits ? full : fmt(prod[i]), ...P(zu.m0 + zu.L * (fhz ? .3 : .12)), 15, C.fg, 'center', 600); g.globalAlpha = 1;
-        }
-      }
-      { // column labels: above the first row on wide screens, in the empty "later" column on phones
-        const mK = zi.m0 + zi.L * (fhz ? .58 : .55), mV = zi.m0 + zi.L * (fhz ? .84 : .86), s0 = slot(zi, n, 0, fhz ? 70 : 80);
-        const gap = slot(zi, n, 1, fhz ? 70 : 80) - s0, lc = fhz && gap >= 50 ? s0 - .75 * gap : slot(zi, n, 5, fhz ? 70 : 80);
-        g.globalAlpha = seg(B(0), .1, .4); txt('key', ...fpt(mK, lc), 14, C.violet, 'center', 700);
-        g.globalAlpha = seg(B(0), .4, .7); txt('value', ...fpt(mV, lc), 14, C.orange, 'center', 700);
-        const [qx, qy] = fpt(mK, slot(zi, n, 4, fhz ? 70 : 80));   // the query of "the"
-        g.globalAlpha = seg(B(0), .75, .95); txt(!fhz || fpt(mV, 0)[0] - qx > tw('query', 15) + 40 ? 'query' : 'q', ...(fhz ? [qx + 20, qy] : [qx, qy + 26]), 15, C.teal, fhz ? 'left' : 'center', 800); g.globalAlpha = 1;
-      }
-      const ta = seg(B(3), .65, 1);
-      if (ta > 0) { const p = fpt(zu.m0 + zu.L * (fhz ? .78 : .62), zu.cc); g.globalAlpha = ta; txt('Σ =', p[0] - (fhz ? 0 : 52), fhz ? p[1] - 34 : p[1], 15, C.mute, 'center', 600); pill(fmt(total), fhz ? p[0] : p[0] + 10, p[1], 24, C.orange, ta, rgba(C.orange, .12), 750); }
-      FX.att.total = fmt(total);
-    } },
+  { title: 'Inside a block: attention', hon: 'toy numbers, same as the lesson', topic: 'attention',
+    embed: 'lessons/attention.html?embed&q=4', steps: ['qkv', 'scores', 'softmax', 'mix'], durs: [15.7, 12.5, 8.5, 13.5],   // the lesson's own animation, one lesson step per beat
+    beats: [
+      'Each token makes a <b class="k-q">query</b> (what it seeks), <b class="k-k">key</b> (what it offers), <b class="k-v">value</b> (what it passes on).',
+      '<b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: how well a query matches each key.',
+      'Softmax turns each row into <b class="k-w">weights</b> that sum to 1. Later tokens get 0.',
+      'Output <b class="k-out">z</b> of <b class="k-q">“the”</b> = weighted mix of the <b class="k-v">values</b>.'] },
   { title: 'Inside a block: feed-forward', hon: 'real tiny network, made-up weights', topic: 'block', z: [.75, 1.8, 1.25], zp: [.5, 1.2, 1.4], beats: [
       'Each token is processed <b class="k-ffn">alone</b>. Its 4 numbers expand to 8.',
       'GELU keeps <b class="k-pos">positives</b> and damps <b class="k-neg">negatives</b> toward 0.',
@@ -956,13 +913,16 @@ function drawFocus() {
   const F = FOCUS[fs], now = fFrozen || performance.now(), fp = fRun ? clamp((now - fT0) / fDur) : 1;
   const B = i => i < fb ? 1 : i > fb ? 0 : fp, mg = g;
   g = fctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, FW, FH);
-  try { F.draw(zones(!fhz && F.zp || F.z), B); } finally { g = mg; }
+  try { F.draw?.(zones(!fhz && F.zp || F.z), B); } finally { g = mg; }
   [...$('#fprog').children].forEach((el, j) => el.firstChild.style.width = (j < fb ? 100 : j == fb ? fp * 100 : 0) + '%');
   return fp;
 }
-function beat(i) {
+const femb = $('#femb'), emb = () => femb.contentWindow?.embed;
+function embSync() { const F = FOCUS[fs]; if (F.embed && fv.open) emb()?.go(F.steps[fb], fRun && !fFrozen); }
+femb.onload = () => { if (fRun) fT0 = performance.now(); embSync(); };
+function beat(i, run = true) {
   const F = FOCUS[fs]; fb = clamp(i, 0, F.beats.length - 1); clearTimeout(fTimer);
-  fFrozen = 0; fT0 = performance.now(); fDur = RM.matches ? 0 : 2400; fRun = fDur > 0; fDirty = true;
+  fFrozen = 0; fT0 = performance.now(); fDur = RM.matches || !run ? 0 : F.durs ? F.durs[fb] * 1000 : 2400; fRun = fDur > 0; fDirty = true; embSync();
   $('#fcap').innerHTML = `<span class="lead">Beat ${fb + 1} of ${F.beats.length}</span>${F.beats[fb]}`;
   $('#fback').disabled = fb == 0; $('#fnext').disabled = fb == F.beats.length - 1;
   if (!fRun) beatDone(); playLabel();
@@ -983,26 +943,27 @@ function openFocus(s = Math.min(step, 7)) {
   $('#ft').innerHTML = `<span>${s ? s + ' ·' : ''}</span>${F.title}`; $('#fhon').textContent = F.hon;
   $('#fprog').innerHTML = '<i><b></b></i>'.repeat(F.beats.length);
   $('#flink').innerHTML = lessonLink(F.topic); linkTopics($('#flink'));
+  fcv.hidden = !!F.embed; femb.hidden = !F.embed; if (F.embed && !femb.src) femb.src = F.embed;
   if (!fv.open) fv.showModal();
   fitFocus(); setPlay(false); beat(0); $('#fplay').focus(); setHash();
 }
-function closeFocus() { if (!fv.open) return; setPlay(false); fv.close(); }
+function closeFocus() { if (!fv.open) return; setPlay(false); emb()?.play(false); fv.close(); }
 fv.addEventListener('close', () => { setPlay(false); fRun = false; $('#focus').focus(); setHash(); });
 fv.addEventListener('click', e => { if (e.target == fv) closeFocus(); });   // a click on the blurred backdrop
 $('#fx').onclick = closeFocus;
 $('#fplay').onclick = () => {   // Pause freezes the beat; Play resumes it (or moves on); Replay restarts
-  if (fPlay) { if (fRun) fFrozen = performance.now(); return setPlay(false); }
+  if (fPlay) { if (fRun) { fFrozen = performance.now(); emb()?.play(false); } return setPlay(false); }
   const replay = !fRun && fb == FOCUS[fs].beats.length - 1;
   setPlay(true);
-  if (fFrozen) { fT0 += performance.now() - fFrozen; fFrozen = 0; fDirty = true; }
+  if (fFrozen) { fT0 += performance.now() - fFrozen; fFrozen = 0; fDirty = true; if (FOCUS[fs].embed) emb()?.play(true); }
   else if (!fRun) beat(replay ? 0 : fb + 1);
 };
 $('#fnext').onclick = () => { setPlay(false); beat(fb + 1); };
-$('#fback').onclick = () => { setPlay(false); beat(fb - 1); fRun = false; fDirty = true; };
+$('#fback').onclick = () => { setPlay(false); beat(fb - 1, false); };
 fv.addEventListener('keydown', e => {
   if (e.key == 'ArrowRight' && !$('#fnext').disabled) { e.preventDefault(); $('#fnext').click(); }
   if (e.key == 'ArrowLeft' && !$('#fback').disabled) { e.preventDefault(); $('#fback').click(); }
-  if ((e.key == 'f' || e.key == 'F') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeFocus(); }
+  if ((e.key == 'f' || e.key == 'F' || e.key == 'Escape') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeFocus(); }
 });
 function fitFocus() {
   const r = $('#fstage').getBoundingClientRect(); if (!r.width) return;
@@ -1039,7 +1000,7 @@ requestAnimationFrame(frame);
 // for checks and screenshots
 window.tour = { get step() { return step; }, get k() { return k; }, get beat() { return fb; }, FX, ATT, SM, CONT, NAMES, EMB, POS1, X0, GEN_STAGES, STEPS,
   jump(s, p = 1, gens = 0) { go(s, false); for (let i = 0; i < gens; i++) { kind = 'gen'; step = 8; from = 8; k++; } if (gens) { caption(); ui(); } if (p < 1) { from = Math.max(0, s - 1); start(STEPS[s].dur); t0 = performance.now() - p * dur; } dirty = true; },
-  focus: openFocus, beatAt(i, p = 1) { setPlay(false); beat(i); if (p < 1) { fRun = true; fDur = 2400; fT0 = performance.now() - p * fDur; } else fRun = false; fDirty = true; playLabel(); } };
+  focus: openFocus, beatAt(i, p = 1) { setPlay(false); beat(i, false); if (p < 1) { fRun = true; fDur = 2400; fT0 = performance.now() - p * fDur; } else fRun = false; fDirty = true; playLabel(); } };
 </script>
 </body>
 </html>

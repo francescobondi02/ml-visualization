@@ -23,6 +23,7 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #top>a.where:hover{color:#fff;box-shadow:none}
 #top>a.where svg{vertical-align:-2px}
 #cap a,.lead a{color:var(--blue)}
+body.embed #top,body.embed #dock{display:none} /* ?embed: only the animation, driven by map.html */
 .soon{color:#8a8f98;font-size:.85em}
 #steps{flex:1;display:flex;gap:4px;margin:0;padding:2px;list-style:none;overflow-x:auto;scrollbar-width:none}
 #steps::-webkit-scrollbar{display:none}
@@ -313,6 +314,7 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
+const QP = new URLSearchParams(location.search), EMBED = QP.has('embed'); document.body.classList.toggle('embed', EMBED); // ?embed&q=<token>: the tour's Focus view
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)'); let still = RMQ.matches; // reduced motion: no autoplay, each step shows its end state
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -409,6 +411,7 @@ function layout() {
   if (PHONE !== ($('mathd').parentElement === $('nav'))) PHONE ? $('nav').insertBefore($('mathd'), $('next')) : $('dock').insertBefore($('mathd'), $('nav')); // phone: "Why?" sits in the bottom bar
   const dk = $('dock'), sd = side && mode === 'watch';
   const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
+  if (EMBED) { TB = 0; H = VH; SX = VW; }
   document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
   portrait = PHONE ? SX < H : VW < VH;
   const L = layouts(portrait, PHONE); FIT = {};
@@ -748,6 +751,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 addEventListener('keydown', e => { // ← → and PageUp/PageDown move between steps, except inside controls that use those keys; PageUp/PageDown scroll Free play and Takeaways
+  if (EMBED) return frameElement?.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true })); // keys belong to the tour's Focus view
   if (e.key === 'Escape') { if (PHONE && $('mathd').open) $('mathd').open = false; return hidePop(); }
   if (sheet) { // phones: Tab wraps inside the open sheet, no step keys behind it
     const f = [...sheet.querySelectorAll('button,a[href],input,select')].filter(x => x.getClientRects().length), a = document.activeElement;
@@ -759,7 +763,7 @@ addEventListener('keydown', e => { // ← → and PageUp/PageDown move between s
   e.preventDefault(); go(step + d);
 });
 addEventListener('resize', () => { layout(); showChip(); }); // also orientation changes
-const showChip = () => chips[step].scrollIntoView({ block: 'nearest', inline: 'center' }); // after layout(): the phone bar width depends on it
+const showChip = () => EMBED || chips[step].scrollIntoView({ block: 'nearest', inline: 'center' }); // after layout(): the phone bar width depends on it
 
 // ---------- inspection: every visible number cell can be clicked or reached by keyboard ----------
 function hits(t) {
@@ -901,7 +905,7 @@ window.openPop = (b, i, j, math) => { // screenshot hook
 
 // ---------- PLAY: one state → attention() → every view, recomputed on each change ----------
 const VOCAB = { The: X0[0], cat: X0[1], sat: X0[2], on: X0[3], the: X0[4], dog: [0.9, 0.3, -0.2, 0.6], mat: [-0.4, 0.5, 0.3, 0.9], ran: [0.3, 0.9, 0.1, -0.3], it: [0.2, -0.1, 0.8, 0.1] };
-const fresh = () => ({ tok: [...TOK0], X: X0.map(r => [...r]), q: 2, mask: true, scale: true, temp: 1, head: 2 }); // head: 0, 1 or 2 = both
+const fresh = () => ({ tok: [...TOK0], X: X0.map(r => [...r]), q: +(QP.get('q') ?? 2), mask: true, scale: true, temp: 1, head: 2 }); // head: 0, 1 or 2 = both
 let PS = fresh(), PR;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const fmtN = v => fmt(v, Math.abs(v) >= 9.95 ? 1 : 2);
@@ -1149,6 +1153,7 @@ new ResizeObserver(() => layout()).observe($('dock'));
 const setStill = () => { still = RMQ.matches; document.body.classList.toggle('still', still); if (still && playing) seek(span()[1]); }; // switched on mid-step: hold the step's end state
 setStill(); RMQ.onchange = setStill;
 update(); go(fromHash());
+window.embed = { go(id, run) { go(STEPS.findIndex(s => s.id === id)); if (!run) seek(span()[1]); }, play: setPlaying }; // map.html Focus: show a step, pause or resume
 requestAnimationFrame(tick);
 </script>
 </body>
