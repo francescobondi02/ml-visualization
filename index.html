@@ -20,10 +20,19 @@ header p{margin:8px auto 22px;max-width:620px;color:rgba(236,236,236,.75);font-s
 .cta:focus-visible{outline:none;background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}
 main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
 .lead{margin:0 auto 28px;max-width:620px;text-align:center;color:var(--mute)}
-/* the path: cards zigzag along a rail, in learning order */
-#path{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;row-gap:12px}
-#path::before{content:'';position:absolute;left:50%;top:20px;bottom:20px;width:2px;margin-left:-1px;background:linear-gradient(var(--teal),rgba(88,196,221,.5) 30%,rgba(255,255,255,.1))}
-.stop{position:relative;grid-row:var(--r)/span 2}
+/* the path: two parts, each a rail of cards that zigzag in learning order */
+#path{counter-reset:stop}
+.part{position:relative;--pc:var(--teal);--pc2:var(--blue)}
+.part2{--pc:var(--violet);--pc2:var(--orange);margin-top:20px}
+.part::before{content:'';position:absolute;left:50%;top:0;bottom:20px;width:2px;margin-left:-1px;background:linear-gradient(var(--pc),var(--pc2) 45%,rgba(255,255,255,.1))}
+.part2::after{content:'';position:absolute;left:50%;margin-left:-1px;top:-40px;height:40px;border-left:2px dashed rgba(255,255,255,.25)}
+.part-head{position:relative;max-width:560px;margin:0 auto 22px;padding:16px 22px 14px;text-align:center;border-radius:16px;border:1px solid var(--pc);background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,0)),#0f1318;box-shadow:0 0 30px color-mix(in srgb,var(--pc) 22%,transparent)}
+.part-no{display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0b0d10;background:var(--pc)}
+.part-head h3{margin:8px 0 2px;font-size:21px;font-weight:650}
+.part-head h3 small{font-size:15px;font-weight:500;color:var(--pc)}
+.part-head p{margin:0;color:rgba(236,236,236,.72);font-size:14.5px}
+.rail{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;row-gap:12px}
+.stop{position:relative;grid-row:var(--r)/span 2;counter-increment:stop}
 .stop:nth-child(odd){grid-column:1}.stop:nth-child(even){grid-column:2}
 .stop::before{content:'';position:absolute;top:50%;width:36px;height:2px;background:rgba(255,255,255,.12)}
 .stop::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:#20252c;border:2px solid #3a4049}
@@ -31,6 +40,9 @@ main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
 .stop:nth-child(even)::before{left:-36px}.stop:nth-child(even)::after{left:-43px}
 .live::before{background:rgba(92,208,179,.5)}
 .live::after{background:var(--teal);border-color:#bff3e5;box-shadow:0 0 12px var(--teal)}
+.fix{margin:7px 0 0;padding:6px 0 0 10px;border-left:2px solid var(--violet);font-size:13.5px;line-height:1.4}
+.fix span{display:block;color:rgba(236,236,236,.85)}
+.fix b{font-weight:650}.fix .base{color:var(--red)}.fix .up{color:var(--teal)}
 .card{display:flex;gap:14px;align-items:center;height:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
 a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
 .card canvas{flex:none;width:132px;height:88px;border-radius:9px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
@@ -39,8 +51,11 @@ a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px r
 .num{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;font-size:12px;vertical-align:1px;background:rgba(255,255,255,.08);color:var(--mute)}
 .live .num{background:rgba(92,208,179,.18);color:var(--teal)}
 .tag{display:inline-block;margin-top:7px;font-size:12.5px;font-weight:600;color:var(--blue)}
-.later .card{opacity:.6;filter:saturate(.35)}
+.later .card canvas{opacity:.5;filter:saturate(.35)}
 .later .tag{color:var(--mute);font-weight:500}
+html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.part-head h3{scroll-margin-top:16px}
+.jump{display:flex;justify-content:center;gap:10px;margin:4px 0 20px}.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.14);color:var(--fg);text-decoration:none;font-size:14px;font-weight:600}.jump a:last-child{border-color:rgba(177,137,255,.5)}
 .start .card{border-color:rgba(92,208,179,.6);box-shadow:0 0 20px rgba(92,208,179,.18)}
 .start .tag{color:var(--teal)}
 .badge{position:absolute;top:-10px;left:14px;z-index:1;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#10261f;background:var(--teal)}
@@ -48,10 +63,10 @@ a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px r
 footer{margin-top:56px;padding-top:18px;padding-bottom:calc(36px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:13px;text-align:center}
 footer a{color:inherit}
 /* touch screens: 44px targets, 14px text */
-@media (pointer:coarse),(max-width:760px){
+@media (pointer:coarse),(max-width:760px),(max-height:500px){
   .cta{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;font-size:16px}
   a.card:active{border-color:var(--blue)}
-  .card p,.tag,.badge{font-size:14px}
+  .card p,.tag,.badge,.part-no{font-size:14px}
   .num{width:26px;height:26px;font-size:14px}
   footer{font-size:14px}
   footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px}
@@ -61,9 +76,16 @@ footer a{color:inherit}
   header{padding-top:calc(28px + env(safe-area-inset-top))}h1{font-size:28px}header p{font-size:15.5px;margin-bottom:18px}
   main h2{margin-top:34px}
   .lead{margin-bottom:22px}
-  #path{grid-template-columns:1fr;padding-left:40px;row-gap:10px;counter-reset:stop}
-  #path::before{left:13px;top:24px;bottom:24px;background:linear-gradient(var(--teal),rgba(88,196,221,.35) 25%,rgba(255,255,255,.1) 45%)}
-  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto;counter-increment:stop}
+  #path{padding-left:40px}
+  .part::before{left:-27px;top:14px;bottom:24px}
+  .part2::after{left:-27px;margin:0}
+  .part-head{margin:0 0 14px;padding:12px 14px;text-align:left}
+  .part-head::before{content:'';position:absolute;left:-40px;top:10px;width:28px;height:28px;border-radius:8px;transform:rotate(45deg);background:var(--pc);box-shadow:0 0 16px var(--pc)}
+  .part-head h3{font-size:19px;margin-top:6px}
+  .part-head h3 small{display:block;font-size:14px}
+  .part-head p{font-size:14px}
+  .rail{grid-template-columns:1fr;row-gap:10px}
+  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto}
   .stop:nth-child(n)::before{left:-12px;right:auto;top:27px;width:12px}
   .stop:nth-child(n)::after{content:counter(stop);left:-40px;right:auto;top:12px;margin:0;width:28px;height:28px;display:grid;place-items:center;font:700 14px/1 system-ui,sans-serif;color:var(--mute);background:#161a20}
   .live:nth-child(n)::after{color:#10261f;background:var(--teal)}
@@ -78,6 +100,7 @@ footer a{color:inherit}
   .later .card canvas{display:none}
   .later .card h3{font-size:15px}
   .later .card p,.later .tag{display:inline}
+  .later .card .fix{display:block;font-size:14px}
   .later .tag{margin:0 0 0 6px;font-style:italic;white-space:nowrap}
 }
 /* tablets: smaller previews leave room for the titles */
@@ -98,8 +121,18 @@ footer a{color:inherit}
 </header>
 <main>
   <h2 id="path-h">The learning path</h2>
-  <p class="lead">From a bare transformer to the tricks inside today’s models. Follow it in order; lit stops are ready to open.</p>
-  <ol id="path" aria-labelledby="path-h"></ol>
+  <p class="lead">First the base model, then the upgrades inside today’s models. Follow it in order; lit stops are ready to open.</p>
+  <nav class="jump" aria-label="Jump to a part"><a href="#p1-h">Part 1 · Base model</a><a href="#p2-h">Part 2 · Upgrades</a></nav>
+  <div id="path">
+    <section class="part part1" aria-labelledby="p1-h">
+      <div class="part-head"><span class="part-no">Part 1</span><h3 id="p1-h">The base transformer <small>GPT-2 style</small></h3><p>Build one complete model, piece by piece.</p></div>
+      <ol class="rail" data-part="1"></ol>
+    </section>
+    <section class="part part2" aria-labelledby="p2-h">
+      <div class="part-head"><span class="part-no">Part 2</span><h3 id="p2-h">Upgrades on top</h3><p>Each upgrade fixes one concrete limit of the base model.</p></div>
+      <ol class="rail" data-part="2"></ol>
+    </section>
+  </div>
   <noscript><p class="lead">The path needs JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
 </main>
 <footer>
@@ -145,9 +178,16 @@ const SCENES = {
     arcs(g, x, y, q, Array.from({ length: q + 1 }, (_, j) => j === q - 1 ? .9 : .05), C.violet, false, k);
     x.forEach((xi, j) => dot(g, xi, y, j === q ? 5.5 : 4, j <= q ? C.fg : C.dim));
   },
-  position(g, w, h, t) { // RoPE: each position turns its vector by a larger angle
-    const x = xs(5, w, 18), y = h / 2 - 4, a0 = .4 * Math.sin(t * .6);
-    x.forEach((xi, i) => { const a = a0 + i * .75, r = 13; line(g, [[xi, y], [xi + r * Math.cos(a), y - r * Math.sin(a)]], C.teal, 2); dot(g, xi, y, 3, C.blue); label(g, String(i + 1), xi, h - 12, C.fg, .5); });
+  position(g, w, h, t) { // RoPE: q and k slide along the sentence together; both turn, the angle between them stays the same
+    const n = 6, x = xs(n, w, 14), y = h - 12, th = .7, p = (t % 6) / 6 * 4, i = Math.min(3, Math.floor(p)), s = i + ease((p - i) * 2.5), cx = w / 2, cy = 34, r = 24;
+    line(g, [[x[0], y], [x[n - 1], y]], C.dim, 1);
+    x.forEach(xi => dot(g, xi, y, 2.5, C.dim));
+    const px = u => x[0] + u * (x[1] - x[0]), aq = (s + 2) * th, ak = s * th;
+    dot(g, px(s + 2), y, 4, C.teal); dot(g, px(s), y, 4, C.violet);
+    line(g, [[cx - r - 4, cy], [cx + r + 4, cy]], C.dim, 1, .5);
+    g.globalAlpha = .9; g.strokeStyle = C.yellow; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 11, -aq, -ak); g.stroke(); g.globalAlpha = 1;
+    [[aq, C.teal], [ak, C.violet]].forEach(([a, c]) => { line(g, [[cx, cy], [cx + r * Math.cos(a), cy - r * Math.sin(a)]], c, 2.5); dot(g, cx + r * Math.cos(a), cy - r * Math.sin(a), 2.5, c); });
+    dot(g, cx, cy, 2.5, C.fg);
   },
   block(g, w, h, t) { // residual stream with attention and FFN branches added back in
     const y = h * .66, p = (t % 4) / 4, br = [[.18, .42, C.violet, 'attn'], [.56, .82, C.orange, 'FFN']];
@@ -167,18 +207,23 @@ const SCENES = {
     line(g, Array.from({ length: Math.max(2, Math.round(p * m)) }, (_, i) => { const x = i / m; return [10 + x * (w - 20), L(x)]; }), C.red, 2, .85);
     dot(g, 10 + p * (w - 20), L(p), 3.5, C.yellow);
   },
-  'kv-cache'(g, w, h, t) { // each new token adds one K and V column; old columns are reused
-    const n = 1 + Math.floor(t / 1.3) % 5, f = ease((t % 1.3) / .5);
-    for (let i = 0; i < n; i++) { const x = 10 + i * 18, a = i === n - 1 ? f : .55;
-      for (let j = 0; j < 3; j++) { box(g, x, 12 + j * 10, 12, 8, C.violet, a); box(g, x, 50 + j * 10, 12, 8, C.orange, a); } }
-    label(g, 'K', w - 12, 26, C.violet, .8); label(g, 'V', w - 12, 64, C.orange, .8);
-    for (let i = 0; i < n; i++) line(g, [[w - 30, h / 2], [16 + i * 18, h / 2]], C.teal, 1, .15);
-    dot(g, w - 30, h / 2, 4, C.teal, f);
+  'kv-cache'(g, w, h, t) { // a cache shelf: each new token adds one K and one V; the older ones stay and are reused
+    const n = 6, cw = 14, gap = 4, x0 = (w - n * (cw + gap)) / 2 + 6, k = Math.floor(t / 1.2) % (n + 2), f = ease((t % 1.2) / .6);
+    label(g, 'K', x0 - 10, 30, C.violet, .9, 10); label(g, 'V', x0 - 10, 56, C.orange, .9, 10);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * (cw + gap), fresh = i === k, on = i < k || fresh, drop = fresh ? (1 - f) * 18 : 0;
+      [[22, C.violet], [48, C.orange]].forEach(([y, c]) => { g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, cw - 1, 16 - 1); if (on && i < n) box(g, x + 1, y + 1 - drop, cw - 2, 14, c, fresh ? f : .6); });
+    }
+    line(g, [[x0 - 2, 70], [x0 + n * (cw + gap) - gap + 2, 70]], C.fg, 2, .35);
+    if (k < n) label(g, 'token ' + (k + 1), x0 + k * (cw + gap) + cw / 2, 10, C.teal, f, 9);
   },
-  'gqa-mla'(g, w, h, t) { // many query heads share a few key/value heads
-    const qx = xs(8, w, 12), kx = [w * .3, w * .7], k = (t % 3) / 3;
-    qx.forEach((x, i) => { const g2 = i >> 2, on = clamp(1 - Math.abs(k * 8 - i - .5)); line(g, [[x, 16], [kx[g2], h - 18]], g2 ? C.orange : C.violet, 1 + on, .2 + .6 * on); dot(g, x, 16, 3.5, C.teal); });
-    kx.forEach((x, i) => dot(g, x, h - 18, 7, i ? C.orange : C.violet, .9));
+  'gqa-mla'(g, w, h, t) { // 8 query heads share K/V boxes: 8 (one each), then 2 groups, then 1; the cache shrinks
+    const G = [8, 2, 1], ph = Math.floor(t / 2.4) % 3, f = ease((t % 2.4) / .9), qx = xs(8, w, 12), by = h - 26, bw = 11;
+    const cx = (gs, i) => { const m = 8 / gs, j = Math.floor(i / m); return (qx[j * m] + qx[j * m + m - 1]) / 2; };
+    const bx = i => cx(G[(ph + 2) % 3], i) + (cx(G[ph], i) - cx(G[(ph + 2) % 3], i)) * (ph ? f : 1);
+    qx.forEach((x, i) => line(g, [[x, 14], [bx(i), by]], C.teal, 1, .35));
+    qx.forEach((x, i) => { box(g, bx(i) - bw / 2, by, bw, 7, C.violet, 1); box(g, bx(i) - bw / 2, by + 7, bw, 7, C.orange, 1); dot(g, x, 14, 3.5, C.teal); });
+    label(g, ['MHA: 8 K/V heads', 'GQA: 2 K/V heads', 'MQA: 1 K/V head'][ph], w / 2, h - 5, C.fg, .75, 9);
   },
   moe(g, w, h, t) { // a router sends each token to 2 of 6 experts
     const R = [[0, 3], [2, 5], [1, 4], [3, 5]][Math.floor(t / 1.8) % 4], k = ease((t % 1.8) / .5), ey = xs(6, h, 9), tx = 18;
@@ -191,17 +236,18 @@ const SCENES = {
   },
 };
 
-const STILL = { tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 6.2, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
-const path = document.getElementById('path'), first = TOPICS.find(t => t.href), cvs = [];
+const STILL = { tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
+const first = TOPICS.find(t => t.href), cvs = [];
 document.getElementById('cta').href = topicUrl(first);
 TOPICS.forEach((t, i) => {
   const li = document.createElement('li'), url = topicUrl(t), card = document.createElement(url ? 'a' : 'div');
-  li.className = 'stop ' + (url ? 'live' : 'later') + (t === first ? ' start' : ''); li.style.setProperty('--r', i + 1);
+  const rail = document.querySelector(`.rail[data-part="${t.part}"]`);
+  li.className = 'stop ' + (url ? 'live' : 'later') + (t === first ? ' start' : ''); li.style.setProperty('--r', rail.children.length + 1);
   card.className = 'card';
   if (url) card.href = url; else card.setAttribute('aria-disabled', 'true');
-  card.innerHTML = `<canvas aria-hidden="true"></canvas><div><h3><span class="num">${i + 1}</span>${t.title}</h3><p>${t.blurb}</p><span class="tag">${url ? 'Open →' : 'Coming later'}</span></div>`;
+  card.innerHTML = `<canvas aria-hidden="true"></canvas><div><h3><span class="num">${i + 1}</span>${t.title}</h3><p>${t.blurb}</p>${t.fix ? `<p class="fix"><span><b class="base">Base model:</b> ${t.fix[0]}</span><span><b class="up">→ Upgrade:</b> ${t.fix[1]}</span></p>` : ''}<span class="tag">${url ? 'Open →' : 'Coming later'}</span></div>`;
   if (t === first) li.insertAdjacentHTML('afterbegin', '<span class="badge">Start here</span>');
-  li.append(card); path.append(li);
+  li.append(card); rail.append(li);
   const c = card.querySelector('canvas'); c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c);
 });
 
