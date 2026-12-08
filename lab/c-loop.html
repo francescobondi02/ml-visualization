@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The whole model: a tour · Prototype C: the generation loop</title>
+<link rel="stylesheet" href="../ui.css">
+<style>
+:root{--bg:#0b0d10;--fg:#ececec;--dim:#9aa3ad;--line:#ffffff1c;--blue:#58C4DD;--teal:#5CD0B3;--yellow:#F4D345;--orange:#FF862F;--red:#FC6255;--violet:#B189FF;
+  --L:min(620px,calc(100svh - 250px),46vw);--ch:60px;--rg:40px;--cg:8px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"top" "main" "foot"}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.k-mix{color:var(--blue)} .k-pick{color:var(--orange)} .say .lead{font-size:14px}
+.top{grid-area:top;display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:15px;min-height:48px}
+.top a{color:var(--dim);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.top a:hover{color:var(--fg)}
+.top .sep{opacity:.4}
+.top .tag{margin-left:auto;color:var(--dim);font-size:14px;text-align:right}
+main{grid-area:main;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:center;gap:24px 40px;padding:16px 32px}
+
+/* the loop */
+#loop{position:relative;width:var(--L);height:var(--L);font-size:clamp(15px,calc(var(--L) * .036),18px)}
+#ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ring .base{fill:none;stroke:#ffffff1f;stroke-width:2}
+#ring .prog{fill:none;stroke:#ffffff70;stroke-width:3;stroke-linecap:round}
+#ring .chev{fill:#ffffff55}
+#ring .dot{fill:var(--fg)}
+.st{position:absolute;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 50%,transparent);
+  background:var(--bg);color:var(--c);font-weight:700;font-size:17px;padding:0;transition:background .4s,border-color .4s,box-shadow .4s}
+.st .lab{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;padding:0 5px;border-radius:6px;background:var(--bg);white-space:nowrap;font-size:1em;font-weight:650;opacity:.75;transition:opacity .4s}
+.st.up .lab{top:auto;bottom:100%;margin:0 0 4px}
+.st:hover{border-color:var(--c)}
+.st.on{background:color-mix(in srgb,var(--c) 24%,var(--bg));border-color:var(--c);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 11%,transparent)}
+.st.on .lab{opacity:1}
+.short{display:none}
+#again{position:absolute;color:var(--dim);font-size:14px;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}
+#center{position:absolute;left:25%;right:25%;top:25%;bottom:27%;display:flex;flex-direction:column;justify-content:center;gap:.7em;text-align:center;pointer-events:none}
+#sent{font-size:clamp(16px,calc(var(--L) * .046),26px);line-height:1.5}
+.tok{display:inline-block;padding:0 .18em;margin:0 .05em;border-radius:.25em;box-shadow:inset 0 -2px 0 transparent;transition:color .3s,background .3s}
+.tok.win{box-shadow:inset 0 -2px 0 #ffffff4d}
+.tok.out{color:#ffffff40}
+.tok.drop{text-decoration:line-through}
+.tok.ell{display:none;color:#ffffff60}
+.tok.lit{background:#ffffff26}
+.tok.last{box-shadow:inset 0 -3px 0 var(--yellow)}
+.tok.new{color:var(--orange)}
+.tok.ghost{visibility:hidden}
+#bars{display:flex;justify-content:center;align-items:flex-end;gap:.55em;font-size:clamp(14px,calc(var(--L) * .03),17px);line-height:1.25}
+#bars .col{display:flex;flex-direction:column;align-items:center;min-width:2.2em}
+#bars .b{width:1.5em;border-radius:3px 3px 0 0;background:var(--yellow);transform-origin:bottom;margin:2px 0 3px}
+#bars .w{font-weight:650;white-space:nowrap}
+#bars .p{font-variant-numeric:tabular-nums;color:var(--dim)}
+#bars .pk .w,#bars .pk .p{color:var(--orange)} #bars .pk .b{background:var(--orange)}
+#bars .oth{color:var(--dim)} #bars .oth .b{background:#ffffff40}
+#fly{position:absolute;left:0;top:0;color:var(--orange);font-weight:700;pointer-events:none;white-space:nowrap}
+
+/* the token x layer grid */
+#gridp{width:100%;max-width:700px;min-width:0}
+#gtitle{margin:0 0 10px;font-size:15px;color:var(--dim);text-align:center}
+#gtitle b{color:var(--fg);font-weight:650}
+#gwrap{position:relative}
+#grid{display:grid;grid-template-columns:auto repeat(var(--n),minmax(44px,1fr));grid-template-rows:auto repeat(5,var(--ch));gap:var(--rg) var(--cg)}
+#grid .hd{grid-row:1;align-self:end;text-align:center;font-size:17px;padding-bottom:2px;margin-bottom:calc(10px - var(--rg));white-space:nowrap}
+#grid .hd.new{color:var(--orange)}
+#grid .hd.lit{background:#ffffff26;border-radius:6px}
+#grid .rl{align-self:center;text-align:right;font-weight:650;font-size:15px;padding-right:6px;white-space:nowrap}
+.cell{position:relative;border:1px solid #ffffff17;background:#ffffff06;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;min-height:44px;transition:box-shadow .3s,opacity .3s}
+.cell:hover{border-color:#ffffff50}
+.cell.empty{border-style:dashed}
+.cell.dim{opacity:.35}
+.cell.pred{box-shadow:0 0 0 2px var(--yellow),0 0 18px #F4D34533}
+.chip{display:flex;align-items:flex-end;gap:12%;height:58%;width:62%;transform-origin:bottom}
+.chip i{flex:1;background:var(--c);border-radius:2px 2px 0 0;min-height:2px}
+#arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#arcs path{fill:none;stroke:var(--blue);stroke-linecap:round}
+#note{margin:12px 0 0;font-size:14px;color:var(--dim);text-align:center}
+
+/* caption + controls */
+footer{grid-area:foot;display:flex;align-items:center;justify-content:center;gap:16px 40px;padding:12px 24px 18px;border-top:1px solid var(--line)}
+#cap{min-height:4.6em;flex:0 1 62ch}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.ctl button{min-height:44px;min-width:44px;border-radius:999px;border:1px solid #ffffff2e;background:#ffffff08;padding:0 18px;white-space:nowrap}
+.ctl button:hover{border-color:#ffffff80}
+.ctl button:disabled{opacity:.35;cursor:default}
+#next{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700;min-width:130px}
+#auto[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
+#dots{display:flex;gap:6px;padding:0 6px}
+#dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--c);opacity:.5}
+#dots i.done{background:var(--c);opacity:.45}
+#dots i.now{background:var(--c);opacity:1;transform:scale(1.3)}
+
+/* focus card */
+dialog{background:#151a20;color:var(--fg);border:1px solid #ffffff26;border-radius:16px;padding:18px 22px 18px;width:min(460px,calc(100vw - 24px));box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#05070999}
+dialog h3{margin:0 44px 8px 0;font-size:19px}
+dialog .say{font-size:16px}
+dialog p{margin:0 0 10px}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;font-size:20px;border-radius:10px;color:var(--dim)}
+.x:hover{color:var(--fg);background:#ffffff12}
+.open{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:650;text-decoration:none}
+.open small{color:var(--dim);font-weight:400;margin-left:6px}
+.vals{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.soon{color:var(--dim);font-size:14px}
+#cbody a{color:var(--blue)}
+
+/* phones, portrait: loop on top, grid below */
+@media (orientation:portrait),(max-width:760px){
+  :root{--L:max(260px,min(calc(100vw - 24px),calc(100svh - 560px)));--ch:44px;--rg:12px;--cg:4px}
+  main{grid-template-columns:1fr;padding:10px 12px 4px;gap:10px}
+  footer{flex-direction:column;gap:8px;padding:8px 12px 12px;position:sticky;bottom:0;background:var(--bg)}
+  #cap{min-height:5.7em;align-self:stretch;flex:none}
+  .ctl{flex-wrap:nowrap;gap:8px;align-self:stretch;justify-content:space-between}
+  .ctl button{padding:0 12px}
+  #next{min-width:0;flex:1;max-width:170px}
+  #dots{gap:5px;padding:0}
+  .top{padding:4px 12px;min-height:44px}
+  .top .tag .long,.st .long,#gtitle span{display:none}
+  .st .short{display:inline}
+  #gtitle{margin-bottom:4px;font-size:14px}
+  #center{left:24%;right:24%}
+  #bars{gap:.45em} #bars .col{min-width:2em}
+  .tok.out:not(.drop){display:none} .tok.ell{display:inline-block}
+  #dots{gap:4px} #dots i{width:8px;height:8px}
+  #grid .hd{font-size:15px}
+  #grid .rl{font-size:14px;padding-right:2px}
+  #note{display:none}
+  dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;border-bottom:0}
+}
+/* phones, landscape: loop | grid | caption column */
+@media (orientation:landscape) and (max-height:520px){
+  :root{--L:min(276px,calc(100svh - 60px));--ch:44px;--rg:16px;--cg:3px}
+  body{grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto 1fr;grid-template-areas:"top top" "main foot"}
+  .top{min-height:40px;padding:2px 12px}
+  .top .tag .long,.st .long{display:none}
+  .st .short{display:inline}
+  main{grid-template-columns:auto minmax(0,1fr);padding:8px 8px 8px 12px;gap:12px}
+  footer{flex-direction:column;justify-content:space-between;align-items:stretch;border-top:0;border-left:1px solid var(--line);padding:10px 10px 12px}
+  #cap{min-height:0;flex:none;font-size:15px}
+  #gtitle,#note{display:none}
+  .tok.out:not(.drop){display:none} .tok.ell{display:inline-block}
+  #center{gap:.4em}
+  #bars{gap:.3em} #bars .col{min-width:2em}
+  #grid .hd{font-size:15px}
+  #grid .rl{font-size:14px;padding-right:2px}
+  .ctl button{padding:0 12px}
+  #next{min-width:0;flex:1}
+  #next .long{display:none}
+  #dots{gap:4px} #dots i{width:8px;height:8px}
+}
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">Home</a><span class="sep">›</span><a href="../map.html">The whole model: a tour</a>
+  <span class="tag">Prototype C<span class="long"> · the generation loop · numbers are illustrative</span></span></nav>
+<main>
+  <div id="loop" aria-label="The generation loop">
+    <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div id="center"><div id="sent" aria-live="polite"></div><div id="bars"></div></div>
+    <div id="again">append ↻</div>
+    <div id="fly" hidden></div>
+  </div>
+  <section id="gridp" aria-label="Token by layer grid">
+    <p id="gtitle"><b>Every token has a vector at every layer.</b><span> Columns = tokens, rows = layers.</span></p>
+    <div id="gwrap"><div id="grid"></div><svg id="arcs" aria-hidden="true"></svg></div>
+    <p id="note">Each chip shows 6 numbers of one vector. Real models use thousands of numbers, dozens of blocks and a ~50,000-token vocabulary.</p>
+  </section>
+</main>
+<footer>
+  <div class="say" id="cap"><span class="lead" id="lead"></span><span id="capt"></span></div>
+  <div class="ctl">
+    <button id="back" aria-label="Back">◀</button>
+    <div id="dots" aria-hidden="true"></div>
+    <button id="auto" aria-pressed="false">▶ Auto</button>
+    <button id="next">Next ▶</button>
+  </div>
+</footer>
+<dialog id="card" aria-labelledby="ctitle">
+  <button class="x" id="cx" aria-label="Close">✕</button>
+  <h3 id="ctitle"></h3>
+  <div class="say" id="cbody"></div>
+  <a class="open" href="#" id="copen">Open focus view →<small>(placeholder)</small></a>
+</dialog>
+<script src="../topics.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const PROMPT = ['The', 'cat', 'sat', 'on', 'the'], GEN = ['mat', '.', 'It', 'was', 'warm', '.'], WIN = 6, DIM = 6;
+// Hand-made next-token probabilities for each turn (illustrative). The rest goes to "other".
+const CANDS = [[['mat', .46], ['floor', .18], ['rug', .12]], [['.', .52], ['and', .17], [',', .11]], [['It', .38], ['The', .24], ['She', .10]],
+               [['was', .44], ['felt', .15], ['is', .13]], [['warm', .33], ['soft', .21], ['nice', .12]], [['.', .49], ['and', .20], ['now', .07]]];
+const C = { fg: '#ececec', teal: '#5CD0B3', blue: '#58C4DD', yellow: '#F4D345', orange: '#FF862F' };
+const ST = [{ name: 'Read text', c: C.fg, a: -90 }, { name: 'Embed', c: C.teal, a: -18 }, { name: 'Mix context ×3', c: C.blue, a: 54 },
+            { name: 'Score vocabulary', c: C.yellow, a: 126 }, { name: 'Pick a token', c: C.orange, a: 198 }];
+const SHORT = ['Read', 'Embed', 'Mix ×3', 'Score', 'Pick'];
+const ROWS = [['Embed', C.teal], ['Block 1', C.blue], ['Block 2', C.blue], ['Block 3', C.blue], ['Out', C.yellow]];
+const STEP_ST = [0, 1, 2, 2, 2, 3, 4], NS = 7, LAST = GEN.length * NS, DUR = [2600, 2600, 3600, 3600, 3600, 3200, 3200], R = 36;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Tiny deterministic "model": hashed embeddings, causal softmax attention, tanh mixing. Values are illustrative only.
+const hash = s => { let x = 2166136261; for (const ch of s) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return ((x >>> 0) % 10007) / 10007; };
+const cache = [];
+function loopData(L) {
+  if (cache[L]) return cache[L];
+  const all = PROMPT.concat(GEN.slice(0, L)), st = Math.max(0, all.length - WIN), win = all.slice(st), n = win.length;
+  const V = [win.map(w => [...Array(DIM)].map((_, d) => 2 * hash(w + '#' + d) - 1))], A = [];
+  for (let b = 1; b <= 3; b++) {
+    const prev = V[b - 1], Ab = [], Vb = [];
+    for (let j = 0; j < n; j++) {
+      const sc = win.slice(0, j + 1).map((w, i) => 3.2 * (hash(w + '>' + win[j] + b) - .5) + (i === j ? .5 : 0));
+      const m = Math.max(...sc), e = sc.map(x => Math.exp(x - m)), z = e.reduce((a, x) => a + x), w = e.map(x => x / z);
+      Ab.push(w);
+      Vb.push([...Array(DIM)].map((_, d) => Math.tanh(1.6 * w.reduce((a, wi, i) => a + wi * prev[i][d], 0) + .9 * (hash(win[j] + b + '~' + d) - .5))));
+    }
+    A.push(Ab); V.push(Vb);
+  }
+  V.push(V[3].map(v => { const m = Math.max(...v.map(Math.abs)) || 1; return v.map(x => x / m); }));
+  return cache[L] = { L, all, st, win, n, V, A, dropped: all.length > WIN ? all[st - 1] : null };
+}
+
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => (x = clamp(x), x * x * (3 - 2 * x)), seg = (t, a, b) => ease((t - a) / (b - a));
+const lerp = (a, b, u) => a + (b - a) * u, rad = a => a * Math.PI / 180;
+const slot = (c, n) => [.05 + .9 * c / n, .05 + .9 * (c + 1) / n];
+const esc = s => s.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
+const q = s => '“' + esc(s) + '”';
+
+// ---- static scene ----
+const loopEl = $('#loop'), ring = $('#ring'), sentEl = $('#sent'), barsEl = $('#bars'), fly = $('#fly'), gridEl = $('#grid'), arcs = $('#arcs');
+const pt = (a, r = R) => [50 + r * Math.cos(rad(a)), 50 + r * Math.sin(rad(a))];
+ring.innerHTML = `<circle class="base" cx="50" cy="50" r="${R}" vector-effect="non-scaling-stroke"/><path class="prog" vector-effect="non-scaling-stroke"/>` +
+  [-54, 18, 90, 162, 234].map(a => { const [x, y] = pt(a); return `<path class="chev" d="M-1.1 -1.3 L1.1 0 L-1.1 1.3Z" transform="translate(${x} ${y}) rotate(${a + 90})"/>`; }).join('') +
+  '<circle class="dot" r="1.5"/>';
+const prog = ring.querySelector('.prog'), dot = ring.querySelector('.dot');
+{ const [x, y] = pt(234, R + 11); Object.assign($('#again').style, { left: x + '%', top: y + '%' }); }
+const stBtns = ST.map((s, i) => {
+  const b = document.createElement('button'), [x, y] = pt(s.a);
+  b.className = 'st' + (i === 0 ? ' up' : '');
+  Object.assign(b.style, { left: x + '%', top: y + '%' }); b.style.setProperty('--c', s.c);
+  b.innerHTML = `${i + 1}<span class="lab"><span class="long">${s.name}</span><span class="short">${SHORT[i]}</span></span>`;
+  b.setAttribute('aria-label', `Station ${i + 1}: ${s.name}. Show details`);
+  b.onclick = () => openStation(i);
+  loopEl.append(b); return b;
+});
+const dotsEl = $('#dots');
+dotsEl.innerHTML = STEP_ST.map(i => `<i style="--c:${ST[i].c}"></i>`).join('');
+
+let cells = [], heads = [], gridN = 0;
+function buildGrid(n) {
+  gridN = n; gridEl.style.setProperty('--n', n);
+  let h = '<div></div>' + [...Array(n)].map((_, c) => `<div class="hd" style="grid-column:${c + 2}"></div>`).join('');
+  ROWS.forEach(([name, col], r) => {
+    h += `<div class="rl" style="color:${col};grid-row:${r + 2}">${name}</div>`;
+    for (let c = 0; c < n; c++) h += `<button class="cell" data-r="${r}" data-c="${c}" style="--c:${col};grid-row:${r + 2};grid-column:${c + 2}"><span class="chip">${'<i></i>'.repeat(DIM)}</span></button>`;
+  });
+  gridEl.innerHTML = h;
+  heads = [...gridEl.querySelectorAll('.hd')];
+  cells = ROWS.map((_, r) => [...gridEl.querySelectorAll(`.cell[data-r="${r}"]`)]);
+}
+gridEl.addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) openCell(+b.dataset.r, +b.dataset.c); });
+
+// ---- state + rendering. Every frame is a pure function of (g, t): step g, progress t in [0,1]. ----
+let g = 0, t = 1, t0 = 0, raf = 0, autoOn = false, timer = 0;
+const where = n => n === 0 ? { L: 0, s: -1 } : { L: (n - 1) / NS | 0, s: (n - 1) % NS };
+
+function render() {
+  const { L, s } = where(g), intro = s < 0;
+  const D = (s === 0 && t < .35) ? loopData(Math.max(0, L - 1)) : loopData(L), n = D.n;
+  if (n !== gridN) buildGrid(n);
+
+  // grid cells
+  const fill = (r, c) => {
+    if (intro || s === 6) return 1;
+    if (s === 0) return t < .35 ? 1 - seg(t, 0, .3) : 0;
+    if (s === 1) return r === 0 ? seg(t, .1 + .8 * c / n, .1 + .8 * (c + 1) / n) : 0;
+    if (s <= 4) { const b = s - 1; if (r !== b) return r < b ? 1 : 0; const [a0, a1] = slot(c, n); return seg(t, lerp(a0, a1, .45), a1); }
+    return r < 4 ? 1 : seg(t, .05 + .2 * c / n, .15 + .2 * c / n);
+  };
+  const predOn = s === 6 || (s === 5 && t > .32);
+  let lit = -1;
+  if (s === 0 && t >= .35) lit = Math.min(n - 1, Math.floor((t - .35) / .5 * n));
+  cells.forEach((row, r) => row.forEach((el, c) => {
+    const f = fill(r, c), key = D.L + '';
+    if (el.dataset.k !== key) { el.dataset.k = key; [...el.firstChild.children].forEach((b, d) => b.style.height = (8 + 92 * (D.V[r][c][d] + 1) / 2) + '%'); }
+    el.firstChild.style.transform = `scaleY(${f})`; el.firstChild.style.opacity = f;
+    el.classList.toggle('empty', f === 0);
+    el.classList.toggle('pred', predOn && r === 4 && c === n - 1);
+    el.classList.toggle('dim', (predOn && r === 4 && c < n - 1) || (s >= 2 && s <= 4 && r === s - 2));
+    el.setAttribute('aria-label', `Vector of ${D.win[c]} at ${ROWS[r][0]}. Show details`);
+  }));
+  heads.forEach((el, c) => {
+    el.textContent = D.win[c];
+    el.style.opacity = s === 0 && t >= .35 ? seg(t, .35 + .5 * c / n, .35 + .5 * (c + .6) / n) : 1;
+    el.classList.toggle('new', D.L > 0 && c === n - 1 && !intro);
+    el.classList.toggle('lit', c === lit);
+  });
+
+  // attention lines (BertViz style): from every earlier column in the row above into each column, one column at a time
+  let paths = '';
+  if (s >= 2 && s <= 4) {
+    const b = s - 1;
+    for (let c = 0; c < n; c++) {
+      const [a0, a1] = slot(c, n); if (t < a0) break;
+      const p = seg(t, a0, lerp(a0, a1, .6)), alpha = t < a1 || c === n - 1 ? 1 : 0, tg = cells[b][c];
+      if (!alpha) continue;
+      const x2 = tg.offsetLeft + tg.offsetWidth / 2, y2 = tg.offsetTop + 3;
+      D.A[b - 1][c].forEach((w, i) => {
+        const sr = cells[b - 1][i], x1 = sr.offsetLeft + sr.offsetWidth / 2, y1 = sr.offsetTop + sr.offsetHeight * .5;
+        paths += `<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1 - p}" stroke-width="${1 + 8 * w}" opacity="${((.35 + .65 * w) * alpha).toFixed(3)}" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+      });
+    }
+  }
+  arcs.innerHTML = paths;
+
+  // the loop: stations, progress arc, moving dot
+  const on = intro ? -1 : STEP_ST[s];
+  stBtns.forEach((b, i) => b.classList.toggle('on', i === on));
+  const ang = intro || s === 0 ? -90 : s === 1 ? lerp(-90, -18, seg(t, 0, .25)) : s === 2 ? lerp(-18, 54, seg(t, 0, .25)) : s < 5 ? 54
+    : s === 5 ? lerp(54, 126, seg(t, 0, .25)) : t < .6 ? lerp(126, 198, seg(t, 0, .2)) : lerp(198, 270, seg(t, .6, 1));
+  const [dx, dy] = pt(ang), [sx, sy] = pt(-90);
+  dot.setAttribute('cx', dx); dot.setAttribute('cy', dy);
+  prog.setAttribute('d', ang <= -90 ? '' : ang >= 269.9 ? `M${sx} ${sy}A${R} ${R} 0 1 1 ${sx - .01} ${sy}` : `M${sx} ${sy}A${R} ${R} 0 ${ang + 90 > 180 ? 1 : 0} 1 ${dx} ${dy}`);
+
+  // the growing sentence
+  const L2 = loopData(L), appended = s === 6 && t >= .7, toks = L2.all.concat(s === 6 ? [GEN[L]] : []);
+  sentEl.innerHTML = toks.map((w, i) => {
+    let cl = 'tok';
+    if (i >= L2.all.length) cl += appended ? ' new' : ' ghost';
+    else if (i < D.st) cl += ' out' + (s === 0 && D.dropped && i === D.st - 1 ? ' drop' : '');
+    else cl += ' win';
+    if (lit >= 0 && i === D.st + lit) cl += ' lit';
+    if (i === L2.all.length - 1 && (s === 5 || (s === 6 && !appended))) cl += ' last';
+    if (!intro && s < 6 && L > 0 && i === L2.all.length - 1 && t >= .35) cl += ' new';
+    return (i === D.st && D.st > 0 ? '<span class="tok ell">…</span> ' : '') + `<span class="${cl}">${esc(w)}</span>`;
+  }).join(' ');
+
+  // probability bars
+  const cand = CANDS[L], rows = cand.concat([['other', 1 - cand.reduce((a, x) => a + x[1], 0)]]), showBars = s === 5 || s === 6;
+  barsEl.style.visibility = showBars ? 'visible' : 'hidden';
+  barsEl.innerHTML = rows.map(([w, p], k) => {
+    const u = s === 5 ? seg(t, .4 + .1 * k, .7 + .1 * k) : 1, cl = k === 3 ? 'oth' : (s === 6 && k === 0 ? 'pk' : '');
+    return `<div class="col ${cl}" style="opacity:${Math.min(1, u * 2)}"><span class="p">${Math.round(p * 100)}%</span><i class="b" style="height:calc(var(--L) * ${(p / .55 * .12).toFixed(4)});transform:scaleY(${u})"></i><span class="w">${esc(w)}</span></div>`;
+  }).join('');
+
+  // the picked token flies from its bar into the sentence
+  if (s === 6 && t > .25 && t < .7) {
+    const lr = loopEl.getBoundingClientRect(), from = barsEl.querySelector('.w').getBoundingClientRect(), to = sentEl.querySelector('.ghost').getBoundingClientRect();
+    const u = seg(t, .25, .7), x = lerp(from.left, to.left, u) - lr.left, y = lerp(from.top, to.top, u) - lr.top - Math.sin(u * Math.PI) * lr.height * .08;
+    fly.hidden = false; fly.textContent = GEN[L];
+    fly.style.font = getComputedStyle(sentEl).font; fly.style.fontWeight = 700;
+    fly.style.transform = `translate(${x}px,${y}px)`;
+  } else fly.hidden = true;
+}
+
+// captions change per step, not per frame
+function caption() {
+  const { L, s } = where(g), D = loopData(L), pick = GEN[L], last = D.win[D.n - 1];
+  const lead = s < 0 ? 'The generation loop · illustrative numbers' : `Turn ${L + 1} · ${ST[STEP_ST[s]].name.replace(' ×3', '')}${s >= 2 && s <= 4 ? ` · block ${s - 1} of 3` : ''}`;
+  const txt = [
+    L === 0 ? `The model reads the text as <b>tokens</b>. Each token becomes one <b>column</b> of the grid.`
+            : `The text grew by one token. The model reads the <b>last ${WIN} tokens</b> again and recomputes <b>every column</b>.` + (D.dropped ? ` ${q(D.dropped)} slides out.` : ''),
+    `Each token looks up its own <b class="k-emb">vector</b> in a table. No context yet: the same word always gets the same vector.`,
+    `Each token <b class="k-mix">looks at itself and earlier tokens</b> and mixes in what it needs. Thicker line = more attention.`,
+    `Same again, on the new vectors. Each column now carries more of its <b class="k-mix">context</b>.`,
+    `One more round. Real models stack <b>dozens</b> of blocks.`,
+    `Only the <b class="k-out">last column</b> (${q(last)}) predicts. Its <b class="k-out">Out</b> vector gets a score for every word, turned into probabilities.`,
+    L < GEN.length - 1 ? `Pick the top word: <b class="k-pick">${q(pick)}</b>. Append it, and go round the loop again.`
+                       : `Pick <b class="k-pick">${q(pick)}</b>. Done: <b>“The cat sat on the mat. It was warm.”</b> One token per turn.`,
+  ][s] || `A GPT writes <b>one token per turn</b>, going round this loop. Press <b>Next</b> to go round slowly, one station at a time.`;
+  $('#lead').textContent = lead; $('#capt').innerHTML = txt;
+  [...dotsEl.children].forEach((d, i) => { d.className = s < 0 ? '' : i < s ? 'done' : i === s ? 'now' : ''; });
+  $('#back').disabled = g === 0;
+  $('#next').innerHTML = g === LAST ? 'Start<span class="long"> over</span> ↺' : g === 0 ? 'Start ▶' : s === 6 ? 'Next<span class="long"> token</span> ↻' : 'Next ▶';
+}
+
+function tick() {
+  const { s } = where(g), dur = reduce.matches || s < 0 ? 0 : DUR[s];
+  t = dur ? clamp((performance.now() - t0) / dur) : 1;
+  render();
+  if (t < 1) raf = requestAnimationFrame(tick);
+  else if (autoOn) timer = setTimeout(() => g < LAST ? go(g + 1) : setAuto(false), reduce.matches ? 4000 : 1600);
+}
+function go(n) {
+  cancelAnimationFrame(raf); clearTimeout(timer);
+  g = (n + LAST + 1) % (LAST + 1); t0 = performance.now(); caption(); tick();
+}
+function setAuto(on) {
+  autoOn = on; clearTimeout(timer);
+  const b = $('#auto'); b.setAttribute('aria-pressed', on); b.textContent = on ? '❚❚ Pause' : '▶ Auto';
+  if (on) { if (g === LAST) go(1); else if (t >= 1) go(g + 1); }
+}
+$('#next').onclick = () => go(g === LAST ? 0 : g + 1);
+$('#back').onclick = () => go(g - 1);
+$('#auto').onclick = () => setAuto(!autoOn);
+addEventListener('keydown', e => {
+  if (card.open) return;
+  if (e.key === 'ArrowRight') go(g === LAST ? 0 : g + 1);
+  if (e.key === 'ArrowLeft' && g > 0) go(g - 1);
+});
+addEventListener('resize', () => { if (t >= 1) render(); });
+
+// ---- focus cards ----
+const card = $('#card');
+const STATION_TEXT = [
+  `Text is cut into <b>tokens</b>: words or pieces of words. This tiny model reads only the last ${WIN}; real models read thousands. Every turn it reads the whole window again and recomputes every column. The <span data-topic="kv-cache">KV cache</span> avoids most of that repeated work.`,
+  `An <b class="k-emb">embedding</b> is a lookup table with one learned vector per vocabulary token. Real vectors have hundreds to thousands of numbers; each chip here shows ${DIM}. Word order is added too (see <span data-topic="position">positional encoding</span>).`,
+  `Each <b class="k-mix">block</b> = <span data-topic="attention">self-attention</span> + a small feed-forward network. Attention lets a token pull information from itself and earlier tokens, never later ones. Stacking blocks builds richer context; real models stack 12 to 100+.`,
+  `The last column's <b class="k-out">Out</b> vector is compared (dot product) with every word's vector, giving one score per word. Softmax turns the scores into probabilities that add up to 100%.`,
+  `Here we take the most likely word (greedy decoding). <span data-topic="generation">Sampling</span> instead picks at random by probability, which gives more varied text. The picked token is appended and the loop starts again.`,
+];
+function openCard(title, color, html) {
+  setAuto(false);
+  $('#ctitle').textContent = title; $('#ctitle').style.color = color; $('#cbody').innerHTML = html;
+  linkTopics(card); card.showModal(); $('#cx').focus();
+}
+function openStation(i) { openCard(`${i + 1} · ${ST[i].name}`, ST[i].c, `<p>${STATION_TEXT[i]}</p>`); }
+function openCell(r, c) {
+  const { L } = where(g), D = loopData(L), w = D.win[c], v = D.V[r][c];
+  let txt;
+  if (r === 0) txt = `The starting vector for ${q(w)}, looked up in a table. It is the same every time ${q(w)} appears, and knows nothing about the other words yet.`;
+  else if (r < 4) {
+    const a = D.A[r - 1][c], others = a.map((x, i) => [x, i]).filter(([, i]) => i !== c).sort((x, y) => y[0] - x[0]);
+    txt = `The vector for ${q(w)} after block ${r}. ` +
+      (others.length ? `It kept <span class="num">${Math.round(a[c] * 100)}%</span> of itself and took <span class="num">${Math.round(others[0][0] * 100)}%</span> from ${q(D.win[others[0][1]])}, its biggest source.` : 'It is the first token, so it can only look at itself.') +
+      ` Each block refines it a little more.`;
+  } else txt = c === D.n - 1 ? `This is the one vector that predicts the next token. It is scored against every word in the vocabulary.`
+    : `Every token has an Out vector, but when generating, only the last column's is used. (In training, every column predicts its own next token.)`;
+  openCard(`${q(w)} · ${ROWS[r][0]}`, ROWS[r][1],
+    `<p>${txt}</p><div class="vals">${v.map(x => `<span class="num">${(x < 0 ? '−' : '') + Math.abs(x).toFixed(2)}</span>`).join('')}</div><p class="soon">${DIM} illustrative numbers of this vector.</p>`);
+}
+$('#cx').onclick = () => card.close();
+card.addEventListener('click', e => { if (e.target === card) card.close(); });
+$('#copen').onclick = e => e.preventDefault();
+
+// for screenshots: seek(step, progress) renders one frame without animating
+window.seek = (n, p = 1) => { cancelAnimationFrame(raf); clearTimeout(timer); g = n; t = p; caption(); render(); };
+go(0);
+</script>
+</body>
+</html>

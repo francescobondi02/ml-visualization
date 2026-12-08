@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One token's journey · prototype B</title>
+<link rel="stylesheet" href="../ui.css">
+<style>
+:root{--bg:#0b0d10;--fg:#ececec;--blue:#58C4DD;--teal:#5CD0B3;--yellow:#F4D345;--orange:#FF862F;--red:#FC6255;--violet:#B189FF;--mute:#9aa3ad;--line:#2a3038;--panel:#12161c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+a{color:var(--blue)}
+button{font:inherit;font-size:15px;color:var(--fg);background:#161a20;border:1px solid var(--line);border-radius:999px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.k-mlp{color:var(--orange)}
+
+#top{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:6px max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border-bottom:1px solid #ffffff0d}
+#crumb{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;white-space:nowrap}
+#crumb a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+#crumb b{color:var(--fg);font-weight:600}
+#sent{flex:1;margin:0;font-size:24px;font-weight:500;text-align:center;letter-spacing:.01em}
+#sent span{opacity:.55;transition:opacity .4s,color .4s}
+#sent .gen{color:var(--yellow);opacity:.8}
+#sent .cur{opacity:1;color:#fff;text-shadow:0 0 12px var(--blue);border-bottom:2px solid var(--blue)}
+#sent .new{color:var(--yellow);opacity:1;animation:blink 1.2s ease-in-out infinite}
+#sent .q{display:inline-block;min-width:1.6em;border-bottom:2px dashed #f4d34588;color:#f4d34599;opacity:1;text-align:center}
+.illu{font-size:14px;color:var(--mute)}
+@keyframes blink{50%{opacity:.55}}
+
+#stage{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#map text{font-size:14px;fill:var(--mute);dominant-baseline:middle;user-select:none}
+#map .lab.on{fill:#fff;font-weight:700}
+#map .hit{fill:transparent;cursor:pointer}
+#map .stn{transition:fill .5s}
+#map .arc{fill:none;stroke:var(--teal);stroke-linecap:round}
+#map .halo{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.7}}
+
+/* the traveler's vector: 8 cells that ride along */
+.ride{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;pointer-events:none;will-change:transform}
+#pill{padding:2px 10px;border-radius:999px;background:#0b0d10;border:1.5px solid var(--blue);box-shadow:0 0 14px #58c4dd88;font-weight:700;font-size:16px;color:#fff;white-space:nowrap}
+#cells{display:flex;gap:3px;padding:4px;border-radius:7px;background:#0b0d10e6;border:1px solid var(--line)}
+#cells i{display:flex;align-items:flex-end;width:16px;height:16px;border-radius:3px;background:#1a1e24;overflow:hidden}
+#cells i b{display:block;width:100%;height:0;transition:height .8s ease,background-color .8s ease}
+#cells.hollow i{background:none;outline:1px dashed #ffffff30;outline-offset:-1px}
+.vert #pill{position:absolute;left:-14px;top:calc(50% - 34px);transform:translate(-50%,-50%);font-size:15px;padding:1px 8px}
+.vert #desc,.vert .w{display:none}
+.vert #card h2{font-size:16px}
+#desc{font-size:14px;color:var(--mute);white-space:nowrap;background:#0b0d10cc;padding:0 4px;border-radius:4px}
+
+/* the station card */
+#card{position:absolute;z-index:3;background:var(--panel);border:1px solid #ffffff1a;border-radius:16px;padding:12px 16px 12px;box-shadow:0 12px 40px #0009;transition:opacity .35s,transform .35s}
+#card.away{opacity:0;transform:translateY(8px);pointer-events:none}
+#card[hidden]{display:none}
+#caret{position:absolute;width:14px;height:14px;background:var(--panel);border:1px solid #ffffff1a;border-right:0;border-bottom:0;transform:rotate(45deg)}
+#card header{display:flex;align-items:center;gap:10px;margin:-4px -8px 4px 0}
+#card h2{margin:0;font-size:18px;font-weight:650;flex:1}
+#card .no{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:14px;font-weight:700;color:var(--bg)}
+#x{padding:0;width:44px;font-size:18px;background:none;border-color:transparent}
+#x:hover{border-color:var(--line)}
+#viz svg{display:block;width:100%;height:auto;overflow:visible}
+#viz svg text{font-size:14px;fill:var(--fg);dominant-baseline:middle}
+#viz svg .t{font-weight:700}
+#viz svg .m{fill:var(--mute)}
+#card .say{margin:8px 0 2px;max-width:none;text-wrap:pretty}
+#card .say b{white-space:nowrap}
+#card footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
+#card footer a{display:inline-flex;align-items:center;min-height:44px}
+#card.row{display:grid;grid-template-columns:1fr 262px;column-gap:18px;align-items:center;padding:8px 12px}
+#card.row header{grid-column:2;grid-row:1;margin:0}
+#card.row #viz{grid-column:1;grid-row:1/span 3}
+#card.row .say{grid-column:2;margin:0;font-size:14px}
+#card.row footer{display:none}
+#card .hf{display:none;font-size:14px;min-height:44px;align-items:center;white-space:nowrap}
+#card.row .hf{display:inline-flex}
+
+/* HTML visuals (text, tokens) */
+.vt{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;padding:18px 4px;font-size:26px;font-weight:600}
+.vt span{opacity:0;animation:bin .5s ease forwards}
+.vt .cur{color:#fff;text-shadow:0 0 14px var(--blue)}
+.vt .gen{color:var(--yellow)}
+.vt .q{min-width:2.2em;border:2px dashed #f4d34599;border-radius:8px;color:var(--yellow);text-align:center;animation:bin .5s ease forwards,blink 1.4s 1s ease-in-out infinite}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 0}
+.chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border-radius:10px;background:#1a1e24;border:1px solid var(--line);font-size:20px;font-weight:600;opacity:0;animation:bin .5s ease forwards}
+.chip small{font-size:14px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.chip.cur{border-color:var(--blue);box-shadow:0 0 16px #58c4dd66;color:#fff}
+.chip.cur small{color:var(--blue)}
+.chip.gen{color:var(--yellow)}
+
+/* beats: each part of a visual appears in order */
+.b{opacity:0;animation:bin .6s ease forwards}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s ease forwards}
+.grow{transform-box:fill-box;transform-origin:left center;animation:grow .9s ease both}
+.growv{transform-box:fill-box;transform-origin:center bottom;animation:growv .8s ease both}
+@keyframes bin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growv{from{transform:scaleY(0)}}
+
+/* controls */
+#ctrl{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-top:1px solid #ffffff0d}
+#strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+#strip button{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;color:var(--mute);background:none}
+#strip button .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff12;font-size:13px;font-weight:700}
+#strip button.done .n{background:color-mix(in srgb,var(--c) 35%,transparent);color:#fff}
+#strip button[aria-current=step]{color:#fff;border-color:var(--c)}
+#strip button[aria-current=step] .n{background:var(--c);color:var(--bg)}
+#next{background:var(--blue);color:var(--bg);border-color:var(--blue);font-weight:700;min-width:120px}
+#next:hover{filter:brightness(1.1)}
+#auto[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
+
+@media (min-height:700px) and (min-width:900px){#top{padding-top:14px;padding-bottom:14px}#sent{font-size:28px}}
+@media (max-width:1180px){#strip button .t{display:none}}
+@media (max-width:600px){
+  #top{padding-top:max(4px,env(safe-area-inset-top))}
+  #crumb .topic,.illu.top{display:none}
+  #sent{font-size:17px;text-align:left}
+  #ctrl{display:grid;grid-template-columns:auto 1fr auto;row-gap:6px}
+  #strip{grid-column:1/-1;grid-row:1}
+  #next{min-width:0}
+  #cells{flex-direction:column;padding:3px}
+  #cells i{width:12px;height:10px}
+}
+@media (max-height:500px) and (min-width:601px){
+  #top{padding-top:2px;padding-bottom:2px}
+  #crumb .topic,.illu.top{display:none}
+  #sent{font-size:16px}
+  #ctrl{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  #card h2{font-size:16px}
+  #desc{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .b,.vt span,.chip{animation:none!important;opacity:1}
+  .draw{animation:none!important;stroke-dashoffset:0}
+  .grow,.growv,#map .halo,#sent .new,.vt .q{animation:none!important}
+  #card,#cells i b{transition:none}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <nav id="crumb" aria-label="Breadcrumb"><a href="../index.html">‹ Home</a><span class="topic">›</span><b class="topic">The whole model: a tour</b></nav>
+  <p id="sent" aria-live="polite"></p>
+  <span class="illu top">Prototype B · numbers are illustrative</span>
+</header>
+<main id="stage">
+  <svg id="map" aria-label="The model as a metro line. Each station is one stage."></svg>
+  <div class="ride" id="ride"><span id="pill"></span><span id="cells"></span><span id="desc"></span></div>
+  <section id="card" aria-labelledby="ctitle">
+    <div id="caret"></div>
+    <header><span class="no" id="cno"></span><h2 id="ctitle"></h2><a href="#" class="hf focus" title="Placeholder: the focus view is not part of this prototype">Focus view ↗</a><button id="x" aria-label="Close card">✕</button></header>
+    <div id="viz"></div>
+    <p class="say" id="cap"></p>
+    <footer><a href="#" class="focus" title="Placeholder: the focus view is not part of this prototype"><span class="w">Open&nbsp;</span>focus view ↗</a><span class="illu">Illustrative numbers</span></footer>
+  </section>
+</main>
+<nav id="ctrl" aria-label="Journey controls">
+  <button id="back">◀ Back</button>
+  <div id="strip" role="group" aria-label="Stations"></div>
+  <button id="auto" aria-pressed="false">▶ Auto</button>
+  <button id="next">Next ▶</button>
+</nav>
+<script src="../topics.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const C = {bg:'#0b0d10', bg2:'#1a1e24', fg:'#ececec', blue:'#58C4DD', teal:'#5CD0B3', yellow:'#F4D345', orange:'#FF862F', red:'#FC6255', violet:'#B189FF', mute:'#9aa3ad'};
+const ST = [
+  {name:'Text', c:C.fg}, {name:'Tokenize', c:C.fg}, {name:'Embed', full:'Embed + position', c:C.teal},
+  {name:'Block 1', c:C.blue}, {name:'Block 2', c:C.blue}, {name:'Block 3', c:C.blue},
+  {name:'Final LN', full:'Final LayerNorm', c:C.violet}, {name:'Unembed', c:C.yellow}, {name:'Softmax', c:C.yellow}, {name:'Pick', c:C.orange}];
+
+// ---- illustrative data: one fixed, plausible continuation (never loops) ----
+const PROMPT = ['The','cat','sat','on','the'], GEN = ['mat','.','It','was','warm','.'];
+const ID = {The:464, cat:3797, sat:3332, on:319, the:262, mat:2603, '.':13, It:1026, was:373, warm:5814};
+const PRED = [
+  [['mat',.62],['floor',.12],['bed',.08],['sofa',.06],['roof',.04]],
+  [['.',.48],[',',.17],['and',.12],['with',.07],['today',.05]],
+  [['It',.41],['The',.22],['She',.10],['He',.08],['Then',.06]],
+  [['was',.52],['is',.15],['felt',.10],['looked',.07],['purred',.05]],
+  [['warm',.38],['soft',.21],['happy',.12],['cold',.08],['asleep',.07]],
+  [['.',.55],['and',.16],[',',.11],['there',.05],['outside',.04]]];
+const ATT = [   // how much the traveler looks at each token so far (itself last)
+  [.05,.2,.3,.35,.1], [.04,.12,.22,.18,.32,.12], [.03,.1,.14,.06,.08,.47,.12],
+  [.04,.38,.1,.04,.04,.14,.14,.12], [.03,.12,.05,.03,.04,.1,.05,.4,.18], [.02,.1,.04,.03,.04,.16,.04,.12,.3,.15]];
+const LAST = GEN.length - 1;
+const ctxOf = r => PROMPT.concat(GEN.slice(0, r));
+const q = t => /^\w/.test(t) ? t : `“${t}”`;
+const join = ws => ws.reduce((s, w, i) => s + (i && /^\w/.test(w) ? ' ' : '') + w, '');
+
+const hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rvec = (seed, s, n = 8) => { const r = rng(seed); return Array.from({length:n}, () => (r()*2 - 1) * s); };
+const add = (...vs) => vs[0].map((_, k) => vs.reduce((s, v) => s + v[k], 0));
+const norm = a => { const z = a.reduce((x, y) => x + y); return a.map(v => v / z); };
+const VC = [];
+function vecs(r) {
+  if (VC[r]) return VC[r];
+  const c = ctxOf(r), tok = c.at(-1), pos = c.length - 1;
+  const E = rvec(hash(tok), .8), P = E.map((_, k) => .3 * Math.sin((pos + 1) * (k + 1) * .6));
+  const X = [add(E, P)], A = [], F = [], N = [];
+  for (let b = 1; b <= 3; b++) {
+    A[b] = rvec(hash(tok + 'a' + b + r), .45).map(e => e + .12); F[b] = rvec(hash(tok + 'f' + b + r), .4).map(e => e + .1);
+    N[b] = rvec(hash(tok + 'n' + b + r), 1, 12).map(v => Math.max(0, v * 1.4 - .35));
+    X[b] = add(X[b - 1], A[b], F[b]);
+  }
+  const x = X[3], m = x.reduce((a, b) => a + b) / 8, sd = Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / 8);
+  const L = x.map(v => (v - m) / sd * .5);
+  const top = PRED[r].map(([w, p]) => ({w, p, s: Math.log(p) + 3}));
+  return VC[r] = {tok, pos, ctx:c, E, P, X, A, F, N, L, top, other: 1 - top.reduce((a, t) => a + t.p, 0)};
+}
+const attOf = (r, b) => norm(ATT[r].map(v => v ** [.6, 1, 1.8][b - 1]));
+
+// colors: blue = positive, red = negative, brighter = bigger
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * Math.max(0, Math.min(1, t)))).join()})`; };
+const vcol = v => mix(C.bg2, v >= 0 ? C.blue : C.red, .18 + Math.abs(v) * .75);
+const f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+
+// ---- tiny SVG helpers ----
+const T = (x, y, s, a = '', cls = '') => `<text x="${x}" y="${y}" ${a} class="${cls}">${s}</text>`;
+const R = (x, y, w, h, f, a = '') => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" rx="3" fill="${f}" ${a}/>`;
+const B = (d, s, cls = 'b') => `<g class="${cls}" style="animation-delay:${d}s">${s}</g>`;
+const cellsSvg = (x, y, v, sz, gap = 3) => v.map((e, i) => R(x + i * (sz + gap), y, sz, sz, vcol(e))).join('');
+const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`;
+
+// ---- station visuals: (round, width, max height) -> HTML ----
+const VIZ = [
+  r => { const c = ctxOf(r); return `<div class="vt">${c.map((t, i) => `<span class="${i === c.length - 1 ? 'cur' : i >= PROMPT.length ? 'gen' : ''}" style="animation-delay:${i * .08}s">${t}</span>`).join('')}<span class="q" style="animation-delay:${c.length * .08 + .3}s">?</span></div>`; },
+  r => { const c = ctxOf(r); return `<div class="chips">${c.map((t, i) => `<span class="chip ${i === c.length - 1 ? 'cur' : i >= PROMPT.length ? 'gen' : ''}" style="animation-delay:${.15 + i * .14}s">${t}<small>#${ID[t]}</small></span>`).join('')}</div>`; },
+  (r, w) => {   // embedding lookup + position
+    const v = vecs(r), wide = w >= 430, sz = wide ? 15 : 12, rows = 7, hi = 3, rr = rng(7);
+    const tw = 8 * (sz + 3), th = rows * (sz + 4);
+    let s = B(.1, T(0, 10, 'embedding table', '', 'm') + Array.from({length: rows}, (_, j) => j === hi
+      ? cellsSvg(44, 24 + j * (sz + 4), v.E, sz) + R(40, 20 + j * (sz + 4), tw + 4, sz + 8, 'none', `stroke="${C.teal}" stroke-width="2" rx="5"`) + T(34, 24 + j * (sz + 4) + sz / 2, '#' + ID[v.tok], 'text-anchor="end" fill="#5CD0B3"', 't')
+      : Array.from({length: 8}, (_, i) => R(44 + i * (sz + 3), 24 + j * (sz + 4), sz, sz, vcol((rr() * 2 - 1) * .8), 'opacity=".25"')).join('')).join(''));
+    const cs = wide ? 20 : 17, sw = 8 * (cs + 3);
+    const lx = wide ? 44 + tw + 56 : 0, ox = wide ? lx + 118 : 0, oy = wide ? 28 : 24 + th + 34, gap = wide ? 46 : 50;   // phones: each label sits above its strip
+    const row = (k, lab, vec, d, col) => B(d, T(lx, oy + k * gap + (wide ? cs / 2 : -11), lab, `fill="${col}"`, 't') + cellsSvg(ox, oy + k * gap, vec, cs));
+    if (wide) s += `<path class="draw" pathLength="1" style="animation-delay:.5s" d="M${44 + tw + 6} ${24 + hi * (sz + 4) + sz / 2} C${lx - 10} ${24 + hi * (sz + 4) + sz / 2} ${lx - 30} ${oy + cs / 2} ${lx - 8} ${oy + cs / 2}" stroke="${C.teal}" stroke-width="2" fill="none" opacity=".7"/>`;
+    s += row(0, 'token vector', v.E, .7, C.teal) + row(1, `+ position ${v.pos + 1}`, v.P, 1.3, C.fg) + row(2, '= input', v.X[0], 1.9, '#fff');
+    s += B(2.3, R(ox - 4, oy + 2 * gap - 4, sw + 5, cs + 8, 'none', `stroke="#fff" stroke-opacity=".5" stroke-width="1.5" rx="6"`));
+    return svg(w, wide ? Math.max(th + 30, oy + 2 * gap + cs + 8) : oy + 2 * gap + cs + 8, s);
+  },
+  ...[1, 2, 3].map(b => (r, w, hMax) => block(r, b, w, hMax)),
+  (r, w, hMax) => {   // final LayerNorm: before and after
+    const v = vecs(r), wide = w >= 430, h = Math.min(wide ? 190 : 140, hMax), pw = wide ? (w - 60) / 2 : w;
+    const bars = (x, y, vals, d, lab, col) => { const bw = (pw - 20) / 8, mid = y + 22 + (h - 30) / 2, sc = (h - 40) / 2 / 2.2, mean = vals.reduce((a, e) => a + e) / 8;
+      return B(d, T(x, y + 8, lab, `fill="${col}"`, 't') + `<line x1="${x}" x2="${x + pw}" y1="${mid}" y2="${mid}" stroke="#ffffff22"/>` +
+        (Math.abs(mean) > .1 ? `<line x1="${x}" x2="${x + pw}" y1="${mid - mean * sc}" y2="${mid - mean * sc}" stroke="${C.yellow}" stroke-dasharray="5 4"/>` + T(x + pw, mid - mean * sc - 10, 'average', 'text-anchor="end" fill="#F4D345"') : '') +
+        vals.map((e, i) => `<rect class="growv" style="animation-delay:${d + .1 + i * .05}s;transform-origin:center ${e >= 0 ? 'bottom' : 'top'}" x="${x + 10 + i * bw + 2}" y="${e >= 0 ? mid - e * sc : mid}" width="${bw - 4}" height="${Math.abs(e) * sc}" rx="2" fill="${vcol(e)}"/>`).join('')); };
+    if (wide) return svg(w, h + 10, bars(0, 0, v.X[3], .1, 'before', C.mute) + B(.9, T(pw + 30, h / 2 + 18, '→', 'text-anchor="middle" style="font-size:24px"')) + bars(pw + 60, 0, v.L, 1.1, 'after LayerNorm', C.violet));
+    return svg(w, 2 * h + 20, bars(0, 0, v.X[3], .1, 'before', C.mute) + bars(0, h + 16, v.L, 1, 'after LayerNorm', C.violet));
+  },
+  (r, w, hMax) => {   // unembed: our vector against each word's vector, one score each
+    const v = vecs(r), wide = w >= 430, rh = wide ? 30 : 44, k = Math.max(3, Math.min(5, Math.floor((hMax - 40) / rh)));
+    const sz = wide ? 14 : 12, cw = 8 * (sz + 2), lx = wide ? 100 : 62, bx = wide ? lx + 12 + cw + 20 : lx + 12, bw = w - bx - 50, sc = bw / 3, dy = wide ? 0 : 18;   // phones: each score bar sits under its word
+    let s = B(.1, T(lx, 12, wide ? 'our vector' : 'ours', 'text-anchor="end" fill="#B189FF"', 't') + cellsSvg(lx + 12, 12 - sz / 2, v.L, sz, 2) + R(lx + 8, 12 - sz / 2 - 4, cw + 6, sz + 8, 'none', `stroke="${C.violet}" stroke-width="1.5" rx="5"`) + (wide ? T(bx, 12, 'score', '', 'm') : ''));
+    v.top.slice(0, k).forEach((t, i) => { const y = 44 + i * rh, wv = add(v.L.map(e => e * (t.s / 3)), rvec(hash(t.w + 'u'), .35 - t.s * .08)), d = .5 + i * .25;
+      s += B(d, T(lx, y, t.w, 'text-anchor="end"', 't') + cellsSvg(lx + 12, y - sz / 2, wv, sz, 2)) +
+        `<rect class="grow" style="animation-delay:${d + .2}s" x="${bx}" y="${y + dy - 7}" width="${Math.max(2, t.s * sc)}" height="14" rx="3" fill="${C.yellow}" opacity="${.45 + t.s * .18}"/>` + B(d + .5, T(bx + Math.max(2, t.s * sc) + 6, y + dy, t.s.toFixed(1), 'class="t" fill="#F4D345"'));
+    });
+    s += B(.6 + k * .25, T(0, 44 + k * rh - dy / 2, '… 50k more words', '', 'm'));
+    return svg(w, 44 + k * rh + 8 - dy / 2, s);
+  },
+  (r, w, hMax) => {   // softmax: scores -> probabilities (with "Other" so it sums to 100%)
+    const v = vecs(r), wide = w >= 430, rh = wide ? 30 : 26, rows = [...v.top, {w:'other', p:v.other, o:1}];
+    const k = Math.max(3, Math.min(6, Math.floor((hMax - 30) / rh))), lx = wide ? 100 : 62, sx = lx + 40, bx = wide ? sx + 70 : lx + 12, bw = w - bx - 56, sc = bw / .7;
+    const shown = rows.length > k ? [...rows.slice(0, k - 1), {w:'other', p: 1 - rows.slice(0, k - 1).reduce((a, t) => a + t.p, 0), o:1}] : rows;
+    let s = B(.1, (wide ? T(sx, 10, 'score', 'text-anchor="end"', 'm') : '') + T(bx, 10, 'probability', '', 'm'));
+    shown.forEach((t, i) => { const y = 38 + i * rh, d = .3 + i * .2;
+      s += B(d, T(lx, y, t.w, `text-anchor="end" ${t.o ? 'class="m"' : ''}`, t.o ? 'm' : 't') + (wide && !t.o ? T(sx, y, t.s.toFixed(1), 'text-anchor="end" fill="#F4D345" opacity=".7"') + T(sx + 22, y, '→', 'text-anchor="middle"', 'm') : '')) +
+        `<rect class="grow" style="animation-delay:${d + .3}s" x="${bx}" y="${y - 8}" width="${Math.max(2, t.p * sc)}" height="16" rx="3" fill="${t.o ? '#59606a' : C.yellow}"/>` + B(d + .7, T(bx + t.p * sc + 6, y, Math.round(t.p * 100) + '%', t.o ? '' : 'fill="#F4D345"', 't'));
+    });
+    s += B(.6 + shown.length * .2, T(bx, 38 + shown.length * rh, 'sum = 100%', '', 'm'));
+    return svg(w, 38 + shown.length * rh + 6, s);
+  },
+  (r, w) => {   // pick: greedy takes the tallest bar, the word joins the text
+    const v = vecs(r), wide = w >= 430, win = v.top[0], lx = 60, bw = (wide ? w / 2 - 40 : w) - lx - 60, sc = bw / .7;
+    let s = '';
+    v.top.slice(0, 3).forEach((t, i) => { const y = 14 + i * 28;
+      s += T(lx - 10, y, t.w, `text-anchor="end" ${i ? '' : 'fill="#FF862F"'}`, 't') + R(lx, y - 8, Math.max(2, t.p * sc), 16, i ? '#59606a' : C.orange) + T(lx + t.p * sc + 6, y, Math.round(t.p * 100) + '%' + (i ? '' : ' ✓'), i ? 'class="m"' : 'fill="#FF862F"', i ? 'm' : 't'); });
+    const c = vecs(r).ctx, sy = wide ? 44 : 128, sx = wide ? w / 2 + 10 : 0, fs = wide ? 20 : 18;
+    s += B(.3, T(sx, sy - 30, 'the text grows:', '', 'm'));
+    let from = 0; while (from < c.length - 2 && (join(c.slice(from)).length + win.w.length + 3) * fs * .56 > w - sx) from++;
+    const words = (from ? '<tspan class="m">… </tspan>' : '') + c.slice(from).map((t, i) => `<tspan fill="${i + from >= PROMPT.length ? C.yellow : C.fg}" opacity=".85">${(i && /^\w/.test(t) ? ' ' : '') + t}</tspan>`).join('');
+    s += B(.3, `<text x="${sx}" y="${sy}" style="font-size:${fs}px;font-weight:600">${words}<tspan fill="${C.orange}" class="newt">${/^\w/.test(win.w) ? ' ' : ''}${win.w}</tspan></text>`);
+    s += B(1.2, T(sx, sy + 34, r < LAST ? `next traveler: <tspan fill="#FF862F" font-weight="700">${win.w}</tspan>` : 'the sentence is done', '', 'm'));
+    return svg(w, wide ? 96 : sy + 46, s);
+  }];
+
+function block(r, b, w, hMax) {
+  const v = vecs(r), wide = w >= 480 || hMax < 220, gap = 18;
+  const pw = wide ? (w - 2 * gap) / 3 : w, ph = wide ? Math.max(110, Math.min(230, hMax)) : 0;
+  const c = v.ctx, n = c.length, att = attOf(r, b);
+  const attH = wide ? ph : Math.min(n, 6) * 22 + 40, ffnH = wide ? ph : 100, addH = wide ? ph : 116;
+  const ys = wide ? [0, 0, 0] : [0, attH + 14, attH + ffnH + 28], xs = wide ? [0, pw + gap, 2 * (pw + gap)] : [0, 0, 0];
+  const title = (x, y, s, col) => T(x, y + 9, s, `fill="${col}"`, 't');
+  // 1. attention: the traveler (bottom row) looks back at earlier tokens
+  let s = '', x = xs[0], y = ys[0];
+  const K = Math.max(3, Math.min(n, Math.floor((attH - 34) / 20)));
+  const keep = [...c.keys()].slice(0, -1).sort((i, j) => att[j] - att[i]).slice(0, K - 1).concat(n - 1).sort((i, j) => i - j);
+  const rh = Math.min(24, (attH - 34) / K), lx = x + 66, top = keep.slice(0, -1).reduce((a, i) => att[i] > att[a] ? i : a, keep[0]);
+  s += B(0, title(x, y, '1 · Attention', C.teal));
+  keep.forEach((i, j) => { const yy = y + 34 + j * rh + rh / 2, me = i === n - 1;
+    s += B(.1 + j * .05, T(lx - 8, yy, c[i], `text-anchor="end" ${me ? 'fill="#fff"' : i >= PROMPT.length ? 'fill="#F4D345"' : ''}`, me ? 't' : ''));
+    if (me) s += B(.1, `<circle cx="${lx}" cy="${yy}" r="5" fill="${C.blue}"/>`);
+  });
+  const ys0 = y + 34 + (keep.length - 1) * rh + rh / 2;
+  keep.slice(0, -1).forEach((i, j) => { const yy = y + 34 + j * rh + rh / 2, kx = Math.min(pw - 76, 18 + (ys0 - yy) * .7), a = att[i];
+    s += `<path class="draw arc" pathLength="1" style="animation-delay:${.6 + j * .08}s" d="M${lx} ${ys0} C${lx + kx} ${ys0} ${lx + kx} ${yy} ${lx + 4} ${yy}" fill="none" stroke="${C.teal}" stroke-width="${1 + a * 9}" stroke-opacity="${.3 + a * 1.4}" stroke-linecap="round"/>`;
+    if (i === top) s += B(1.4, T(lx + kx * .75 + 8, yy, Math.round(a * 100) + '%', 'fill="#5CD0B3"', 't'));
+  });
+  // 2. feed-forward: 8 in -> 12 hidden -> 8 out, on this token alone
+  x = xs[1]; y = ys[1];
+  const fs = Math.min(14, (pw - 20) / 8 - 3), fx = x + (pw - 8 * (fs + 3)) / 2, iy = y + 30, oy = y + ffnH - fs - 4, ny = (iy + fs + oy) / 2;
+  const nx = i => x + 10 + i * (pw - 20) / 11, ins = v.X[b - 1].map((e, i) => fx + i * (fs + 3) + fs / 2);
+  let lines = '';
+  ins.forEach(ix => v.N[b].forEach((a, j) => { if (a > .15) lines += `<line x1="${ix}" y1="${iy + fs}" x2="${nx(j)}" y2="${ny}"/><line x1="${nx(j)}" y1="${ny}" x2="${ix}" y2="${oy}"/>`; }));
+  s += B(1.8, title(x, y, '2 · Feed-forward', C.orange) + cellsSvg(fx, iy, v.X[b - 1], fs));
+  s += B(2.2, `<g stroke="${C.orange}" stroke-opacity=".16">${lines}</g>`);
+  s += v.N[b].map((a, j) => B(2.5 + j * .05, `<circle cx="${nx(j)}" cy="${ny}" r="5.5" fill="${mix(C.bg2, C.orange, a)}" stroke="${C.orange}" stroke-opacity=".5"/>`)).join('');
+  s += B(3.2, cellsSvg(fx, oy, v.F[b], fs));
+  // 3. add: both results join the vector (the residual stream)
+  x = xs[2]; y = ys[2];
+  const ch = add(v.A[b], v.F[b]), jx = ch.reduce((a, e, i) => Math.abs(e) > Math.abs(ch[a]) ? i : a, 0);
+  const as = Math.min(18, (pw - 64) / 8 - 3), ax = x + pw - 8 * (as + 3), rows = [['x', v.X[b - 1], C.fg], ['+ change', ch, C.fg], ['= new x', v.X[b], '#fff']];
+  const gy = Math.min(30, (addH - 64) / 3);
+  s += B(3.8, title(x, y, '3 · Add', C.fg));
+  rows.forEach(([lab, vec, col], i) => s += B(4 + i * .35, T(ax - 8, y + 36 + i * gy + as / 2, lab, `text-anchor="end" fill="${col}"`, i === 2 ? 't' : '') + cellsSvg(ax, y + 36 + i * gy, vec, as)));
+  s += B(5, R(ax + jx * (as + 3) - 3, y + 32, as + 6, 2 * gy + as + 8, 'none', `stroke="${C.yellow}" stroke-width="2" rx="5"`));
+  s += B(5.2, T(x + pw, y + 36 + 3 * gy + 10, `${f2(v.X[b - 1][jx])} + ${f2(ch[jx])} = ${f2(v.X[b][jx])}`, 'text-anchor="end" fill="#F4D345"', 't'));
+  return svg(w, wide ? ph : ys[2] + addH, s);
+}
+
+const BEATS = [1, 1.5, 2.5, 5.6, 5.6, 5.6, 2, 2.2, 2, 1.6];   // seconds until a station's visual is complete
+
+function caption(r, s) {
+  const v = vecs(r), t = `<b class="k-tok">${q(v.tok)}</b>`, w = v.top[0].w;
+  if (s === 0) return r ? `<b class="k-out">${q(v.tok)}</b> joined the text. The whole trip repeats to guess the <b class="k-out">next</b> word.` : `The model reads the text so far. Its only job: guess the <b class="k-out">next word</b>. Press <b>Next</b> to follow the last token.`;
+  if (s === 1) return `Cut the text into <b>tokens</b>, each with an ID. We follow the last one, ${t} <span class="num">#${ID[v.tok]}</span>. The others travel alongside.`;
+  if (s === 2) return `The ID picks one row of a table: a <b class="k-emb">vector</b> of 8 numbers (<b class="k-pos">blue</b> +, <b class="k-neg">red</b> −). Add a <b>position</b> vector so order counts.`;
+  if (s <= 5) { const b = s - 2, a = attOf(r, b), i = a.slice(0, -1).reduce((m, e, j) => e > a[m] ? j : m, 0);
+    return `${b > 1 ? 'New weights, same steps. ' : ''}<b class="k-q">Attention</b>: ${t} looks back, most at <b>${q(v.ctx[i])}</b>. <b class="k-mlp">Feed-forward</b>: works on ${t} alone. Both get <b>added</b> in.`; }
+  if (s === 6) return `<b class="k-ln">LayerNorm</b> recenters and rescales the vector, so its numbers stay in a steady range.`;
+  if (s === 7) return `Only the <b>last</b> token is scored. Its vector is compared with every word's vector: more alike, higher <b class="k-out">score</b>.`;
+  if (s === 8) return `<b>Softmax</b> turns scores into <b class="k-out">probabilities</b> that add up to <span class="num">100%</span>.`;
+  return r < LAST ? `Greedy pick: the most likely word, <b class="k-out">${q(w)}</b>. It joins the text and becomes the next traveler.` : `Greedy pick: <b class="k-out">${q(w)}</b> ends the sentence. Done!`;
+}
+
+// ---- the metro line ----
+const stage = $('#stage'), map = $('#map'), card = $('#card'), ride = $('#ride');
+let G, R0 = 0, S0 = 0, pos = 0, loopU = null, loopPath = null, raf = 0, autoOn = false, autoT = 0, cardOpen = true, arrived = true;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const P = (a, c) => G.vert ? [c, a] : [a, c];
+const PS = (a, c) => P(a, c).map(n => n.toFixed(1)).join(' ');
+const aOf = s => G.a0 + s * G.sp;
+
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight, vert = W < H && W < 700;
+  if (vert) { const main = 62; G = {vert, W, H, main, a0: 34, a1: H - 34, gapMax: 5, tIn: main - 12, loop: 8}; }
+  else { const short = H < 420, gapMax = short ? 5 : 18, main = short ? 84 : clamp(H - 480, 210, 300);
+    G = {vert, W, H, short, main, a0: Math.max(60, W * .06), a1: W - Math.max(60, W * .06), gapMax, tIn: main - (short ? 18 : 30)}; G.loop = G.tIn - 8 * gapMax - (short ? 14 : 40); }
+  G.sp = (G.a1 - G.a0) / 9;
+  document.body.classList.toggle('vert', vert);
+  G.bLen = G.sp * .7; G.aEnd = aOf(6) + G.sp * .45;
+}
+
+function trackC(i, a) { const ci = G.tIn - i * G.gap, u = clamp((a - aOf(1)) / G.bLen, 0, 1); return G.main + (ci - G.main) * (u * u * (3 - 2 * u)); }
+
+function build() {
+  layout();
+  const v = vecs(R0), others = v.ctx.slice(0, -1).reverse(), n = others.length;   // i = 0 is the most recent token, closest to the line
+  G.gap = Math.min(G.gapMax, (G.tIn - G.loop - 20) / Math.max(1, n));
+  if (!G.vert) G.loop = Math.max(G.loop, G.tIn - Math.max(3, n - 1) * G.gap - (G.short ? 14 : 44));
+  const [x1, y1] = P(G.a0, 0), [x2, y2] = P(G.a1, 0);
+  let s = `<defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="${G.vert ? 0 : x1}" y1="${G.vert ? y1 : 0}" x2="${G.vert ? 0 : x2}" y2="${G.vert ? y2 : 0}">${ST.map((st, i) => `<stop offset="${i / 9}" stop-color="${st.c}"/>`).join('')}</linearGradient>
+    <radialGradient id="hg"><stop offset="0" stop-color="${C.blue}" stop-opacity=".9"/><stop offset=".45" stop-color="${C.blue}" stop-opacity=".35"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></radialGradient></defs>`;
+  // the transformer blocks share one zone
+  const [zx, zy] = P(aOf(3) - G.sp * .42, G.main - 16), [zx2, zy2] = P(aOf(5) + G.sp * .42, G.main + 16);
+  s += `<rect x="${Math.min(zx, zx2)}" y="${Math.min(zy, zy2)}" width="${Math.abs(zx2 - zx)}" height="${Math.abs(zy2 - zy)}" rx="16" fill="${C.blue}" fill-opacity=".07" stroke="${C.blue}" stroke-opacity=".18"/>`;
+  // the loop back to the start, for the next token
+  const k = G.sp * .5;
+  const loopD = `M${PS(aOf(9), G.main)} C${PS(aOf(9) + k, G.main)} ${PS(aOf(9) + k, G.loop)} ${PS(aOf(9), G.loop)} L${PS(aOf(0), G.loop)} C${PS(aOf(0) - k, G.loop)} ${PS(aOf(0) - k, G.main)} ${PS(aOf(0), G.main)}`;
+  s += `<path id="loop" d="${loopD}" fill="none" stroke="${C.orange}" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 7"/>`;
+  const [lx, ly] = P((aOf(0) + aOf(9)) / 2, G.loop);
+  if (!G.vert) s += `<text x="${lx}" y="${ly - 12}" text-anchor="middle" fill="${C.orange}" opacity=".8">↺ next token starts again</text>`;
+  // faint parallel tracks: every token travels together; they stop before the scoring
+  others.forEach((t, i) => {
+    const pts = []; for (let a = aOf(1); a <= G.aEnd + .1; a += 6) pts.push(PS(Math.min(a, G.aEnd), trackC(i, Math.min(a, G.aEnd))));
+    const ci = trackC(i, G.aEnd), [ex, ey] = P(G.aEnd, ci), [ex1, ey1] = P(G.aEnd, ci - 4), [ex2, ey2] = P(G.aEnd, ci + 4);
+    s += `<path d="M${pts.join(' L')}" fill="none" stroke="${i < R0 - 1 ? C.yellow : C.fg}" stroke-opacity=".16" stroke-width="2"/>`;
+    s += `<line x1="${ex1}" y1="${ey1}" x2="${ex2}" y2="${ey2}" stroke="${C.fg}" stroke-opacity=".35" stroke-width="2"/>`;
+    if (!G.vert && G.gap >= 15) s += `<text x="${ex + 8}" y="${ey}" opacity=".8">${t}</text>`;
+  });
+  // the main line: dim base, bright part = where the traveler has been
+  s += `<path d="M${PS(G.a0, G.main)} L${PS(G.a1, G.main)}" stroke="url(#lg)" stroke-opacity=".22" stroke-width="6" stroke-linecap="round"/>`;
+  s += `<path id="prog" d="M${PS(G.a0, G.main)} L${PS(G.a1, G.main)}" stroke="url(#lg)" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2"/>`;
+  s += `<g id="arcs"></g>`;
+  ST.forEach((st, i) => {
+    const [x, y] = P(aOf(i), G.main), [tx, ty] = G.vert ? [x + 32, y] : [x, y + 30];
+    s += `<circle class="stn" data-i="${i}" cx="${x}" cy="${y}" r="9" stroke="${st.c}" stroke-width="3"/>`;
+    s += `<text class="lab" data-i="${i}" x="${tx}" y="${ty}" text-anchor="${G.vert ? 'start' : 'middle'}">${st.name}</text>`;
+    s += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r="24"><title>${i + 1} · ${st.full || st.name}</title></circle>`;
+  });
+  s += `<g id="dots">${others.map(() => `<circle r="4" fill="${C.fg}" fill-opacity=".6"/>`).join('')}</g>`;
+  s += `<circle id="halo" class="halo" r="24" fill="url(#hg)"/><circle id="trav" r="8" fill="#fff"/>`;
+  map.innerHTML = s;
+  loopPath = $('#loop');
+  map.querySelectorAll('.hit').forEach(h => h.onclick = () => { stopAuto(); if (+h.dataset.i === S0 && arrived) openCard(); else moveTo(+h.dataset.i); });
+  $('#pill').textContent = v.tok;
+  place(); marks();
+}
+
+function place() {
+  let x, y, a;
+  if (loopU != null) { const L = loopPath.getTotalLength(), p = loopPath.getPointAtLength(loopU * L); x = p.x; y = p.y; }
+  else { a = aOf(pos); [x, y] = P(a, G.main); }
+  for (const id of ['#halo', '#trav']) { const e = $(id); e.setAttribute('cx', x); e.setAttribute('cy', y); }
+  $('#prog').setAttribute('stroke-dasharray', `${loopU != null ? 1 : pos / 9} 2`);
+  [...$('#dots').children].forEach((d, i) => {
+    const show = loopU == null && a >= aOf(1) - .5, aa = Math.min(a, G.aEnd);
+    d.style.opacity = show ? 1 : 0;
+    if (show) { const [dx, dy] = P(aa, trackC(i, aa)); d.setAttribute('cx', dx); d.setAttribute('cy', dy); }
+  });
+  const rw = ride.offsetWidth, rh = ride.offsetHeight;
+  if (G.vert) { ride.style.transform = `translate(${x + 14}px,${y - rh / 2}px)`; }
+  else ride.style.transform = `translate(${clamp(x - 52, 4, G.W - rw - 4)}px,${y + 16}px)`;
+  const rb = ride.getBoundingClientRect();
+  map.querySelectorAll('.lab').forEach(t => { const b = t.getBoundingClientRect(); t.style.opacity = b.right > rb.left - 6 && b.left < rb.right + 6 && b.bottom > rb.top && b.top < rb.bottom ? 0 : 1; });
+}
+
+function setRide(r, s) {
+  const v = vecs(r), cells = $('#cells'); let vals = null, desc = '';
+  cells.classList.toggle('hollow', s === 0);
+  const dim = h => ({f: '#3a4048', h});
+  let cs;
+  if (s === 0) { cs = Array(8).fill({f: 'transparent', h: 0}); desc = 'no numbers yet'; }
+  else if (s === 1) { cs = Array(8).fill(dim(.3)); desc = `ID #${ID[v.tok]}`; }
+  else if (s <= 5) { vals = v.X[s - 2]; desc = s === 2 ? 'vector' : `vector after block ${s - 2}`; }
+  else if (s === 6) { vals = v.L; desc = 'normalized'; }
+  else if (s === 7) { cs = [...v.top.map(t => ({f: mix(C.bg2, C.yellow, .25 + t.s * .25), h: 1})), dim(.15), dim(.15), dim(.15)]; desc = 'scores'; }
+  else if (s === 8) { cs = [...v.top.map(t => ({f: C.yellow, h: Math.max(.08, t.p / v.top[0].p)})), {f: '#59606a', h: v.other / v.top[0].p}, dim(.06), dim(.06)]; desc = 'probabilities'; }
+  else { cs = [{f: C.orange, h: 1}, ...Array(7).fill(dim(.08))]; desc = `picked ${q(v.top[0].w)}`; }
+  if (vals) cs = vals.map(e => ({f: vcol(e), h: 1}));
+  if (cells.children.length !== 8) cells.innerHTML = '<i><b></b></i>'.repeat(8);
+  [...cells.children].forEach((c, i) => { c.firstChild.style.height = cs[i].h * 100 + '%'; c.firstChild.style.backgroundColor = cs[i].f; });
+  $('#desc').textContent = desc;
+  $('#pill').textContent = v.tok;
+}
+
+function marks() {
+  map.querySelectorAll('.stn').forEach(c => c.setAttribute('fill', +c.dataset.i <= S0 && arrived ? ST[c.dataset.i].c : C.bg));
+  map.querySelectorAll('.lab').forEach(t => { const i = +t.dataset.i; t.classList.toggle('on', i === S0); });
+  [...$('#strip').children].forEach((b, i) => { b.toggleAttribute('aria-current', false); if (i === S0) b.setAttribute('aria-current', 'step'); b.classList.toggle('done', i < S0); });
+  const cur = $('#strip').children[S0]; if (cur) cur.scrollIntoView({block: 'nearest', inline: 'center', behavior: RM.matches ? 'auto' : 'smooth'});
+  const v = vecs(R0);
+  $('#sent').innerHTML = v.ctx.map((t, i) => `${i && /^\w/.test(t) ? ' ' : ''}<span class="${i === v.ctx.length - 1 ? 'cur' : i >= PROMPT.length ? 'gen' : ''}">${t}</span>`).join('') +
+    (S0 === 9 && arrived ? `${/^\w/.test(v.top[0].w) ? ' ' : ''}<span class="new">${v.top[0].w}</span>` : ' <span class="q">?</span>');
+  $('#back').disabled = R0 === 0 && S0 === 0;
+  $('#next').textContent = S0 < 9 ? 'Next ▶' : R0 < LAST ? 'Next word ↺' : 'Start over ↺';
+}
+
+// ---- the card beside the line ----
+function openCard() { cardOpen = true; renderCard(); }
+function renderCard() {
+  if (!cardOpen || !arrived) { card.hidden = !cardOpen; return; }
+  const st = ST[S0], short = !G.vert && G.short;
+  card.hidden = false; card.className = short ? 'row' : '';
+  $('#cno').textContent = S0 + 1; $('#cno').style.background = st.c;
+  $('#ctitle').textContent = st.full || st.name;
+  $('#cap').innerHTML = caption(R0, S0);
+  const [sx, sy] = P(aOf(S0), G.main);
+  let cw, left, top, maxH;
+  if (G.vert) { left = G.main + 38; cw = G.W - left - 8; maxH = G.H - 16; }
+  else { cw = short ? Math.min(G.W - 24, 820) : Math.min(720, G.W - 24); left = clamp(sx - cw / 2, 12, G.W - cw - 12); top = G.main + (short ? 40 : 58); maxH = G.H - top - 8; }
+  card.style.maxHeight = maxH + 'px';
+  card.style.width = cw + 'px'; card.style.left = left + 'px';
+  const vw = short ? cw - 24 - 280 : cw - 32, vh = short ? maxH - 16 : G.vert ? maxH - 190 : Math.min(250, maxH - 170);
+  $('#viz').innerHTML = VIZ[S0](R0, Math.floor(vw), vh);
+  const vs = $('#viz svg');   // never let a visual overflow the card: shrink it to fit
+  if (vs) { const h = +vs.getAttribute('height'), lim = Math.max(80, vh); vs.style.maxHeight = lim + 'px'; vs.style.width = h > lim ? 'auto' : '100%'; vs.style.margin = h > lim ? '0 auto' : ''; }
+  const ch = card.offsetHeight;
+  if (G.vert) top = clamp(sy - ch / 2, 8, G.H - ch - 8);
+  card.style.top = top + 'px';
+  const caret = $('#caret');
+  if (G.vert) { caret.style.cssText = `left:-8px;top:${clamp(sy - top - 7, 14, ch - 28)}px;transform:rotate(-45deg)`; }
+  else caret.style.cssText = `top:-8px;left:${clamp(sx - left - 7, 18, cw - 32)}px`;
+  card.classList.remove('away');
+  linkTopics(card);
+}
+$('#x').onclick = () => { cardOpen = false; card.hidden = true; };
+document.querySelectorAll('.focus').forEach(a => a.onclick = e => { e.preventDefault(); a.textContent = 'not in this prototype'; });
+
+// ---- motion ----
+function arcs() {
+  const g = $('#arcs'); g.innerHTML = '';
+  if (!arrived || S0 < 3 || S0 > 5) return;
+  const v = vecs(R0), att = attOf(R0, S0 - 2), n = v.ctx.length - 1, a = aOf(S0);
+  for (let i = 0; i < n; i++) {   // i = 0 is the most recent other token
+    const w = att[n - 1 - i], ci = trackC(i, a), k = G.sp * (.18 + .3 * (G.main - ci) / (G.main - G.loop));
+    g.insertAdjacentHTML('beforeend', `<path class="draw arc" pathLength="1" style="animation-delay:${.1 + i * .06}s" d="M${PS(a, G.main)} C${PS(a + k, G.main)} ${PS(a + k, ci)} ${PS(a, ci)}" stroke-width="${1 + w * 8}" stroke-opacity="${.25 + w * 1.5}"/>`);
+  }
+}
+
+function animate(dur, step, done) {
+  cancelAnimationFrame(raf);
+  if (RM.matches || !dur) { step(1); done(); return; }
+  const t0 = performance.now();
+  const f = now => { const u = Math.min(1, (now - t0) / dur); step(ease(u)); if (u < 1) raf = requestAnimationFrame(f); else done(); };
+  raf = requestAnimationFrame(f);
+}
+
+function depart() { arrived = false; clearTimeout(autoT); card.classList.add('away'); $('#arcs').innerHTML = ''; marks(); }
+function arrive() {
+  arrived = true; pos = S0; loopU = null;
+  setRide(R0, S0); place(); marks(); arcs();
+  cardOpen = true; renderCard();
+  if (autoOn) autoT = setTimeout(() => autoOn && next(), (RM.matches ? 3 : BEATS[S0] + 3.5) * 1000);
+}
+
+function moveTo(s) {
+  depart();
+  const from = loopU != null ? S0 : pos; loopU = null; S0 = s;
+  const dur = 2200 + 300 * Math.max(0, Math.abs(s - from) - 1);
+  animate(dur, u => { pos = from + (s - from) * u; place(); }, arrive);
+}
+function loopTo(r, dir) {
+  depart();
+  R0 = r; S0 = dir > 0 ? 0 : 9; pos = S0;
+  loopU = dir > 0 ? 0 : 1; build(); setRide(r, dir > 0 ? 0 : 9);
+  animate(2800, u => { loopU = dir > 0 ? u : 1 - u; place(); }, arrive);
+}
+function next() {
+  if (S0 < 9) moveTo(S0 + 1);
+  else if (R0 < LAST) loopTo(R0 + 1, 1);
+  else { stopAuto(); R0 = 0; S0 = 0; pos = 0; build(); depart(); arrive(); }
+}
+function back() { stopAuto(); if (S0 > 0) moveTo(S0 - 1); else if (R0 > 0) loopTo(R0 - 1, -1); }
+function stopAuto() { autoOn = false; clearTimeout(autoT); $('#auto').setAttribute('aria-pressed', 'false'); $('#auto').textContent = '▶ Auto'; }
+function toggleAuto() {
+  if (autoOn) return stopAuto();
+  autoOn = true; $('#auto').setAttribute('aria-pressed', 'true'); $('#auto').textContent = '❚❚ Pause';
+  if (arrived) next();
+}
+
+// ---- controls ----
+$('#strip').innerHTML = ST.map((st, i) => `<button style="--c:${st.c}" aria-label="${i + 1}: ${st.full || st.name}"><span class="n">${i + 1}</span><span class="t">${st.name}</span></button>`).join('');
+[...$('#strip').children].forEach((b, i) => b.onclick = () => { stopAuto(); if (i === S0 && arrived) openCard(); else moveTo(i); });
+$('#next').onclick = () => { if (!autoOn) next(); else { stopAuto(); next(); } };
+$('#back').onclick = back;
+$('#auto').onclick = toggleAuto;
+addEventListener('keydown', e => {
+  if (e.target.closest('a,input')) return;
+  if (e.key === 'ArrowRight') { stopAuto(); next(); }
+  else if (e.key === 'ArrowLeft') back();
+  else if (e.key === 'Escape' && !card.hidden) $('#x').click();
+});
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); renderCard(); arcs(); }, 120); });
+
+const h0 = location.hash.match(/r=(\d)&s=(\d)/);   // deep link, e.g. #r=1&s=3
+if (h0) { R0 = Math.min(+h0[1], LAST); S0 = pos = +h0[2]; }
+build(); setRide(R0, S0); arrive();
+</script>
+</body>
+</html>
