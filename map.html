@@ -121,12 +121,14 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 }
 @media (max-width:640px), (max-height:500px){   /* phones: 44px touch targets, 14px text, full-screen focus view */
   button,.btn,#ctrl select{min-height:44px;min-width:44px}
-  #crumb,#kids{top:max(12px,env(safe-area-inset-top))}
-  #dock{bottom:max(12px,env(safe-area-inset-bottom))}
+  #crumb,#kids{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+  #dock{bottom:max(12px,env(safe-area-inset-bottom));padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}   /* the map reads these insets as its camera bounds */
+  #ctrl{max-width:calc(100% - 16px)}
+  #cap{width:min(720px,calc(100vw - 2*max(8px,env(safe-area-inset-left),env(safe-area-inset-right))))}
   #crumb button,#crumb a,#kids button,#qpick button,#play button,#ptog,#mathBtn,#pfocus,#fdet,#fzoom,#fclose,#fprev,#fnextp,#lesson{font-size:14px;padding:6px 12px}
   #crumb a,#lesson{display:inline-flex;align-items:center}
   #crumb h1{font-size:15px;white-space:nowrap}
-  #crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 24px);background:#0b0d10d9;border-radius:999px}   /* one row; scrolls to the current part */
+  #crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));background:#0b0d10d9;border-radius:999px}   /* one row; scrolls to the current part */
   #crumb>*{flex:none}
   .say .lead,#play,#attnUI p,#wlist,#math p,#fmath p,#soon,#fstep,#finfo{font-size:14px}
   #note{display:none}
@@ -141,26 +143,34 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   #fstrip button{font-size:14px;padding:0 12px;border-color:var(--line)}
   #fstrip span{font-size:14px}
   #fstrip .grp{padding:0 2px}
-  #fc{flex:1 1 0;min-height:0;touch-action:pan-y}
+  #fc{flex:1 1 0;min-height:0;touch-action:pan-y pinch-zoom}
   #fprog{flex:none}
   #fcap{flex:none;height:96px}
   #fctrl{order:9;width:100%;flex-wrap:nowrap}   /* Back · Play · Next: a bottom bar under the thumb */
   #fctrl button{flex:1;min-height:48px;padding:6px 8px;white-space:nowrap;font-size:15px}
-  #fnext{flex:1.4}
+  #fctrl #fnext{flex:1.4}
   #fplay{min-width:0}
   #finfo{order:8;flex:none;max-height:38%;overflow:auto;max-width:none;border-top:1px solid var(--line);padding-top:6px}
 }
 @media (max-height:500px) and (orientation:landscape){   /* landscape phone: visual left, caption and buttons right */
-  #hint{left:auto;right:12px;transform:none}
+  #hint{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
+  #panel{right:max(12px,env(safe-area-inset-right))}
   #cap{height:60px}
   #cap.say{font-size:15px}
-  #fbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;column-gap:12px;row-gap:6px}
+  #fbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto minmax(0,auto);column-gap:12px;row-gap:6px}   /* the caption keeps its own row; Details fills the rest and scrolls */
   #fbox header,#fwhere{grid-column:1/-1}
-  #fc{grid-column:1;grid-row:3/7;height:100%}
-  #fcap{grid-column:2;grid-row:3;height:auto;align-self:center}
-  #fprog{grid-column:2;grid-row:4;width:100%}
-  #fctrl{grid-column:2;grid-row:5}
-  #finfo{grid-column:2;grid-row:6;max-height:40vh}
+  #fc{grid-column:1;grid-row:3/8;height:100%}
+  #fcap{grid-column:2;grid-row:4;height:auto}
+  #fprog{grid-column:2;grid-row:5;width:100%}
+  #fctrl{grid-column:2;grid-row:6}
+  #fctrl button{padding:6px 4px;font-size:14px}
+  #fctrl #fnext{flex:1.7}
+  #finfo{grid-column:2;grid-row:7;max-height:none;min-height:0;align-self:stretch}
+}
+@media (max-width:640px) and (orientation:portrait){   /* portrait phone: Details is a sheet in place of the caption and buttons, so the visual keeps its size and layout */
+  #fbox:has(#finfo:not([hidden])) :is(#fcap,#fprog,#fctrl){display:none}
+  #finfo{height:160px;max-height:none}
+  #fdet[aria-expanded=true]{border-color:var(--yellow);color:var(--yellow)}
 }
 </style>
 </head>
@@ -222,7 +232,7 @@ const $ = s => document.querySelector(s);
 const PHONE = matchMedia('(max-width:640px), (max-height:500px)');   // touch-size phones: full-screen focus view, bottom sheets
 if (matchMedia('(pointer:coarse)').matches) document.querySelector('.tapw').textContent = 'Tap';
 const C = $('#c'), RM = matchMedia('(prefers-reduced-motion: reduce)');
-let X = C.getContext('2d'); const CX = X;   // the focus view borrows the drawing helpers by swapping X
+let X = C.getContext('2d');   // the focus view borrows the drawing helpers by swapping X
 const COL = {blue:'#58C4DD', yel:'#F4D345', teal:'#5CD0B3', red:'#FC6255', orange:'#FF862F', violet:'#B189FF', white:'#ECECEC'};
 let W = 0, H = 0, DPR = 1, time = 0;
 
@@ -321,13 +331,17 @@ items.push({id:'lnf',name:'Final LayerNorm',kind:'ln',x:1594,y:TOP,w:20,h:HL,par
            {id:'un',name:'Unembedding',kind:'unembed',x:1632,y:TOP,w:56,h:HL,parent:'model'},
            {id:'out',name:'Next-token probabilities',kind:'out',x:1730,y:MID-165,w:300,h:330,parent:'model'});
 const byId = Object.fromEntries(items.map(it => [it.id, it]));
-// portrait screens: the same parts, stacked top → bottom (lanes become columns), so the whole model fits a phone
-const colX = i => 34 + i*58.4, PROW = {model:[-6,-12,372,568], tok:[-2,26,364,56], emb:[-2,86,364,46], lnf:[-2,300,364,24], un:[-2,330,364,34], out:[-2,374,364,182]};
-let PORT = false;
+// phones: the same parts in a compact pipeline sized for the screen (L = desktop map).
+// P (portrait): stacked top → bottom, each token lane a column. C (landscape phone): left → right, each lane a row, Output a card on the right.
+const colX = i => 34 + i*58.4, rowY = i => 60 + i*25;
+const PROW = {model:[-6,-12,372,568], tok:[-2,26,364,56], emb:[-2,86,364,46], lnf:[-2,300,364,24], un:[-2,330,364,34], out:[-2,374,364,182]};
+const CROW = {model:[-6,-12,784,216], tok:[0,22,70,176], emb:[76,22,60,176], lnf:[388,22,50,176], un:[444,22,86,176], out:[536,22,236,176]};
+let LAY = 'L', PORT = false;
 for (const it of items) {
   it.L = {x:it.x, y:it.y, w:it.w, h:it.h};
-  const k = it.k, by = 140+k*54, s = it.kind==='block' ? -1 : ['ln1','at','a1','ln2','f','a2'].findIndex(x => it.id.slice(2).startsWith(x)), r = PROW[it.id] || (s < 0 ? [-2, by, 364, 46] : [4+s*59.2, by+8, 56, 30]);
-  it.P = {x:r[0], y:r[1], w:r[2], h:r[3]};
+  const k = it.k, by = 140+k*54, bx = 142+k*82, s = it.kind==='block' ? -1 : ['ln1','at','a1','ln2','f','a2'].findIndex(x => it.id.slice(2).startsWith(x));
+  const r = PROW[it.id] || (s < 0 ? [-2, by, 364, 46] : [4+s*59.2, by+8, 56, 30]), c = CROW[it.id] || (s < 0 ? [bx, 22, 76, 176] : [bx+4, 27+s*28.5, 68, 26]);
+  it.P = {x:r[0], y:r[1], w:r[2], h:r[3]}; it.C = {x:c[0], y:c[1], w:c[2], h:c[3]};
 }
 const nameOf = it => it.kind==='ffn' ? `FFN · block ${it.k+1} · “${tokens[it.lane]}”` : it.k!=null && it.kind!=='block' ? `${it.name} · block ${it.k+1}` : it.name;
 
@@ -423,10 +437,10 @@ let sel = byId.model;
 const panel = $('#panel'), play = $('#play');
 let loose = false;   // camera moved by hand: show Fit
 function viewRect(){
-  const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
+  const p = panel.getBoundingClientRect(), ds = getComputedStyle($('#dock')), il = parseFloat(ds.paddingLeft), r = {x:il, y:50, w:W-il-parseFloat(ds.paddingRight), h:0};   // phones: inside the safe-area side insets
   let bot = $('#ctrl').getBoundingClientRect().top;
   if (W <= 640) { r.y = Math.max(...['#crumb','#hint'].map(s => $(s).getBoundingClientRect().bottom)) + 8; if (p.height) bot = Math.min(bot, p.top); }   // phones: the bottom sheet sits above the controls
-  else if (p.width && !panel.classList.contains('closed')) r.w = p.left - 10;
+  else if (p.width && !panel.classList.contains('closed')) r.w = p.left - 10 - il;
   bot -= capEl.offsetHeight + 18;   // caption sits between the visual and the controls
   r.h = bot - r.y;
   if (r.h < 120) { r.y = 50; r.h = Math.max(bot - 60, 60); }   // short screens: let the panel overlap instead of leaving no canvas
@@ -436,7 +450,8 @@ function viewRect(){
 function fit(it, instant){
   panel.style.bottom = W <= 640 ? H - $('#ctrl').getBoundingClientRect().top + 8 + 'px' : '';
   const v = viewRect();
-  if (PORT && it.kind!=='model') { const r = byId[it.parent]?.kind==='block' ? byId[it.parent] : it; it = {kind:'model', x:-6, w:372, y:r.y-40, h:r.h+80}; }   // portrait: the part's row, full width
+  if (LAY!=='L' && it.kind!=='model') { const r = byId[it.parent]?.kind==='block' ? byId[it.parent] : it;   // phones: the part's row (portrait) or column (landscape), whole pipeline across
+    it = PORT ? {kind:'model', x:-6, w:372, y:r.y-40, h:r.h+80} : {kind:'model', x:r.x-20, w:r.w+40, y:-12, h:216}; }
   else if (it.kind!=='model' && it.y <= TOP) it = {...it, y:-14, h:it.y+it.h+14};   // keep the prompt and column headers in view
   const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2, out:1.06}[it.kind] || 1.4;
   tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
@@ -679,7 +694,7 @@ function step(dt){
     else { const q = run.quick; run = null; grow = 1; runLabel(); if (!q && sel===byId.model) select(byId.out); caption(q ? PHASE.picked : PHASE.done); updatePlay(); return; }   // a finished Run opens Output: the next step is Generate
   }
   if (!run.quick) caption(PHASE[phase()]);
-  if (!run.quick && sel===byId.model && !ptr.size && !PORT) {   // camera follows the pass when its current stage leaves the view
+  if (!run.quick && sel===byId.model && !ptr.size && LAY==='L') {   // camera follows the pass when its current stage leaves the view
     const un = byId.un, ou = byId.out, lx = laneX(run.t), [x0,x1] = lx != null ? [lx-40, lx+40] : phase()==='score' ? [un.x, un.x+un.w] : [ou.x, ou.x+ou.w];
     const v = viewRect(), sx = x => (x-tgt.x)*tgt.s+tgt.cx;
     if (sx(x0) < v.x || sx(x1) > v.x+v.w) tgt.x = (x0+x1)/2;
@@ -738,8 +753,6 @@ function arrow(x0, y0, x1, y1, col, a){
   X.beginPath(); X.moveTo(x1,y1); X.lineTo(x1-11*Math.cos(an-.45), y1-11*Math.sin(an-.45)); X.lineTo(x1-11*Math.cos(an+.45), y1-11*Math.sin(an+.45)); X.fill();
   X.globalAlpha = 1;
 }
-const bez = (x0,y0,x1,y1,u) => { const c = (x0+x1)/2, v = 1-u; return [v*v*v*x0+3*v*v*u*c+3*v*u*u*c+u*u*u*x1, v*v*v*y0+3*v*v*u*y0+3*v*u*u*y1+u*u*u*y1]; };
-function curve(x0,y0,x1,y1){ X.beginPath(); X.moveTo(x0,y0); X.bezierCurveTo((x0+x1)/2,y0, (x0+x1)/2,y1, x1,y1); }
 function alongPath(pts, u){   // point at fraction u of a polyline's length
   const L = pts.slice(1).map((p,i) => Math.hypot(p[0]-pts[i][0], p[1]-pts[i][1])); let s = u*L.reduce((a,b) => a+b);
   for (let i=0;i<L.length;i++) { if (s <= L[i] || i===L.length-1) { const t = L[i] ? Math.min(1, s/L[i]) : 1; return [lerp(pts[i][0], pts[i+1][0], t), lerp(pts[i][1], pts[i+1][1], t)]; } s -= L[i]; }
@@ -870,20 +883,20 @@ const FOCUS = {
       const q = foc.q, B = fwd().blocks[it.k], A = B.A[q], {in:xin, out:o} = FOCUS.attn.io(it), c = COLS(LW), ph = LW < 700, n = ftok().length, mx = Math.max(...A);
       const ix = ph ? 50 : c[0], kx = ph ? 166 : 300, wx = kx+56, vx = kx+(ph ? 114 : 104), cw = ph ? 12 : 13, L0 = vx+8*cw+6, ox = c[2], ky = j => 200+(j-(n-1)/2)*46;
       const a0 = fap(0,0,.6), a1 = fap(1), a2 = fap(2), a3 = fap(3,0,1.4), a4 = fap(3,1.1,.6);
+      const keys = (kx, wx, vx, cw, ky, cp) => ftok().forEach((t,j) => {   // one row per key, both layouts: chip, weight, value cells, curve cp(y) into the mix
+        const live = j <= q, w = A[j] || 0, y0 = ky(j), P = cp(y0);
+        chip(`“${t}”`, kx, y0, j===q ? COL.teal : COL.violet, live ? 1 : .25);
+        foc.hits.push({x:kx-50, y:y0-18, w:100, h:36, q:j});   // click a token: it becomes the query
+        if (!live) return text('masked: later token', wx, y0, 13, COL.white, 'left', .45);
+        text(w.toFixed(2), wx, y0, 15, COL.yel, 'left', a1);
+        cells(B.V[j], vx, y0-10, cw, 20, false, a2*(.25+.75*w/mx), COL.orange);
+        X.beginPath(); X.moveTo(...P[0]); X.bezierCurveTo(...P[1], ...P[2], ...P[3]); X.lineWidth = 1.5+10*w*a1; X.strokeStyle = rgba(COL.yel, (.15+.7*w)*a1); X.stroke();
+        if (foc.b >= 3 && a3 < 1) { const [px,py] = cub(...P, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
+      });
       if (ST) {   // query on top, one row per key (weight, value), the mix at the bottom
-        const ky = j => 128+j*44, kx = 58, wx = 114, vx = 158, cw = 16, L0 = vx+8*cw+4, M = [338, 398];
         head(`In: LN₁ output · “${ftok()[q]}”`, 180, COL.teal, a0, 16); hvec(xin, 32, COL.violet, a0, false);
         head('Keys · weights · values', 180, COL.violet, 1, 86);
-        ftok().forEach((t,j) => {
-          const live = j <= q, w = A[j] || 0, y0 = ky(j), cp = [[L0, y0], [M[0], y0], [M[0], (y0+M[1])/2], M];
-          chip(`“${t}”`, kx, y0, j===q ? COL.teal : COL.violet, live ? 1 : .25);
-          foc.hits.push({x:kx-50, y:y0-18, w:100, h:36, q:j});
-          if (!live) return text('masked: later token', wx, y0, 13, COL.white, 'left', .45);
-          text(w.toFixed(2), wx, y0, 15, COL.yel, 'left', a1);
-          cells(B.V[j], vx, y0-10, cw, 20, false, a2*(.25+.75*w/mx), COL.orange);
-          X.beginPath(); X.moveTo(L0, y0); X.bezierCurveTo(...cp[1], ...cp[2], ...M); X.lineWidth = 1.5+10*w*a1; X.strokeStyle = rgba(COL.yel, (.15+.7*w)*a1); X.stroke();
-          if (foc.b >= 3 && a3 < 1) { const [px,py] = cub(...cp, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
-        });
+        keys(58, 114, 158, 16, j => 128+j*44, y => [[290, y], [338, y], [338, (y+398)/2], [338, 398]]);
         head('Out: mix', 180, COL.orange, a4, 404); hvec(o, 418, COL.orange, a4);
         text('Tap a token to make it the query', 180, 492, 13, COL.white, 'center', .6);
         return;
@@ -891,19 +904,10 @@ const FOCUS = {
       head('In: LN₁ output', ix, COL.teal, a0); head('Keys · weights · values', (kx+L0)/2+(ph ? 30 : 0), COL.violet); head('Out: mix', ox, COL.orange, a4);
       text(`“${ftok()[q]}”`, ix, 64, 17, COL.teal, 'center', a0);
       vcol(xin, ix, 92, COL.violet, a0, ph ? 0 : -1);
-      ftok().forEach((t,j) => {
-        const live = j <= q, w = A[j] || 0, y0 = ky(j);
-        if (live) { X.setLineDash([5,5]); X.globalAlpha = .5*a0; X.strokeStyle = COL.teal; X.lineWidth = 1.5; X.beginPath(); X.moveTo(ix+20, 200); X.lineTo(kx-54, y0); X.stroke(); X.setLineDash([]); X.globalAlpha = 1; }
-        chip(`“${t}”`, kx, y0, j===q ? COL.teal : COL.violet, live ? 1 : .25);
-        foc.hits.push({x:kx-50, y:y0-18, w:100, h:36, q:j});   // click a token: it becomes the query
-        if (!live) return text('masked: later token', wx, y0, 13, COL.white, 'left', .45);
-        text(w.toFixed(2), wx, y0, 15, COL.yel, 'left', a1);
-        cells(B.V[j], vx, y0-10, cw, 20, false, a2*(.25+.75*w/mx), COL.orange);
-        curve(L0, y0, ox-24, 200); X.lineWidth = 1.5+10*w*a1; X.strokeStyle = rgba(COL.yel, (.15+.7*w)*a1); X.stroke();
-        if (foc.b >= 3 && a3 < 1) { const [px,py] = bez(L0, y0, ox-24, 200, a3); dot(px, py, 4+12*w, rgba(COL.orange, .9), 12); }
-      });
+      for (let j=0;j<=q;j++) { X.setLineDash([5,5]); X.globalAlpha = .5*a0; X.strokeStyle = COL.teal; X.lineWidth = 1.5; X.beginPath(); X.moveTo(ix+20, 200); X.lineTo(kx-54, ky(j)); X.stroke(); X.setLineDash([]); X.globalAlpha = 1; }
+      const cx = (L0+ox-24)/2; keys(kx, wx, vx, cw, ky, y => [[L0, y], [cx, y], [cx, 200], [ox-24, 200]]);
       vcol(o, ox, 92, COL.orange, a4);
-      text('Click a token to make it the query', (kx+L0)/2, 372, 13, COL.white, 'center', .6);
+      text((matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click') + ' a token to make it the query', (kx+L0)/2, 372, 13, COL.white, 'center', .6);
     }},
   add:{sh:356, io:it => { const B = fwd().blocks[it.k], q = foc.q, at = it.what!=='FFN', x = at ? B.h1[q] : B.h2[q], d = at ? amix(it.k, q) : B.ffn[q].y;
       return {in:d, skip:x, out:at ? B.h2[q] : hOut(it.k, q)}; },
@@ -1000,7 +1004,7 @@ const FOCUS = {
       });
       if (dp) { dot(dp[0], dp[1], 7, COL.yel, 16); const sk = alongPath(foc.b===1 ? [P(fx(.14), ly), P(fx(.44)-16, ly)] : [P(fx(.52), ly), P(fx(.82)-16, ly)], u); dot(sk[0], sk[1], 5, rgba(COL.blue, .9), 10); }
       if (foc.b===3 && a3 < 1) { const p = alongPath([P(fx(.82)+16, ly), P(A1, ly)], a3); dot(p[0], p[1], 7, COL.yel, 16); }
-      text(ST ? 'Tap a stage to look inside' : 'Click a stage to look inside', ST ? 180 : LW/2, ST ? 492 : 374, 13, COL.white, 'center', .6);
+      text((ST || matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click') + ' a stage to look inside', ST ? 180 : LW/2, ST ? 492 : 374, 13, COL.white, 'center', .6);
     }},
   unembed:{sh:508, io:() => ({in:layerNorm(fwd().hf[foc.v.ctx.length-1]), out:scores()}),
     beats:[
@@ -1062,18 +1066,19 @@ const FOCUS = {
       const v = foc.v, s = scores(), T = v.temp, n = v.d.length, c = COLS(LW), ex = c[1], sp = LW < 700 ? '' : ' ', ry = j => 96+j*44, pk = v.mode==='greedy' ? 0 : v.pick;
       const a0 = fap(0,0,.5), a1 = fap(1), a2 = fap(2,0,1.2), a3 = fap(3), sc = foc.b ? lerp(1, 1/T, a1) : 1;
       const e = s.map((z,j) => Math.exp(z/T)*(j===n-1 ? OTHER.length : 1)), sum = e.reduce((a,b) => a+b);   // same numbers as the bars: e / sum
+      const rows = g => v.d.forEach(([w,b],j) => { const y0 = g.ry(j), oth = j===n-1;   // one row per word, both layouts: word, score (÷ T), e^score, bar, probability, pick
+        text(w, g.wx, y0, g.ws, COL.white, 'right', (oth ? .6 : 1)*a0);
+        text(f2(s[j]*sc), g.sx, y0, 15, COL.yel, 'center', a0);
+        text(oth ? g.eo : f3(e[j]), g.ex, y0, 15, COL.white, 'center', a2);
+        rr(g.bx, y0-g.bh/2, Math.max(.1, g.bw*b*a2), g.bh, 4); X.globalAlpha = a2; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
+        text(pct(b), g.px, y0, 14, COL.white, g.pa, .85*a2);
+        if (j===pk) { X.globalAlpha = a3; rr(g.bx-g.ol, y0-g.bh/2-7, g.ow, g.bh+14, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
       if (ST) {   // one compact table: word · score (÷ T) · e^score · probability
-        const ry = j => 74+j*40, xs = 112, xe = 200, xb = 240;
+        const ry = j => 74+j*40, xs = 112, xe = 200;
         head('In: score', xs, COL.yel, a0, 20); head('e^score', xe, COL.yel, a2, 20); head('Out: P', 312, COL.yel, a2, 20);
         if (foc.b===1) text(`÷ T = ${T.toFixed(1)}`, xs, 44, 13, COL.yel, 'center', a1);
-        v.d.forEach(([w,b],j) => { const y0 = ry(j), oth = j===n-1;
-          text(w, 80, y0, 16, COL.white, 'right', (oth ? .6 : 1)*a0);
-          text(f2(s[j]*sc), xs, y0, 15, COL.yel, 'center', a0);
-          text(f3(e[j]), xe, y0, 15, COL.white, 'center', a2);
-          if (oth) { text('each of 10', xs, y0+20, 12, COL.white, 'center', .7*a0); text(`10 × ${(e[j]/10).toFixed(4)}`, xe, y0+20, 12, COL.white, 'center', .7*a2); }
-          rr(xb, y0-9, Math.max(.1, 60*b*a2), 18, 4); X.globalAlpha = a2; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
-          text(pct(b), 354, y0, 14, COL.white, 'right', .85*a2);
-          if (j===pk) { X.globalAlpha = a3; rr(xb-6, y0-16, 124, 32, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
+        rows({ry, wx:80, ws:16, sx:xs, ex:xe, eo:f3(e[n-1]), bx:240, bw:60, bh:18, px:354, pa:'right', ol:6, ow:124});
+        text('each of 10', xs, ry(n-1)+20, 12, COL.white, 'center', .7*a0); text(`10 × ${(e[n-1]/10).toFixed(4)}`, xe, ry(n-1)+20, 12, COL.white, 'center', .7*a2);
         X.globalAlpha = a0; rr(xs-30, ry(0)-20, 60, (n-1)*40+58, 8); X.strokeStyle = COL.yel; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
         text(`sum = ${f3(sum)}   ·   P = e^score ÷ sum`, 180, 330, 13, COL.white, 'center', .8*a2);
         if (pk < 0) text('not drawn yet', 180, 356, 13, COL.yel, 'center', .8*a3);
@@ -1082,13 +1087,7 @@ const FOCUS = {
       }
       head(foc.b ? `In: scores ÷ ${T.toFixed(1)}` : 'In: demo scores', c[0], COL.yel, a0); head('e^score', ex, COL.yel, a2); head('Out: probabilities', c[2], COL.yel, a2);
       if (foc.b===1) text(`÷ T = ${T.toFixed(1)}`, c[0]+60, 64, 15, COL.yel, 'center', a1);
-      v.d.forEach(([w,b],j) => { const y0 = ry(j), oth = j===n-1;
-        text(w, c[0]+18, y0, 17, COL.white, 'right', (oth ? .6 : 1)*a0);
-        text(f2(s[j]*sc), c[0]+60, y0, 15, COL.yel, 'center', a0);
-        text(oth ? `10${sp}×${sp}${(e[j]/10).toFixed(4)}${sp}=${sp}${f3(e[j])}` : f3(e[j]), ex, y0, 15, COL.white, 'center', a2);
-        rr(c[2]-80, y0-10, Math.max(.1, 90*b*a2), 20, 4); X.globalAlpha = a2; X.fillStyle = j===0 ? COL.yel : oth ? rgba(COL.white, .35) : rgba(COL.blue, .8); X.fill(); X.globalAlpha = 1;
-        text(pct(b), c[2]+16, y0, 14, COL.white, 'left', .85*a2);
-        if (j===pk) { X.globalAlpha = a3; rr(c[2]-90, y0-17, 178, 34, 8); X.strokeStyle = COL.yel; X.lineWidth = 2.5; X.stroke(); X.globalAlpha = 1; } });
+      rows({ry, wx:c[0]+18, ws:17, sx:c[0]+60, ex, eo:`10${sp}×${sp}${(e[n-1]/10).toFixed(4)}${sp}=${sp}${f3(e[n-1])}`, bx:c[2]-80, bw:90, bh:20, px:c[2]+16, pa:'left', ol:10, ow:178});
       X.globalAlpha = a0; rr(c[0]+24, ry(0)-20, 72, (n-1)*44+62, 8); X.strokeStyle = COL.yel; X.lineWidth = 2; X.stroke(); X.globalAlpha = 1;
       text('each of 10', c[0]+60, ry(n-1)+26, 12, COL.white, 'center', .7*a0);
       text(`sum = ${f3(sum)}   ·   probability = e^score ÷ sum`, LW/2, 378, 13, COL.white, 'center', .8*a2);
@@ -1110,7 +1109,7 @@ let ST = false;   // stacked focus layout (portrait phones): In on top, the oper
 function drawFocus(){
   const w = fcv.clientWidth, h = fcv.clientHeight, X0 = X, s0 = cam.s;
   if (fcv.width !== Math.round(w*DPR) || fcv.height !== Math.round(h*DPR)) { fcv.width = Math.round(w*DPR); fcv.height = Math.round(h*DPR); }
-  ST = PHONE.matches && w < h;
+  ST = PHONE.matches && PORT;   // from the phone's orientation, never from the space left (Details open)
   const LW = ST ? 360 : w >= 700 ? 900 : 620, LH = ST ? FOCUS[foc.it.kind].sh : 400, fs = Math.min(w/LW, h/LH), ox = (w-LW*fs)/2, oy = (h-LH*fs)/2;
   X = FX; cam.s = fs; minFont = 12/fs; Object.assign(foc, {LW, tf:{ox, oy, fs}, hits:[]});
   try {
@@ -1187,11 +1186,11 @@ $('#fnextp').onclick = () => goPart(partAt(1));
 $('#fdet').onclick = () => { const f = $('#finfo'); f.hidden = !f.hidden; $('#fdet').setAttribute('aria-expanded', !f.hidden); if (!f.hidden && !PHONE.matches) f.scrollIntoView({block:'nearest'}); };
 const fhit = e => { if (!foc.tf) return null; const r = fcv.getBoundingClientRect(), {ox, oy, fs} = foc.tf, x = (e.clientX-r.left-ox)/fs, y = (e.clientY-r.top-oy)/fs;
   return foc.hits.find(h => x >= h.x && x <= h.x+h.w && y >= h.y && y <= h.y+h.h) || null; };
-let sw0 = null, swiped = false;   // swipe left / right on the visual steps the beats (parts stay on their buttons)
-fcv.addEventListener('pointerdown', e => { sw0 = [e.clientX, e.clientY]; swiped = false; });
-fcv.addEventListener('pointercancel', () => sw0 = null);
+let sw0 = null, swiped = false; const fingers = new Set();   // a one-finger swipe left / right on the visual steps the beats (parts stay on their buttons)
+fcv.addEventListener('pointerdown', e => { if (e.pointerType!=='touch') return; fingers.add(e.pointerId); sw0 = fingers.size===1 ? [e.clientX, e.clientY] : null; swiped = false; });   // mouse drags never step; a second finger = pinch zoom
+fcv.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); sw0 = null; });
 fcv.addEventListener('pointerup', e => {
-  if (!sw0 || !foc) return; const dx = e.clientX-sw0[0], dy = e.clientY-sw0[1], b = foc.b+(dx < 0 ? 1 : -1); sw0 = null;
+  if (!fingers.delete(e.pointerId) || !sw0 || !foc) return; const dx = e.clientX-sw0[0], dy = e.clientY-sw0[1], b = foc.b+(dx < 0 ? 1 : -1); sw0 = null;
   if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5*Math.abs(dy)) return;
   swiped = true; if (b >= 0 && b < FOCUS[foc.it.kind].beats.length) { manual(); beat(b); }
 });
@@ -1225,11 +1224,9 @@ function box(it,color,p,alpha=1,fillA=.07){
   X.lineWidth = (1.4+1.6*p)/cam.s; X.strokeStyle = color; X.stroke();
   X.restore();
 }
-const lp = () => !PORT && PHONE.matches;   // landscape phone
 let minFont = 0;   // focus view on phones: keep canvas text ≥ 12 CSS px
 function text(t,x,y,size,color,align='center',alpha=1,font='system-ui,sans-serif'){
   size = Math.max(size, minFont);
-  if (X===CX && size >= 20 && lp()) size = Math.max(size, 12/cam.s);   // landscape phone map: headers, block names and tokens stay ≥ 12 px
   if (size*cam.s < 3.5 || alpha <= .01) return;
   X.globalAlpha = alpha; X.fillStyle = color; X.textAlign = align; X.textBaseline = 'middle';
   X.font = `${size}px ${font}`; X.fillText(t,x,y); X.globalAlpha = 1;
@@ -1317,53 +1314,58 @@ function drawFFN(k,i,ia,F){
   text('Δh (added)', it.x+L[2].u, it.y-3, 3.2, COL.white, 'center', nd*la);
 }
 
-// portrait: Tokens, Embed, Blocks, Final LN, Unembed and Output stacked; each token lane runs down its own column.
-// Pulses and particles keep their landscape x (the run timeline); pY maps that x to the portrait row.
-const PX = [[-100,40],[60,78],[122,96],[226,132],[240,140],[700,194],[1160,248],[1590,300]];
-const pY = x => { for (let i=1;i<PX.length;i++) if (x <= PX[i][0]) return lerp(PX[i-1][1], PX[i][1], (x-PX[i-1][0])/(PX[i][0]-PX[i-1][0])); return 300; };
+// phones (P and C): Tokens, Embed, Blocks, Final LN, Unembed and an Output card in one compact pipeline; each token lane is a column (P) or a row (C).
+// Pulses and particles keep their desktop x (the run timeline); pA maps that x to the compact position along the pipeline.
+const PX = {P:[[-100,40],[60,78],[122,96],[226,132],[240,140],[700,194],[1160,248],[1590,300]], C:[[-100,10],[60,70],[122,76],[226,136],[240,142],[700,224],[1160,306],[1590,388]]};
+const pA = x => { const T = PX[LAY]; for (let i=1;i<T.length;i++) if (x <= T[i][0]) return lerp(T[i-1][1], T[i][1], (x-T[i-1][0])/(T[i][0]-T[i-1][0])); return T.at(-1)[1]; };
 const pill = (t, x, y, size, col, a=1) => { X.font = `${size}px system-ui,sans-serif`; const w = X.measureText(t).width+14; X.globalAlpha = a; rr(x-w/2, y-size*.75, w, size*1.5, size*.75); X.fillStyle = '#0d0f14'; X.fill(); X.globalAlpha = 1; text(t, x, y+1, size, col, 'center', a); };
-function drawPortrait(){
-  const s = cam.s, n = tokens.length, ctx = view.ctx, d = view.d, VL = ctx.length-1, un = byId.un, ou = byId.out;
-  const s1 = detok(PRESETS[pi].tokens), sent = detok(allTok());
-  let fs = 20; X.font = `500 ${fs}px system-ui,sans-serif`; const tw = X.measureText(sent).width + 14; if (tw > 360) fs = Math.max(12, fs*360/tw);
+function drawCompact(){
+  const V = PORT, s = cam.s, n = tokens.length, ctx = view.ctx, d = view.d, VL = ctx.length-1, lf = byId.lnf, un = byId.un, ou = byId.out;
+  const ln = V ? colX : rowY, Q = (a, c) => V ? [c, a] : [a, c], A0 = V ? 78 : 70, A1 = V ? lf.y : lf.x, A2 = V ? lf.y+lf.h : lf.x+lf.w, A3 = V ? ou.y : ou.x;   // Q(along, across) → [x, y]
+  const s1 = detok(PRESETS[pi].tokens), sent = detok(allTok()), mw = V ? 360 : 520;
+  let fs = 20; X.font = `500 ${fs}px system-ui,sans-serif`; const tw = X.measureText(sent).width + 14; if (tw > mw) fs = Math.max(12, fs*mw/tw);
   X.font = `500 ${fs}px system-ui,sans-serif`; X.textBaseline = 'middle'; X.textAlign = 'left';
   X.fillStyle = COL.white; X.fillText(s1, 0, 4); X.fillStyle = COL.yel; X.fillText(sent.slice(s1.length), X.measureText(s1).width, 4);
   if (Math.floor(time*2)%2 || RM.matches) X.fillRect(X.measureText(sent).width+6, -6, 2.5, 20);
-  for (let i=0;i<6;i++) { X.strokeStyle = rgba(COL.blue, .5*laneA[i]); X.lineWidth = 2/s; X.beginPath(); X.moveTo(colX(i), 78); X.lineTo(colX(i), 300); X.stroke(); }
-  X.beginPath(); X.moveTo(colX(VL), 324); X.lineTo(colX(VL), 374); X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();   // only the last token is scored
-  text('Tokens', 0, 34, 14, COL.white, 'left', .8);
+  for (let i=0;i<6;i++) { X.strokeStyle = rgba(COL.blue, .5*laneA[i]); X.lineWidth = 2/s; X.beginPath(); X.moveTo(...Q(A0, ln(i))); X.lineTo(...Q(A1, ln(i))); X.stroke(); }
+  X.beginPath(); X.moveTo(...Q(A2, ln(VL))); X.lineTo(...Q(A3, ln(VL))); X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();   // only the last token is scored
+  text('Tokens', V ? 0 : 35, V ? 34 : 38, V ? 14 : 16, COL.white, V ? 'left' : 'center', .8);
+  const [cw, ch, cf] = V ? [54, 30, 15] : [64, 22, 16];
   for (let i=0;i<6;i++) {
-    const has = i < n, t = has ? tokens[i] : '?';
-    box({x:colX(i)-27, y:47, w:54, h:30}, has ? COL.white : COL.yel, has ? pulse(-100, 60, i) : 0, laneA[i], .05);
-    X.font = '15px system-ui,sans-serif'; text(t, colX(i), 63, Math.max(11, Math.min(15, 15*48/X.measureText(t).width)), has ? COL.white : COL.yel, 'center', laneA[i]);
+    const has = i < n, t = has ? tokens[i] : '?', [cx, cy] = V ? [colX(i), 62] : [35, rowY(i)];
+    box({x:cx-cw/2, y:cy-ch/2, w:cw, h:ch}, has ? COL.white : COL.yel, has ? pulse(-100, 60, i) : 0, laneA[i], .05);
+    X.font = `${cf}px system-ui,sans-serif`; text(t, cx, cy+1, Math.max(V ? 11 : 13, Math.min(cf, cf*(cw-6)/X.measureText(t).width)), has ? COL.white : COL.yel, 'center', laneA[i]);
   }
   const em = byId.emb, h0 = forward().h0;
-  box(em, COL.teal, pulse(122, 206)*.5, 1, .05); text('Embed', 6, 97, 14, COL.teal, 'left', .9);
-  for (let i=0;i<n;i++) h0[i].forEach((x,j) => { X.fillStyle = rgba(x>0 ? COL.blue : COL.red, (.25+.75*clamp(Math.abs(x)))*laneA[i]); X.fillRect(colX(i)-26+j*6.6, 106, 5.6, 20); });
+  box(em, COL.teal, pulse(122, 206)*.5, 1, .05); text('Embed', V ? 6 : em.x+em.w/2, V ? 97 : 38, V ? 14 : 16, COL.teal, V ? 'left' : 'center', .9);
+  for (let i=0;i<n;i++) h0[i].forEach((x,j) => { X.fillStyle = rgba(x>0 ? COL.blue : COL.red, (.25+.75*clamp(Math.abs(x)))*laneA[i]); if (V) X.fillRect(colX(i)-26+j*6.6, 106, 5.6, 20); else X.fillRect(80+j*6.6, rowY(i)-9, 5.6, 18); });
   for (let k=0;k<3;k++) {
     const b = byId['b'+k];
     box(b, COL.blue, pulse(BX[k], BX[k]+420)*.5, 1, .1);
-    if (bF[k] < .5) { pill(b.name, 180, b.y+b.h/2, 16, COL.blue); continue; }
+    if (bF[k] < .5) { pill(b.name, b.x+b.w/2, b.y+b.h/2, 16, COL.blue); continue; }
     ['ln1','at','a1','ln2','f0','a2'].forEach((x,j) => { const c = byId['b'+k+x], col = [COL.violet, COL.orange, COL.yel, COL.violet, COL.teal, COL.yel][j];   // inside a selected block: its stages
       rr(c.x, c.y, c.w, c.h, 8); X.fillStyle = '#0d0f14'; X.fill(); box(c, col, 0, bF[k], .18); text(['LN₁','Attn','⊕','LN₂','FFN','⊕'][j], c.x+c.w/2, c.y+c.h/2+1, 14, COL.white, 'center', bF[k]); });
   }
-  box(byId.lnf, COL.violet, pulse(1594, 1614), 1, .14); pill('Final LayerNorm', 180, byId.lnf.y+12, 13, COL.violet);
-  box(un, COL.yel, pulse(1622, 1708), 1, .05); pill(`Unembed: scores for “${ctx[VL]}”`, 180, un.y+un.h/2, 14, COL.white);
+  box(lf, COL.violet, pulse(1594, 1614), 1, .14); box(un, COL.yel, pulse(1622, 1708), 1, .05);
+  if (V) { pill('Final LayerNorm', 180, lf.y+12, 13, COL.violet); pill(`Unembed: scores for “${ctx[VL]}”`, 180, un.y+un.h/2, 14, COL.white); }
+  else { text('Final', lf.x+lf.w/2, 100, 16, COL.violet); text('LN', lf.x+lf.w/2, 120, 16, COL.violet); text('Unembed', un.x+un.w/2, 38, 16, COL.white); text(`“${ctx[VL]}”`, un.x+un.w/2, 62, 16, COL.yel); }
+  // the Output card: readable probabilities and the demo-score note
+  const rf = V ? 15 : 16, wx = ou.x+(V ? 94 : 76), bl = V ? 180 : 88;
   box(ou, COL.yel, pulse(1690, 2030)*.6, 1, .03);
-  text('Next token', 8, ou.y+18, 16, COL.yel, 'left', .95);
-  text(`${view.mode==='greedy' ? 'greedy' : 'sampling'} · T = ${view.temp.toFixed(1)}`, 354, ou.y+18, 13, COL.yel, 'right', .8);
+  text('Next token', ou.x+10, ou.y+18, 16, COL.yel, 'left', .95);
+  text(`${view.mode==='greedy' ? 'greedy' : 'sampling'} · T = ${view.temp.toFixed(1)}`, ou.x+ou.w-8, ou.y+18, 15, COL.yel, 'right', .8);
   if (!run || run.t > T+1.6) d.forEach(([w,p],j) => {
-    const y = ou.y+46+j*22, top = j===0, oth = w==='Other';
-    text(w, 92, y, oth ? 13 : 15, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85);
-    rr(100, y-8, Math.max(180*p*ease(grow), .1), 16, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill();
-    text(pct(p), 354, y, 13, COL.white, 'right', .8);
-    if (j===view.pick) { rr(4, y-11, 352, 22, 6); X.strokeStyle = COL.yel; X.lineWidth = 2/s; X.stroke(); }
+    const y = ou.y+42+j*20, top = j===0, oth = w==='Other';
+    text(w, wx, y, rf, top ? COL.yel : COL.white, 'right', oth ? .6 : top ? 1 : .85);
+    rr(wx+8, y-8, Math.max(bl*p*ease(grow), .1), 16, 4); X.fillStyle = top ? COL.yel : oth ? rgba(COL.white, .3) : rgba(COL.blue, .75); X.fill();
+    text(pct(p), ou.x+ou.w-8, y, rf, COL.white, 'right', .8);
+    if (j===view.pick) { rr(ou.x+6, y-11, ou.w-12, 22, 6); X.strokeStyle = COL.yel; X.lineWidth = 2/s; X.stroke(); }
   });
-  else text('waiting for the last token…', 180, ou.y+90, 14, COL.white, 'center', .5);
-  text('demo scores, preset per prompt', 180, ou.y+ou.h-12, 12, COL.white, 'center', .55);
+  else text('waiting for the last token…', ou.x+ou.w/2, ou.y+ou.h/2, 15, COL.white, 'center', .5);
+  text('demo scores, set per prompt', ou.x+ou.w/2, ou.y+ou.h-12, 15, COL.white, 'center', .6);
   if (!RM.matches) for (const p of P) {
-    const r = p.x > 1590 ? clamp((p.x-1590)/140) : 0, x = lerp(colX(p.i), 180, ease(r)), y = r ? lerp(300, ou.y+20, ease(r)) : pY(p.x);
-    for (let t=5;t>=0;t--) dot(x, y-t*7/s, (6-t*.8)/s, rgba(COL.yel, t ? .14 : 1), t ? 0 : 20);
+    const r = p.x > 1590 ? clamp((p.x-1590)/140) : 0, a = r ? lerp(A1, A3+20, ease(r)) : pA(p.x), c = lerp(ln(p.i), V ? 180 : ou.y+ou.h/2, ease(r));
+    for (let t=5;t>=0;t--) dot(...Q(a-t*7/s, c), (6-t*.8)/s, rgba(COL.yel, t ? .14 : 1), t ? 0 : 20);
   }
 }
 function draw(){
@@ -1378,7 +1380,7 @@ function draw(){
   const a = toWorld(0,0), b = toWorld(W,H);
   X.fillStyle = 'rgba(88,196,221,.08)';
   for (let x=Math.floor(a.x/gs)*gs; x<b.x; x+=gs) for (let y=Math.floor(a.y/gs)*gs; y<b.y; y+=gs) X.fillRect(x-.9/s, y-.9/s, 1.8/s, 1.8/s);
-  if (PORT) { drawPortrait(); return drawSel(); }
+  if (LAY!=='L') { drawCompact(); return drawSel(); }
 
   // the text so far (generated part in yellow), with blinking cursor
   X.font = '500 30px system-ui,sans-serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
@@ -1408,7 +1410,7 @@ function draw(){
   }
 
   // tokens
-  if (!lp()) text('Tokens', 50, 44, 22, COL.white, 'center', .9);   // landscape phone: no room for both headers at a readable size; the chips say it
+  text('Tokens', 50, 44, 22, COL.white, 'center', .9);
   for (let i=0;i<6;i++) {
     const has = i < n, p = has ? pulse(-100, 60, i) : 0;
     box({x:6, y:LY(i)-18, w:88, h:36}, has ? COL.white : COL.yel, p, laneA[i], .05);
@@ -1480,7 +1482,8 @@ function frame(now){
 }
 function resize(){
   DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
-  if (PORT !== (W < H)) { PORT = W < H; for (const it of items) Object.assign(it, PORT ? it.P : it.L); loose = false; }
+  const lay = W < H ? 'P' : PHONE.matches ? 'C' : 'L';
+  if (lay !== LAY) { LAY = lay; PORT = lay==='P'; for (const it of items) Object.assign(it, it[lay]); loose = false; }
   C.width = Math.round(W*DPR); C.height = Math.round(H*DPR);
   navUI(); fit(sel, true);
   if (fd.open) sizeFocus();
