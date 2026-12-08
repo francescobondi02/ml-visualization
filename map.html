@@ -803,36 +803,68 @@ const FOCUS = [
       '<b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: how well a query matches each key.',
       'Softmax turns each row into <b class="k-w">weights</b> that sum to 1. Later tokens get 0.',
       'Output <b class="k-out">z</b> of <b class="k-q">“the”</b> = weighted mix of the <b class="k-v">values</b>.'] },
-  { title: 'Inside a block: feed-forward', hon: 'real tiny network, made-up weights', topic: 'block', z: [.75, 1.8, 1.25], zp: [.5, 1.2, 1.4], beats: [
-      'Each token is processed <b class="k-ffn">alone</b>. Its 4 numbers expand to 8.',
-      'GELU keeps <b class="k-pos">positives</b> and damps <b class="k-neg">negatives</b> toward 0.',
-      'The 8 numbers shrink back to 4: the <b class="k-ffn">change</b>.',
-      'The change is <b>added</b> back (+) to the token’s vector.'],
+  { title: 'Inside a block: feed-forward', hon: 'real tiny network, made-up weights', topic: 'block', beats: [
+      'Each token is processed <b class="k-ffn">alone</b>. Its 4 numbers spread into 8.',
+      'Each of the 8 goes through <b>GELU</b>: <b class="k-pos">positives</b> pass, <b class="k-neg">negatives</b> shrink toward 0.',
+      'The 8 mix back into 4 numbers: the <b class="k-ffn">change</b>.',
+      'The change is <b>added</b> to the token’s numbers, tip to tail.'],
     draw(Z, B) {
-      const [zi, zo, zu] = Z, F = FFN;
-      zhead(zi, 'Token “sat”'); zhead(zo, B(1) > .3 ? 'After GELU' : 'Expanded: 8 numbers', C.teal); zhead(zu, 'Out', C.mute, B(2) > 0 ? 1 : .4);
-      const [ci, hi] = vfit(zi.r.w - 8, zi.r.h - 8, 4, 54), ip = fpt(zi.mc, zi.cc); vcells(...ip, F.x, ci, 1, hi);
-      // 8 bars: expanded values, then GELU in place
-      const bw = Math.min(46, zo.r.w / 8 - 6), sx = zo.r.x + zo.r.w / 2 - 4 * (bw + 6), base = zo.r.y + zo.r.h * .5, sc = zo.r.h * .36 / 1.1, ga = seg(B(1), .1, .8);
-      g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - 6, base); g.lineTo(sx + 8 * (bw + 6) + 2, base); g.stroke(); g.globalAlpha = 1;
+      // same layout as softmax: the input as a narrow column, a GELU curve panel, bars for the rest
+      const F = FFN, pad = 14, a0 = seg(B(0), 0, .3), p1 = B(1), p2 = B(2), p3 = B(3), FG = C.teal;
+      const S = fhz ? Math.min(110, FW * .13) : Math.min(78, FW * .2), cs = Math.min(fhz ? 52 : 44, S - 18, (FH - 70) / 5);
+      const vx = pad + S / 2, vy = FH / 2; txt('“sat”', vx, vy - 2 * cs - 16, 15, C.fg, 'center', 650); vcells(vx, vy, F.x, cs, 1, false);
+      const x0 = pad + S + 20, x1 = FW - pad, y0 = pad, y1 = FH - pad, W = x1 - x0, H = y1 - y0, wide = W > 1.5 * H;
+      const P = wide ? { x: x0 + W * .62, y: y0 + 10, w: W * .38, h: H - 20 } : { x: x0, y: y0, w: W, h: Math.min(180, H * .32) };
+      const Cr = wide ? { x: x0, y: y0, w: W * .58, h: H } : { x: x0, y: P.y + P.h + 16, w: W, h: y1 - P.y - P.h - 16 };
+      const tw0 = fhz ? 70 : 46, lab = fhz ? 84 : 60, lx = Cr.x + tw0, L = Math.max(60, Cr.w - tw0 - lab), ax = lx + L / 2, k = L * .45 / 1.1;
+      // rows: 8 hidden rows fill the chart; from beat 3 they squeeze into the top part and 4 change rows open below
+      const sq = seg(p2, 0, .35), top = Cr.y + 30, h8 = lerp(Cr.h - 34, (Cr.h - 34) * .42, sq), Y8 = j => top + h8 * (j + .5) / 8;
+      const t4 = top + (Cr.h - 34) * .48, Y4 = i => t4 + (Cr.h - 34) * .52 * (i + .5) / 4, rh8 = h8 / 8, rh4 = (Cr.h - 34) * .52 / 4;
+      const head = p3 > .3 ? ['new = “sat” + change', C.fg] : p2 > .3 ? ['change: 4 numbers', FG] : p1 > .3 ? ['GELU(h)', C.fg] : ['8 hidden numbers h', C.blue];
+      txt(head[0], lx, Cr.y + 12, 15, head[1], 'left', 650);
+      g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, top); g.lineTo(ax, Cr.y + Cr.h - 4); g.stroke();
+      // GELU panel: x in [-1.5, 1.5], y in [-0.5, 1.3]
+      const PX = x => P.x + 10 + (P.w - 20) * (x + 1.5) / 3, PY = y => P.y + P.h - 14 - (P.h - 34) * (y + .5) / 1.8, pa = 1 - .65 * p2;
+      g.globalAlpha = .45 * pa; g.beginPath(); g.moveTo(PX(-1.5), PY(0)); g.lineTo(PX(1.5), PY(0)); g.moveTo(PX(0), PY(-.5)); g.lineTo(PX(0), PY(1.3)); g.stroke();
+      const cA = seg(p1, 0, .25);
+      if (cA > 0) {
+        g.globalAlpha = .4 * pa * cA; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(PX(-.5), PY(-.5)); g.lineTo(PX(1.3), PY(1.3)); g.stroke(); g.setLineDash([]);
+        txt('y = x', PX(1.25), PY(1.3) + 2, 14, C.mute, 'right', 500);
+        g.globalAlpha = pa; g.strokeStyle = C.fg; g.lineWidth = 2.5; g.beginPath();
+        for (let i = 0; i <= 80 * cA; i++) { const x = -1.5 + 3 * i / 80; i ? g.lineTo(PX(x), PY(gelu(x))) : g.moveTo(PX(x), PY(gelu(x))); } g.stroke();
+        g.globalAlpha = pa * cA; txt('GELU', PX(-.75), PY(.75), 16, C.fg, 'center', 700);
+      }
+      // 8 hidden bars: spread out from the input, then each moves onto the GELU curve
       F.h.forEach((h, j) => {
-        const a = seg(B(0), .2 + .05 * j, .6 + .05 * j); if (a <= 0) return;
-        const v = lerp(h, F.a[j], ga), x = sx + j * (bw + 6) + 3, len = v * sc * a, neg = v < 0;
-        g.globalAlpha = 1; rr(x, neg ? base : base - len, bw, Math.max(2, Math.abs(len)), 4); g.fillStyle = rgba(neg ? C.red : C.blue, .8); g.fill();
-        if (neg && ga > 0) { g.globalAlpha = .5 * ga; rr(x, base, bw, -h * sc, 4); g.setLineDash([4, 3]); g.strokeStyle = C.red; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-        txt(fmt(v, 1), x + bw / 2, neg ? base + Math.max(Math.abs(len), ga > 0 ? -h * sc : 0) + 12 : base - len - 12, 14, neg ? C.red : C.fg, 'center', 650);
+        const r0 = seg(B(0), .25 + .06 * j, .55 + .06 * j), r1 = seg(p1, .25 + .08 * j, .45 + .08 * j), v = lerp(h, F.a[j], r1), y = Y8(j), bh = Math.max(6, Math.min(22, rh8 * .55));
+        if (r0 <= 0) return;
+        if (B(0) < 1) { g.globalAlpha = .25 * (1 - seg(B(0), .7, 1)); g.strokeStyle = FG; g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(vx + cs / 2 + 4, vy + (i - 1.5) * cs); g.lineTo(ax, y); g.stroke(); } }
+        const col = v < 0 ? C.red : C.blue, len = v * k * r0;
+        if (r1 > 0 && h < 0 && sq < 1) { g.globalAlpha = .6 * (1 - sq); rr(ax + h * k, y - bh / 2, -h * k, bh, 3); g.setLineDash([4, 3]); g.strokeStyle = C.red; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]); }   // where it was
+        g.globalAlpha = 1 - .5 * sq; rr(len < 0 ? ax + len : ax, y - bh / 2, Math.max(2, Math.abs(len)), bh, 3); g.fillStyle = rgba(col, .85); g.fill();
+        if (sq < .5) { g.globalAlpha = r0 * (1 - 2 * sq); txt(fmt(v, 2), ax + Math.max(0, len) + 8, y, rh8 < 30 ? 14 : 15, col, 'left', 650); }
+        if (sq <= 0) { g.globalAlpha = .7; txt('h' + (j + 1), Cr.x + tw0 - 10, y, 14, C.mute, 'right', 600); }
+        const dX = PX(h), dY = PY(lerp(0, gelu(h), r1)); dot(dX, dY, 5, col, pa);
+        // the 8 mix into the 4 change rows
+        const mA = seg(p2, .3, .6) * (1 - seg(p2, .85, 1));
+        if (mA > 0) { g.globalAlpha = .22 * mA; g.strokeStyle = FG; g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(ax + len, y); g.lineTo(ax, Y4(i)); g.stroke(); } }
       });
-      const fan = (from, to, a) => { if (a <= 0) return; g.globalAlpha = .18 * a; g.strokeStyle = C.teal; g.lineWidth = 1; from.forEach(p => to.forEach(q => { g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); })); g.globalAlpha = 1; };
-      const barTops = F.h.map((_, j) => fhz ? [sx - 4, base] : [sx + j * (bw + 6) + 3 + bw / 2, zo.r.y]);
-      const ins = [0, 1, 2, 3].map(j => fhz ? [ip[0] + (hi ? 0 : ci / 2), ip[1] + (hi ? ci / 2 : (j - 1.5) * ci)] : [ip[0] + (hi ? (j - 1.5) * ci : 0), ip[1] + (hi ? ci / 2 : ci * 2)]);
-      fan(ins, fhz ? [[sx - 8, base - sc], [sx - 8, base + sc * .5]] : barTops, seg(B(0), 0, .4) * (1 - seg(B(1), 0, .3)));
-      // output rows: x, + change, = new
-      const [cs2] = vfit(zu.r.w - 74, (zu.r.h - 30) / 3.4, 4, 56), lx = zu.r.x + zu.r.w / 2 - (62 + 4 * cs2) / 2 + 58, vx = lx + 10 + 2 * cs2;
-      [['change', F.y, B(2), C.teal], ['+ “sat”', F.x, seg(B(3), 0, .45), C.fg], ['= new', F.out, seg(B(3), .5, .9), C.fg]].forEach(([lab, v, a, col], j) => {
-        if (a <= 0) return; const y = zu.r.y + zu.r.h / 2 + (j - 1) * (cs2 + 12);
-        g.globalAlpha = a; txt(lab, lx, y, 14, col, 'right', 650); vcells(vx, y, v, cs2, a, true, j == 0 ? C.teal : null);
-      });
-      if (B(2) > 0 && B(2) < 1) arrow(...fpt(zo.m1 - 4, zo.cc), ...fpt(zu.m0 - 4, zu.cc), C.teal, .7 * Math.sin(Math.PI * B(2)), 2.5);
+      // 4 rows: the change grows; then the token's own bar appears and the change sits at its tip
+      FX.ffn = { rows: [] };
+      for (let i = 0; i < 4; i++) {
+        const c = seg(p2, .4 + .08 * i, .7 + .08 * i), d = seg(p3, .1 + .1 * i, .5 + .1 * i), y = Y4(i), bh = Math.max(6, Math.min(22, rh4 * .36)); if (c <= 0) continue;
+        const xv = F.x[i], ch = F.y[i], base = lerp(ax, ax + xv * k, d);
+        g.globalAlpha = 1; txt(['d₁', 'd₂', 'd₃', 'd₄'][i], Cr.x + tw0 - 10, y, 15, C.mute, 'right', 600);
+        if (d > 0) { g.globalAlpha = d; rr(xv < 0 ? ax + xv * k : ax, y - bh - 2, Math.abs(xv * k), bh, 3); g.fillStyle = rgba(xv < 0 ? C.red : C.blue, .85); g.fill(); }
+        const cl = ch * k * c; g.globalAlpha = 1; rr(cl < 0 ? base + cl : base, d > 0 ? y + 2 : y - bh / 2, Math.max(2, Math.abs(cl)), bh, 3); g.fillStyle = rgba(FG, .9); g.fill();
+        const out = xv + ch, ra = seg(p3, .45 + .07 * i, .75 + .07 * i);
+        if (ra > 0) { g.globalAlpha = ra; g.strokeStyle = C.fg; g.lineWidth = 2; g.beginPath(); g.moveTo(ax + out * k, y - bh - 6); g.lineTo(ax + out * k, y + bh + 6); g.stroke(); }
+        const endX = Math.max(ax, ax + xv * k * d, base, base + cl) + 10;   // one label spot per row
+        g.globalAlpha = 1 - ra; txt((ch >= 0 ? '+' : '') + fmt(ch, 2), endX, y, 15, FG, 'left', 700);
+        g.globalAlpha = ra; txt('= ' + fmt(out, 2), endX, y, 15, C.fg, 'left', 700);
+        FX.ffn.rows.push({ x: xv, change: ch, out });
+      }
+      g.globalAlpha = 1;
     } },
   { title: 'Scores → probabilities', hon: 'illustrative scores · real softmax', topic: 'generation', beats: [
       'The last vector gives every token a <b class="k-pos">score</b>. Scores can be <b class="k-neg">negative</b>.',
