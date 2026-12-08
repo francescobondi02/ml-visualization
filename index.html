@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>if (location.hash === '#attention') location.replace('map.html#attention'); // old links to the map, which used to live here</script>
 <title>ML Visualization: how transformers work, visually</title>
 <style>
@@ -11,13 +11,13 @@
 html{background:var(--bg)}
 body{margin:0;color:var(--fg);font:15px/1.5 system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#141a22,var(--bg) 60%) no-repeat}
 a{color:var(--blue)}
-header,main,footer{max-width:1040px;margin:0 auto;padding:0 20px}
-header{padding-top:48px;text-align:center}
+header,main,footer{max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+header{padding-top:calc(48px + env(safe-area-inset-top));text-align:center}
 h1{margin:0;font-size:34px;font-weight:650;letter-spacing:-.01em}
 h1 span{color:var(--blue)}
 header p{margin:8px auto 22px;max-width:620px;color:rgba(236,236,236,.75);font-size:17px}
 .cta{display:inline-block;padding:9px 20px;border-radius:999px;border:1px solid var(--teal);color:#fff;text-decoration:none;font-weight:600;background:rgba(92,208,179,.12);box-shadow:0 0 18px rgba(92,208,179,.25)}
-.cta:hover,.cta:focus-visible{outline:none;background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}
+.cta:focus-visible{outline:none;background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}
 main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
 .lead{margin:0 auto 28px;max-width:620px;text-align:center;color:var(--mute)}
 /* the path: cards zigzag along a rail, in learning order */
@@ -32,7 +32,7 @@ main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
 .live::before{background:rgba(92,208,179,.5)}
 .live::after{background:var(--teal);border-color:#bff3e5;box-shadow:0 0 12px var(--teal)}
 .card{display:flex;gap:14px;align-items:center;height:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
-a.card:hover,a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
+a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
 .card canvas{flex:none;width:132px;height:88px;border-radius:9px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
 .card h3{margin:0;font-size:16px;font-weight:600}
 .card p{margin:3px 0 0;color:rgba(236,236,236,.7);font-size:13.5px;line-height:1.4}
@@ -44,19 +44,48 @@ a.card:hover,a.card:focus-visible{outline:none;border-color:var(--blue);box-shad
 .start .card{border-color:rgba(92,208,179,.6);box-shadow:0 0 20px rgba(92,208,179,.18)}
 .start .tag{color:var(--teal)}
 .badge{position:absolute;top:-10px;left:14px;z-index:1;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#10261f;background:var(--teal)}
-footer{margin-top:56px;padding-top:18px;padding-bottom:36px;border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:13px;text-align:center}
+@media (hover:hover){.cta:hover{background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}a.card:hover{border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}}
+footer{margin-top:56px;padding-top:18px;padding-bottom:calc(36px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:13px;text-align:center}
 footer a{color:inherit}
+/* touch screens: 44px targets, 14px text */
+@media (pointer:coarse),(max-width:760px){
+  .cta{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;font-size:16px}
+  a.card:active{border-color:var(--blue)}
+  .card p,.tag,.badge{font-size:14px}
+  .num{width:26px;height:26px;font-size:14px}
+  footer{font-size:14px}
+  footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px}
+}
+/* phones: one column; numbered stops on a rail, open lessons big, coming-later ones compact */
 @media (max-width:760px){
-  header{padding-top:32px}h1{font-size:28px}header p{font-size:15.5px}
-  #path{grid-template-columns:1fr;padding-left:30px}
-  #path::before{left:11px}
-  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto}
-  .stop:nth-child(n)::before{left:-19px;right:auto;width:19px}
-  .stop:nth-child(n)::after{left:-26px;right:auto}
-  .stop.start{margin-top:6px}
-  .card{gap:12px;padding:10px}
-  .card canvas{width:108px;height:72px}
-  .card h3{font-size:15px}
+  header{padding-top:calc(28px + env(safe-area-inset-top))}h1{font-size:28px}header p{font-size:15.5px;margin-bottom:18px}
+  main h2{margin-top:34px}
+  .lead{margin-bottom:22px}
+  #path{grid-template-columns:1fr;padding-left:40px;row-gap:10px;counter-reset:stop}
+  #path::before{left:13px;top:24px;bottom:24px;background:linear-gradient(var(--teal),rgba(88,196,221,.35) 25%,rgba(255,255,255,.1) 45%)}
+  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto;counter-increment:stop}
+  .stop:nth-child(n)::before{left:-12px;right:auto;top:27px;width:12px}
+  .stop:nth-child(n)::after{content:counter(stop);left:-40px;right:auto;top:12px;margin:0;width:28px;height:28px;display:grid;place-items:center;font:700 14px/1 system-ui,sans-serif;color:var(--mute);background:#161a20}
+  .live:nth-child(n)::after{color:#10261f;background:var(--teal)}
+  .num{display:none}
+  .stop.start{margin-top:10px}
+  .card{gap:12px;padding:12px}
+  .card h3{font-size:16px}
+  .live .card{flex-direction:column;align-items:stretch}
+  .live .card canvas{width:100%;height:auto;aspect-ratio:2}
+  .start .card{padding-top:18px}
+  .later .card{padding:10px 12px;opacity:.75}
+  .later .card canvas{display:none}
+  .later .card h3{font-size:15px}
+  .later .card p,.later .tag{display:inline}
+  .later .tag{margin:0 0 0 6px;font-style:italic;white-space:nowrap}
+}
+/* tablets: smaller previews leave room for the titles */
+@media (min-width:761px) and (max-width:1000px){.card{gap:12px}.card canvas{width:104px;height:70px}}
+/* phones in landscape: keep the call to action and the first stop near the top */
+@media (max-height:500px) and (orientation:landscape){
+  header{padding-top:calc(18px + env(safe-area-inset-top))}h1{font-size:26px}header p{margin:4px auto 14px}
+  main h2{margin-top:26px}
 }
 @media (prefers-reduced-motion:reduce){.card{transition:none}a.card:hover,a.card:focus-visible{transform:none}}
 </style>
@@ -176,26 +205,29 @@ TOPICS.forEach((t, i) => {
   const c = card.querySelector('canvas'); c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c);
 });
 
-// draw only cards on screen, ~30 fps; reduced motion: one still frame each
-const still = matchMedia('(prefers-reduced-motion: reduce)'), seen = new Set();
+// draw only cards on screen, ~30 fps (~20 on touch devices, to save battery); stop when none is visible or the tab is hidden; reduced motion: one still frame each
+const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), seen = new Set();
 function paint(c, s) {
-  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
-  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
-  const k = d * w / 132; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 132, 88); c.draw(g, 132, 88, s); // scenes draw in a fixed 132 × 88 frame
+  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'), k = Math.min(w / 132, h / 88);
+  if (!w) return; // hidden (compact card on phones)
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  g.setTransform(d * k, 0, 0, d * k, d * (w - 132 * k) / 2, d * (h - 88 * k) / 2); g.clearRect(0, 0, 132, 88); c.draw(g, 132, 88, s); // scenes draw in a fixed 132 × 88 frame, scaled to fit and centered
 }
 const stillFrame = () => cvs.forEach(c => paint(c, c.still));
+const moving = () => !still.matches && !document.hidden && seen.size > 0;
 let last = 0, running = false;
 function tick(now) {
-  if (still.matches) { running = false; return stillFrame(); }
-  if (now - last > 33) { last = now; seen.forEach(c => paint(c, now / 1000 + c.t0)); }
+  if (!moving()) { running = false; return; }
+  if (now - last > (coarse.matches ? 45 : 33)) { last = now; seen.forEach(c => paint(c, now / 1000 + c.t0)); }
   requestAnimationFrame(tick);
 }
-const start = () => { stillFrame(); if (!still.matches && !running) { running = true; requestAnimationFrame(tick); } };
-const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+const kick = () => { if (moving() && !running) { running = true; requestAnimationFrame(tick); } };
+const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); kick(); });
 cvs.forEach(c => io.observe(c));
-still.addEventListener('change', start);
+still.addEventListener('change', () => { stillFrame(); kick(); });
+document.addEventListener('visibilitychange', kick);
 addEventListener('resize', stillFrame);
-start();
+stillFrame();
 </script>
 </body>
 </html>
