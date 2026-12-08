@@ -70,7 +70,7 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 #math math,#fmath math{font-size:1em;margin:8px 0;max-width:100%;overflow-x:auto;font-family:"STIX Two Math","Cambria Math","Latin Modern Math","DejaVu Sans",serif}
 #math p,#fmath p{margin:6px 2px 0;font-size:12px;opacity:.6}
 #note{bottom:20px;left:14px;font-size:12px;opacity:.5}
-#hint{top:12px;left:50%;transform:translateX(-50%);padding:5px 14px;cursor:pointer;border:1px solid var(--yellow);border-radius:999px;background:#11131add;color:#fff3c4;white-space:nowrap}
+#hint{top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:3px 3px 3px 12px;cursor:pointer;border:1px solid var(--yellow);border-radius:999px;background:#11131add;color:#fff3c4;white-space:nowrap}
 #cap{left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 16px));max-width:none;height:80px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 16px;background:#0b0d10d0;border-radius:12px;transition:opacity .25s,top .4s}
 #cap a,#desc a{color:var(--blue);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#cap{transition:none}}
@@ -172,6 +172,11 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
   #finfo{height:160px;max-height:none}
   #fdet[aria-expanded=true]{border-color:var(--yellow);color:var(--yellow)}
 }
+#fdetx{float:right;margin:0 0 4px 8px}
+#hint .x{border-color:transparent;background:none;backdrop-filter:none;color:inherit}
+#ptog.x,#hint .x,#fclose,#fdetx{min-width:32px;min-height:32px;padding:0 8px;font-size:15px;line-height:1}   /* ✕ closes every panel, sheet and popup */
+@media (pointer:coarse),(max-width:640px),(max-height:500px){#ptog.x,#hint .x,#fclose,#fdetx{min-width:44px;min-height:44px}#hint .x{margin:-10px -12px -10px -6px}}   /* the hint stays a thin one-line pill: its 44px ✕ overhangs */
+@media (max-width:640px){#hint{white-space:normal;width:max-content;max-width:calc(100vw - 24px)}}
 </style>
 </head>
 <body>
@@ -214,16 +219,16 @@ a#lesson{background:#F4D34522;border-color:var(--yellow);color:#fff3c4;font-weig
 </div>
 </div>
 <div id="note" class="ui">Toy model · drag to pan, scroll to zoom</div>
-<div id="hint" class="ui" role="note" title="Dismiss"><span class="tapw">Click</span> any part to look inside, or press Run.</div>
+<div id="hint" class="ui" role="note"><span><span class="tapw">Click</span> any part to look inside, or press Run.</span><button class="x" aria-label="Close">✕</button></div>
 <dialog id="focus" aria-labelledby="ftitle">
 <div id="fbox">
-  <header><h2 id="ftitle"></h2><span id="fstep"></span><button id="fzoom" hidden>Zoom in</button><button id="fdet" aria-expanded="false" aria-controls="finfo">Details<span class="w"> · math</span></button><button id="fclose" aria-label="Close focus view (Escape)">✕</button></header>
+  <header><h2 id="ftitle"></h2><span id="fstep"></span><button id="fzoom" hidden>Zoom in</button><button id="fdet" aria-expanded="false" aria-controls="finfo">Details<span class="w"> · math</span></button><button id="fclose" class="x" aria-label="Close" title="Close (Escape)">✕</button></header>
   <div id="fwhere"><button id="fprev">←<span class="w"> previous</span> part</button><nav id="fstrip" aria-label="Where this part sits in the model"></nav><button id="fnextp"><span class="w">next </span>part →</button></div>
   <canvas id="fc" role="img"></canvas>
   <div id="fprog" aria-hidden="true"></div>
   <div id="fcap" class="say" aria-live="polite"></div>
   <div id="fctrl"><button id="fback">← Back</button><button id="fplay">▶ Play</button><button id="fnext">Next →</button></div>
-  <div id="finfo" hidden><p id="fdesc"></p><div id="fmath"></div><span id="flesson"></span></div>
+  <div id="finfo" hidden><button id="fdetx" class="x" aria-label="Close">✕</button><p id="fdesc"></p><div id="fmath"></div><span id="flesson"></span></div>
 </div>
 </dialog>
 <script src="topics.js"></script>
@@ -237,40 +242,66 @@ const COL = {blue:'#58C4DD', yel:'#F4D345', teal:'#5CD0B3', red:'#FC6255', orang
 let W = 0, H = 0, DPR = 1, time = 0;
 
 // ---- toy model: one consistent forward pass (illustrative attention scores and output probabilities) ----
-// Each preset: attention links (query token → key token → extra score) and next-token probabilities at T = 1,
-// keyed by the last token; "after" covers any other last token. Remaining mass = "Other" (10 rarer words).
+// Each preset: attention links (query token → key token → extra score) and a scripted continuation: one list of
+// next-token probabilities at T = 1 per position, script word first ("~w" = a stand-in that stays on the script).
+// Off the script: "next" lists right after the branch word, then generic sentences (GEN). Remaining mass = "Other" (10 rarer words).
 const D = 8, OTHER = ['banana','purple','seven','river','quietly','music','under','green','ship','because'];
-const NEXT = {'.':[['The',.3],['It',.2],['I',.1],['A',.08],['This',.06]], ',':[['and',.3],['but',.2],['the',.12],['so',.08],['which',.05]]};
+const opts = s => s.split(' ').flatMap((w,i,a) => i%2 ? [] : [[w, +a[i+1]]]);   // 'mat .7 floor .08' → [['mat',.7],['floor',.08]]
+const END = '. .8 again .06 today .04 too .03 now .02', START = 'It .5 The .2 Then .12 Later .08 We .05';
+const GEN = ['It was a quiet day .', 'The sun came out .', 'Then we went home .', 'Later it began to rain .', 'We had a nice time .', 'Everyone smiled .'].map(s => s.split(' '));
 const PRESETS = [
-  {tokens:['The','cat','sat','on','the'], links:{sat:{cat:2}, mat:{sat:1.5}, floor:{sat:1.5}},
-   next:{the:[['mat',.7],['floor',.08],['bed',.07],['couch',.05],['roof',.04]]}, after:[['.',.46],[',',.18],['and',.12],['with',.07],['while',.05]]},
+  {tokens:['The','cat','sat','on','the'], links:{sat:{cat:2}, mat:{sat:1.5}, floor:{sat:1.5}}, next:{},
+   steps:['mat .7 ~floor .08 ~bed .07 ~couch .05 roof .04', '. .46 again .14 today .1 there .07 too .05', START, 'was .6 ~felt .12 ~seemed .08 ~looked .06 purred .04',
+     'warm .5 ~cozy .15 ~nice .1 ~sunny .08 ~bright .05', 'and .5 . .25 there .08 today .06 too .04', 'soft .55 ~quiet .15 ~calm .1 ~safe .08 ~dry .05', END,
+     'The .35 It .2 Then .15 Later .1 We .06', 'cat .6 ~dog .14 ~kitten .1 sun .08 end .04', 'slept .5 ~purred .15 ~yawned .1 ~rested .08 ~stayed .05', END]},
   {tokens:['I','drank','a','cup','of'], links:{cup:{drank:1.5}, of:{cup:1.2,drank:1}, tea:{cup:1.5,drank:1}, coffee:{cup:1.5,drank:1}},
-   next:{of:[['tea',.41],['coffee',.33],['water',.1],['milk',.06],['hot',.03]], hot:[['chocolate',.55],['tea',.2],['water',.1],['coffee',.06],['milk',.03]]},
-   after:[['.',.45],['and',.2],['with',.1],[',',.08],['before',.04]]},
+   next:{hot:'chocolate .55 tea .2 water .1 coffee .06 milk .03'},
+   steps:['tea .41 ~coffee .33 water .1 milk .06 hot .03', '. .45 again .12 today .1 slowly .08 too .05', START, 'was .6 ~felt .12 ~tasted .08 ~seemed .06 helped .04',
+     'hot .5 ~warm .15 ~strong .1 ~fresh .08 ~dark .05', 'and .5 . .25 today .08 again .06 too .04', 'sweet .5 ~rich .15 ~smooth .1 ~mild .08 ~creamy .05', END,
+     'Then .4 It .2 Later .12 We .08 The .06', 'I .6 ~we .15 ~they .1 ~she .06 ~he .04', 'went .55 ~walked .15 ~drove .1 ~ran .06 ~biked .04',
+     'to .7 home .12 out .08 back .05 away .03', 'work .5 ~school .2 ~bed .1 ~town .06 ~class .04', END]},
   {tokens:['Paris','is','the','capital','of'], links:{is:{Paris:1.5}, capital:{Paris:1.2}, of:{capital:1.2,Paris:1.4}, France:{Paris:2,capital:1.2}},
-   next:{of:[['France',.81],['the',.07],['Europe',.04],['fashion',.03],['French',.01]], the:[['world',.35],['French',.25],['country',.15],['EU',.06],['west',.04]]},
-   after:[['.',.55],[',',.2],['and',.12],['since',.03],['with',.02]]},
-  {tokens:['2','+','2','='], links:{'+':{2:1}, '=':{'+':1.5,2:1.2}, 4:{'=':1.2,2:.8}},
-   next:{'=':[['4',.72],['5',.06],['22',.05],['3',.04],['four',.04]]}, after:[['.',.38],['+',.12],[',',.1],['and',.08],['so',.05]]},
+   next:{the:'world .35 French .25 country .15 EU .06 west .04'},
+   steps:['France .81 the .07 Europe .04 fashion .03 French .01', '. .55 today .14 again .1 too .06 now .04', START, 'is .6 ~was .15 ~became .06 ~remains .05 grew .04',
+     'known .55 ~famous .2 ~loved .1 ~praised .05 big .03', 'for .75 today .08 too .06 again .04 now .03', 'its .6 ~the .15 ~great .08 ~fine .05 ~good .04',
+     'art .5 ~music .15 ~fashion .1 ~history .08 ~style .05', 'and .55 . .25 today .06 too .04 again .03', 'food .5 ~wine .15 ~cafes .1 ~parks .08 ~bread .05', END]},
+  {tokens:['2','+','2','='], links:{'+':{2:1}, '=':{'+':1.5,2:1.2}, 4:{'=':1.2,2:.8}}, next:{},
+   steps:['4 .72 5 .06 22 .05 3 .04 ~four .04', '. .5 again .12 too .08 today .06 now .04', 'Math .4 It .2 The .12 We .08 Then .06', 'is .6 ~was .15 ~feels .08 ~seems .06 ~looks .04',
+     'fun .5 ~easy .15 ~cool .1 ~simple .08 ~neat .05', END, START, 'is .6 ~was .15 ~gets .08 ~seems .06 ~feels .04', 'easy .5 ~fun .15 ~simple .1 ~hard .08 ~nice .05',
+     'to .7 today .1 too .08 now .05 again .03', 'learn .55 ~use .15 ~check .1 ~teach .08 ~share .05', END]},
 ];
 let pi = 0, tokens = PRESETS[0].tokens.slice(), extra = '', gone = [], mode = 'greedy', temp = 1, seed = 1, lastPick = null, streak = 0, active = -1, view;
 let grow = 1, run = null, attnQ = 99;
 const solved = [0,0,0];
 const detok = a => a.reduce((s,w) => s + (!s || /^[.,]$/.test(w) ? '' : ' ') + w, '');
 const allTok = () => [...gone, ...tokens, ...extra ? [extra] : []];   // gone = tokens that slid out of the 6-lane window
+const lc = w => (w || '').toLowerCase();
+const cyc = (h, w) => lc(w)===lc(h.at(-1)) || lc(w)===lc(h.at(-2)) && lc(h.at(-1))===lc(h.at(-3));   // w would make "X X" or "X Y X Y"
+function nextList(h){   // h = the whole text so far: prompt + every generated token, also those that slid out of the window
+  const P = PRESETS[pi], g = h.slice(P.tokens.length), S = P.steps.map(opts);
+  let k = 0; while (k < g.length && k < S.length && S[k].some(([w],j) => !j && w===g[k] || w==='~'+g[k])) k++;
+  if (k===g.length && k < S.length) return S[k].map(([w,p]) => [w.replace('~',''), p]);   // on the script
+  if (k===g.length-1 && k < S.length && P.next[g[k]]) return opts(P.next[g[k]]);   // just left the script: a list for that word
+  const cur = h.slice(h.lastIndexOf('.')+1), s = GEN.find(x => x.length > cur.length && cur.every((w,j) => w===x[j]));
+  if (!cur.length) { const s0 = GEN[h.filter(w => w==='.').length % GEN.length][0];   // a new generic sentence
+    return [[s0,.5], ...GEN.map(x => x[0]).filter(w => w!==s0).slice(0,4).map((w,j) => [w, [.2,.12,.08,.05][j]])]; }
+  return s ? [[s[cur.length],.85], ...opts('again .04 today .03 too .02 now .02')] : opts(END);   // finish a generic sentence, else end this one
+}
 // logits z = ln p(T=1), so softmax(z / T) ∝ p^(1/T); "Other" = 10 words sharing the leftover logit
-function dist(ctx, t){
-  const P = PRESETS[pi], last = ctx[ctx.length-1], top = P.next[last] || NEXT[last] || P.after, rest = 1-top.reduce((s,[,p]) => s+p, 0);
+function dist(h, t){
+  const top = nextList(h).filter(([w],j,a) => !cyc(h,w) && a.findIndex(([x]) => x===w)===j);
+  for (const w of ['again','today','too','now','here']) if (top.length < 5 && !cyc(h,w) && !top.some(([x]) => x===w)) top.push([w,.02]);
+  const rest = 1-top.reduce((s,[,p]) => s+p, 0);
   const e = [...top.map(([,p]) => p**(1/t)), OTHER.length*(rest/OTHER.length)**(1/t)], z = e.reduce((a,b) => a+b);
   return [...top.map(([w]) => w), 'Other'].map((w,j) => [w, e[j]/z]);
 }
 // one snapshot per pass: the bars, output wire, pick outline and captions all read it, so later control changes never relabel it
-const snap = ctx => ({ctx:ctx.slice(), mode, temp, seed, d:dist(ctx, temp), pick:-1});
+const snap = ctx => { const hist = [...gone, ...ctx]; return {ctx:ctx.slice(), hist, mode, temp, seed, d:dist(hist, temp), pick:-1}; };
 function choose(v){   // greedy: argmax (lists are sorted, so d[0] is the highest-scoring token); sample: seeded draw weighted by the bars
   const d = v.d; if (v.mode==='greedy') return {i:0, w:d[0][0], p:d[0][1]};
-  const r = rng(hash(v.seed+'|'+v.ctx.join(' '))); let u = r(), i = 0;
+  const r = rng(hash(v.seed+'|'+v.ctx.join(' '))), ok = OTHER.filter(w => !cyc(v.hist, w)); let u = r(), i = 0;
   while (i < d.length-1 && (u -= d[i][1]) >= 0) i++;
-  return i===d.length-1 ? {i, p:d[i][1]/OTHER.length, bucket:d[i][1], w:OTHER[Math.floor(r()*OTHER.length)]} : {i, p:d[i][1], w:d[i][0]};
+  return i===d.length-1 ? {i, p:d[i][1]/OTHER.length, bucket:d[i][1], w:ok[Math.floor(r()*ok.length)]} : {i, p:d[i][1], w:d[i][0]};
 }
 const LG = 80, LY = i => 140 + i*LG, TOP = 94, HL = 482, MID = LY(2.5), BX = [240,700,1160];
 const laneA = [1,1,1,1,1,.15];
@@ -370,7 +401,7 @@ const INFO = {
     m(`<mtext>GELU</mtext><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo><mi>u</mi><mspace width="0.2em"/><mtext>Φ</mtext><mo>(</mo><mi>u</mi><mo>)</mo>`)+'<p>Φ = standard normal CDF. Toy: 8 → 12 → 8. Real models: hidden layer ≈ 4× wider than x.</p>'],
   unembed:['The last vector gets one score per vocabulary token. Here: demo scores, set per prompt.',
     '<p>The last token’s final vector, after the final LayerNorm, is compared with every token row of the vocabulary: one score (logit) per token. The displayed scores are set per prompt, not this product.</p>'+m(`<mi>z</mi><mo>=</mo>${sub('W','<mi>U</mi>')}<mspace width="0.2em"/>${sub('LN','<mi>f</mi>')}<mo>(</mo>${sub('h','<mi>n</mi>')}<mo>)</mo>`)+'<p>LN<sub>f</sub> = final LayerNorm, drawn just left of this box</p>'],
-  out:['Each press runs the model once and adds one token.', '<div>Softmax turns scores into probabilities. The temperature T divides the scores first: low T makes the bars sharper, high T makes them flatter. “Other” collects 10 rarer words, so the bars sum to 100% (before rounding). The scores here are demo scores set per prompt. Greedy decoding appends the highest-scoring token; sampling draws one at random, weighted by the bars. Then the model runs again. The toy has 6 lanes: once they are full, the oldest token slides out of its window.</div>'+
+  out:['Each press runs the model once and adds one token.', '<div>Softmax turns scores into probabilities. The temperature T divides the scores first: low T makes the bars sharper, high T makes them flatter. “Other” collects 10 rarer words, so the bars sum to 100% (before rounding). The scores here are demo scores, scripted per prompt and position in the text. Greedy decoding appends the highest-scoring token; sampling draws one at random, weighted by the bars. Then the model runs again. The toy has 6 lanes: once they are full, the oldest token slides out of its window.</div>'+
     m(`<mi>P</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>e</mi><mrow>${sub('z','<mi>w</mi>')}<mo>/</mo><mi>T</mi></mrow></msup><mrow><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mi>e</mi><mrow>${sub('z','<mi>v</mi>')}<mo>/</mo><mi>T</mi></mrow></msup></mrow></mfrac>`)],
 };
 const TOPIC = {tokens:'tokens', embed:'tokens', attn:'attention', ln:'block', add:'block', ffn:'block', block:'block', unembed:'generation', out:'generation'};
@@ -527,8 +558,8 @@ function refreshAttn(){
 }
 function setPanel(open){
   panel.classList.toggle('closed', !open);
-  $('#ptog').setAttribute('aria-expanded', open);
-  $('#ptog').textContent = open ? 'Hide' : 'Details';
+  const b = $('#ptog'); b.setAttribute('aria-expanded', open); b.classList.toggle('x', open);   // open: a ✕ in the corner; closed: Details reopens it
+  b.textContent = open ? '✕' : 'Details'; if (open) b.setAttribute('aria-label', 'Close'); else b.removeAttribute('aria-label');
 }
 const back = () => sel.parent && select(byId[sel.parent]);
 $('#ptog').onclick = () => { setPanel(panel.classList.contains('closed')); fit(sel); };
@@ -545,7 +576,7 @@ $('#mathBtn').onclick = () => { $('#math').hidden = !$('#math').hidden; mathLabe
 panel.addEventListener('toggle', () => fit(sel), true);   // a section opened or closed: refit the view
 $('#back').onclick = back;
 $('#fit').onclick = () => select(byId.model);
-$('#hint').onclick = hideHint;
+$('#hint').onclick = () => { const k = document.activeElement===$('#hint .x'); hideHint(); if (k) $('#run').focus(); };   // no opener: keyboard focus goes to Run
 if (sessionStorage.hint) hideHint();
 runBtn.onclick = () => {
   if (run && run.paused) { run.paused = false; runLabel(); return; }
@@ -709,7 +740,7 @@ const ftok = () => foc.v.ctx, fwd = () => forward(foc.v.ctx);   // the whole wal
 const hOut = (k,q) => k < 2 ? fwd().blocks[k+1].h1[q] : fwd().hf[q];   // a block's output lane = the next block's input
 const lnIn = (it,q) => it.id==='lnf' ? fwd().hf[q] : fwd().blocks[it.k][it.id.endsWith('1') ? 'h1' : 'h2'][q];
 const amix = (k,q) => fwd().blocks[k].M[q];
-const scores = () => dist(foc.v.ctx, 1).map(([w,p]) => Math.log(w==='Other' ? p/OTHER.length : p));   // demo scores (logits); "Other" = each of its 10 words
+const scores = () => dist(foc.v.hist, 1).map(([w,p]) => Math.log(w==='Other' ? p/OTHER.length : p));   // demo scores (logits); "Other" = each of its 10 words
 const fd = $('#focus'), fcv = $('#fc'), FX = fcv.getContext('2d'), BEAT = 3.2;   // seconds per beat while playing
 let foc = null, opener = null;
 const fap = (n, d=0, dur=.9) => foc.b > n ? 1 : foc.b < n ? 0 : RM.matches ? 1 : ease(clamp((foc.t-d)/dur));   // beat n fades in, earlier beats stay
@@ -1012,9 +1043,9 @@ const FOCUS = {
         return foc.q===ctx.length-1 ? say('Final vector', `Only the last token, ${w}, is scored. Its vector comes from the ${K('ln','final LayerNorm')}.`)
           : say('Switch', `Only the last token predicts what comes next → switching to ${w}. It alone has seen every token.`); },
       () => { const w = foc.v.d[0][0]; return say('How it works', `Real math: “${w}” ${K('out','token row')} · final vector = ${N(f2(udot(w)))}. One score per token row.`); },
-      () => { const [w,p] = dist(foc.v.ctx, 1)[0]; return say('Demo scores', `Output gets preset ${K('out','demo scores')} instead, not these products: “${w}” ${N(f2(Math.log(p)))}.`); }],
+      () => { const [w,p] = dist(foc.v.hist, 1)[0]; return say('Demo scores', `Output gets preset ${K('out','demo scores')} instead, not these products: “${w}” ${N(f2(Math.log(p)))}.`); }],
     draw:(it, LW) => {
-      const ctx = foc.v.ctx, L = ctx.length-1, sw = foc.q!==L, {in:v, out:s} = FOCUS.unembed.io(), d1 = dist(ctx, 1), top = d1[0][0], ph = LW < 700, c = COLS(LW), ry = j => 96+j*44;
+      const ctx = foc.v.ctx, L = ctx.length-1, sw = foc.q!==L, {in:v, out:s} = FOCUS.unembed.io(), d1 = dist(foc.v.hist, 1), top = d1[0][0], ph = LW < 700, c = COLS(LW), ry = j => 96+j*44;
       const a0 = fap(0,0,.5), a1 = fap(1), a2 = fap(2), bx = ph ? 140 : 230, bw = ph ? 245 : 380, bc = bx+bw/2;
       if (ST) {   // final vector on top, one real dot product in the middle, the preset scores at the bottom
         head(`In: final vector · “${ctx[L]}”`, 180, sw ? COL.yel : COL.violet, a0, 16); hvec(v, 32, sw ? COL.yel : COL.violet, a0);
@@ -1183,7 +1214,9 @@ $('#fplay').onclick = () => {   // reacts at once: Pause while playing, Resume w
 };
 $('#fprev').onclick = () => goPart(partAt(-1));
 $('#fnextp').onclick = () => goPart(partAt(1));
-$('#fdet').onclick = () => { const f = $('#finfo'); f.hidden = !f.hidden; $('#fdet').setAttribute('aria-expanded', !f.hidden); if (!f.hidden && !PHONE.matches) f.scrollIntoView({block:'nearest'}); };
+const setDet = open => { const f = $('#finfo'); f.hidden = !open; $('#fdet').setAttribute('aria-expanded', open); if (open && !PHONE.matches) f.scrollIntoView({block:'nearest'}); };
+$('#fdet').onclick = () => setDet($('#finfo').hidden);
+$('#fdetx').onclick = () => { setDet(false); $('#fdet').focus(); };
 const fhit = e => { if (!foc.tf) return null; const r = fcv.getBoundingClientRect(), {ox, oy, fs} = foc.tf, x = (e.clientX-r.left-ox)/fs, y = (e.clientY-r.top-oy)/fs;
   return foc.hits.find(h => x >= h.x && x <= h.x+h.w && y >= h.y && y <= h.y+h.h) || null; };
 let sw0 = null, swiped = false; const fingers = new Set();   // a one-finger swipe left / right on the visual steps the beats (parts stay on their buttons)
