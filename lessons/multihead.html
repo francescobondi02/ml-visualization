@@ -31,6 +31,11 @@ a{cursor:pointer}
 #app sub{font-size:14px;line-height:0}
 .nw{white-space:nowrap}
 .k-h1{color:#FF79B4}.k-h2{color:#83C167}
+#minis{display:grid;gap:4px}
+#minis .mb{display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif}
+#minis .mb>b{flex:none;white-space:nowrap}
+#minis .bar{display:flex;flex:1;max-width:420px;height:24px;gap:1px}
+#minis .bar i{font:700 14px/24px system-ui,sans-serif;font-style:normal;color:#111;border-radius:4px;text-align:center;overflow:hidden;white-space:nowrap}
 </style>
 </head>
 <body class="shell">
@@ -41,11 +46,13 @@ a{cursor:pointer}
   <canvas id="stage" class="zone" aria-label="Animated picture for this step. Swipe for next or previous beat."></canvas>
   <div id="hot" class="zone"></div>
   <section id="take" class="zone" aria-label="Takeaways"><ol>
-    <li><span>One head: one set of <b class="k-w">weights</b> (adds to 100%), so one mix.</span></li>
-    <li><span><b class="k-h1">Heads</b> split the width. Each gets its <b class="k-h2">own columns</b> of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>: same total count.</span></li>
-    <li><span>Head outputs join side by side, no mixing. <b class="k-out">W<sub>O</sub></b> then mixes them.</span></li>
-    <li><span>Same Q/K/V weights and score multiplies; one softmax per head. GPT‑2 small: 768 = 12 × 64.</span></li>
-  </ol><div class="quiz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span id="qres" aria-live="polite"></span></div></section>
+    <li><span>One head: one set of <b class="k-w">weights</b> (100%), one mix.</span></li>
+    <li><span><b class="k-h1">Heads</b> split the width: <b class="k-h2">own columns</b> of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, same total.</span></li>
+    <li><span>Head outputs join side by side; then <b class="k-out">W<sub>O</sub></b> mixes them.</span></li>
+    <li><span>Same Q/K/V numbers and score multiplications; one softmax per head.</span></li>
+  </ol><div class="quiz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span id="qres" aria-live="polite"></span></div>
+  <div id="minis"></div>
+  <div class="quiz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span id="qres2" aria-live="polite"></span></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -121,10 +128,12 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   OX = desk ? (w - SW * S) / 2 : 0; OY = desk ? (h - SH * S) / 2 : 0;
   if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
   for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  L.port = !desk && !land; // portrait: the takeaways also take the caption's room (the caption hides on that step)
+  Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: (L.port ? L.cap[1] + L.cap[3] - y : h) + 'px' });
   topChips(land && !desk, L.W);
   $('take').classList.toggle('wide', w > 1.3 * h); DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.stage[2] * DPR); cv.height = Math.round(L.stage[3] * DPR);
+  $('cap').style.visibility = STEPS[step].id === 'recap' && L.port ? 'hidden' : '';
   render();
 }
 
@@ -183,7 +192,7 @@ function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
     if (d) { ctx.moveTo(xs[q], y0); ctx.quadraticCurveTo((xs[q] + xs[j]) / 2, y0 - dir * 2 * h, xs[j], y0); }
     else { ctx.moveTo(xs[q] - 9, y0); ctx.bezierCurveTo(xs[q] - 16, y0 - dir * h * 1.3, xs[q] + 16, y0 - dir * h * 1.3, xs[q] + 9, y0); }
     ctx.stroke(); ctx.globalAlpha = 1;
-    if (w[j] >= .08) lab.push([pct(w[j]), d ? (xs[q] + xs[j]) / 2 : xs[q], y0 - dir * (h + 4 + 13 * a / 2 + 12)]);
+    if (w[j] >= .05) lab.push([pct(w[j]), d ? (xs[q] + xs[j]) / 2 : xs[q], y0 - dir * (h + 4 + 13 * a / 2 + 12)]);
   }
   const put = []; // nudge a label outward until it clears the ones already placed
   for (let [s, x, ly] of lab) {
@@ -192,25 +201,26 @@ function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
     put.push([x, ly, w2]); text(s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 800 });
   }
 }
-function bar100(xs, y0, by, bw, w, color, t, below, leaders = false) {
+function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0) {
   const u = ease(lin(t, .05, .7)), bx = SW / 2 - bw / 2, out = []; let acc = 0;
   w.forEach((v, j) => {
+    if (v <= 0) return; // masked (later) words take no room
     const x = lerp(xs[j] - v * bw / 2, bx + acc * bw, u), yy = lerp(y0, by, u), sw = v * bw;
     ctx.globalAlpha = lin(t, 0, .15); rr(x + 1, yy - 13, Math.max(2, sw - 2), 26, 5); ctx.fillStyle = rgba(color, .3 + .6 * Math.min(1, v / .4)); ctx.fill();
     ctx.font = font(14, 700); const full = `${TOK[j]} ${pct(v)}`, la = lin(u, .8, 1);
     if (leaders && ctx.measureText(full).width + 8 < sw) text(full, x + sw / 2, yy, 14, '#111', { alpha: la, weight: 700 });
     else if (ctx.measureText(TOK[j]).width + 8 < sw && !leaders) text(TOK[j], x + sw / 2, yy, 14, '#111', { alpha: la, weight: 700 });
-    else if (leaders) out.push([full, x + sw / 2, yy]);
+    else if (leaders && v >= minLead) out.push([full, x + sw / 2, yy]);
     acc += v;
   });
-  // narrow segments: label above the bar with a short leader line, spread so labels never overlap
-  let right = -1e9;
-  for (const [s, x, yy] of out) {
-    ctx.font = font(14, 700); const lw = ctx.measureText(s).width, lx = Math.max(x, right + 6 + lw / 2), ly = yy - 32, la = lin(u, .8, 1);
-    ctx.globalAlpha = la; ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yy - 13); ctx.lineTo(lx, ly + 9); ctx.stroke(); ctx.globalAlpha = 1;
-    text(s, lx, ly, 14, color, { alpha: la, weight: 700 }); right = lx + lw / 2;
-  }
-  ctx.globalAlpha = 1;
+  // narrow segments: label on the token side of the bar with a short leader line, spread so labels never overlap or leave the stage
+  ctx.font = font(14, 700); const ws = out.map(o => ctx.measureText(o[0]).width), lx = out.map(o => o[1]), d = below ? -1 : 1, la = lin(u, .8, 1);
+  for (let i = 1; i < lx.length; i++) lx[i] = Math.max(lx[i], lx[i - 1] + (ws[i - 1] + ws[i]) / 2 + 8);
+  for (let i = lx.length - 1; i >= 0; i--) lx[i] = Math.min(lx[i], i === lx.length - 1 ? SW - 4 - ws[i] / 2 : lx[i + 1] - (ws[i] + ws[i + 1]) / 2 - 8);
+  out.forEach(([s, x, yy], i) => {
+    const ly = yy + d * 32; ctx.globalAlpha = la; ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yy + d * 13); ctx.lineTo(lx[i], ly - d * 9); ctx.stroke(); ctx.globalAlpha = 1;
+    text(s, lx[i], ly, 14, color, { alpha: la, weight: 700 });
+  });
   brace(bx, bx + bw, by + (below ? 22 : -22), '100%', color, lin(t, .75, 1), '', below);
 }
 function brace(x0, x1, y, label, color, alpha, sub, below = false) {
@@ -222,18 +232,19 @@ function brace(x0, x1, y, label, color, alpha, sub, below = false) {
 function arrowDown(x, y0, y1, a = .5) { ctx.globalAlpha = a; ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.moveTo(x - 6, y1 - 7); ctx.lineTo(x, y1); ctx.lineTo(x + 6, y1 - 7); ctx.stroke(); ctx.globalAlpha = 1; }
 
 // ---------- the lesson: steps of beats. draw(Bt) gets Bt(i) = progress of beat i (1 once passed, 0 before) ----------
-let userQ = null; // step 3 "try it": the token the learner tapped
+let userQ = null; // step 2 "try it": the token the learner tapped
+let mixTab = null; // step 4 on narrow screens: the head table the learner picked once the beat is done
 // step 4: each head's weight × value rows (exact; rounded only for display)
 const PR = [0, 1].map(h => HEADS[h].A[QI].map((a, j) => HEADS[h].v[j].map(x => a * x)));
 // "=" only when the shown (rounded) numbers really give the shown result
-const eqs = (shown, v) => Math.abs(shown - r2(v)) < 1e-9 ? '=' : '≈';
-const mulEq = (a, v, pr) => v.every((x, k) => Math.abs(r2(a) * r2(x) - r2(pr[k])) < 1e-9) ? '=' : '≈';
+const mulEq = (a, v, pr) => v.every((x, k) => Math.abs(r2(r2(a) * r2(x)) - r2(pr[k])) < 1e-9) ? '=' : '≈'; // the shown operands, rounded like the result
 const sumEq = (rows, z) => z.every((v, k) => Math.abs(rows.reduce((s, r) => s + r2(r[k]), 0) - r2(v)) < 1e-9) ? '=' : '≈';
 const WOUT1 = WO.map(r => r[0]), P1 = C4.map((x, i) => r2(x) * WOUT1[i]); // from the numbers on screen, so the sum can be checked by hand
 const SC = [0, 1].map(h => { const qh = Q[QI].slice(2 * h, 2 * h + 2), kh = K[1 + 2 * h].slice(2 * h, 2 * h + 2); return { qh, kh, d: qh[0] * kh[0] + qh[1] * kh[1] }; }); // worked score: head 1 with "cat", head 2 with "on"
+const SCORE = [0, 1].map(h => cut(K, h).map(k => { const q = Q[QI].slice(2 * h, 2 * h + 2); return (q[0] * k[0] + q[1] * k[1]) / Math.SQRT2; })); // "the"'s scaled scores per head
 const STEPS = [
   { id: 'one-head', name: 'One head', beats: [
-    { say: () => `Now ${THE}, the last word, asks: it is the ${B('k-q', 'query')}. One ${B('k-w', 'head')} (one way to pick words) spreads its attention.`, f: () => `${pctList(ONE, 'k-w')}` },
+    { say: () => `${THE}, the last word, is the ${B('k-q', 'query')}. One ${B('k-w', 'head')} (one way to weight the words) spreads its attention.`, f: () => `${pctList(ONE, 'k-w')}` },
     { say: () => `Laid end to end, the ${B('k-w', 'weights')} fill one bar: 100%. One head gives one mix.`, f: () => `More for one word means less for the others. (The attention lesson's query was “sat”.)` },
   ], draw(Bt) {
     const y = SH * .5, { xs, sp } = tokens(y), maxH = Math.min(y - 70, 150), by = y + 84;
@@ -243,21 +254,49 @@ const STEPS = [
     const shown = ONE.reduce((s, v) => s + Math.round(v * 100), 0);
     if (shown !== 100) text(`labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, GREY, { alpha: lin(Bt(1), .8, 1), weight: 500 });
   } },
-  { id: 'split', name: 'Split the width', beats: [
-    { say: () => `${THE} is a ${B('k-tok', 'vector')}: 4 numbers. Its query ${B('k-q', 'q = x × W<sub>Q</sub>')} is 4 numbers too.`, f: () => `${B('k-q', 'q')}${sub('1')} = ${dotEq(X0[QI], 'k-tok', WQ.map(r => r[0]), 'k-q', Q[QI][0], 'k-q')}` },
-    { say: () => `Cut q into ${B('k-h1', 'head 1')} and ${B('k-h2', 'head 2')}: 2 numbers each. Keys ${B('k-k', 'k')} and values ${B('k-v', 'v')} are cut the same way.`, f: () => `${B('k-h1', 'head 1')} = columns 1–2 of W${sub('Q')}: it still reads all 4 numbers of x.` },
-    { say: () => `Real GPT-2 small: each q is 768 numbers, cut into 12 heads of 64.`, f: () => `toy: 4 = 2 heads × 2 · GPT-2 small: 768 = 12 heads × 64. The width is shared out, not grown.` },
+  { id: 'patterns', name: 'Two patterns', beats: [
+    { say: () => `${B('k-h1', 'Head 1')} compares the ${B('k-q', 'query')} of “the” with each word's ${B('k-k', 'key')}. Most goes to “cat”.`, f: () => `“cat”: q·k = ${dotEq(SC[0].qh, 'k-q', SC[0].kh, 'k-k', SC[0].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[0].d / Math.SQRT2)}` },
+    { say: () => `A second head, ${B('k-h2', 'head 2')}, has its own weights: ${THE} looks at “on”, the previous word.`, f: () => `“on”: q·k = ${dotEq(SC[1].qh, 'k-q', SC[1].kh, 'k-k', SC[1].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[1].d / Math.SQRT2)}` },
+    { say: () => `One 100% can't hold “cat” ${pct(HEADS[0].A[QI][1])} and “on” ${pct(HEADS[1].A[QI][3])}. Two heads: two budgets.`,
+      f: () => { const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1); return `scores q·k ÷ √2, ${B('k-h1', 'head 1')}: ${SCORE[0].map(f1).join(' ')} · ${B('k-h2', 'head 2')}: ${SCORE[1].map(f1).join(' ')}`; } },
+    { say: () => `Your turn. Guess where ${B('k-h2', 'head 2')} looks from “sat”, then tap “sat”.`, dur: 1.5, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-h1', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-h2', pct(Math.max(...HEADS[1].A[q])))}. Toy weights: “previous word” holds in this sentence, not as a rule.`; } },
   ], draw(Bt) {
-    const ty = 46, cs = Math.min(58, (SW - 110) / 4.5, (SH - 190) / 3), cx = SW / 2, m = ease(lin(Bt(2), .05, .6)), fo = 1 - lin(Bt(2), 0, .3);
-    const yx = 96 + cs / 2, yq0 = yx + cs + 44, yq = lerp(yq0, yx, m); // beat 3: the split q slides up into x's place; GPT-2 takes q's old place
+    const walk = beat === 3, q = curQ(), y = SH * .5, { xs, sp } = tokens(y, { q, tap: walk, glow: walk && userQ == null ? 2 : -1 }), maxH = Math.min(y - 70, 140);
+    const pl = lin(Bt(0), 0, .2) * (1 - lin(Bt(1), 0, .15)), cw = sp - 8; // plain-English labels for the new terms, gone when head 2 arrives
+    text('query: what “the” looks for', xs[4] + cw / 2, y + 38, 14, TEAL, { align: 'right', alpha: pl, weight: 600 });
+    text('keys: what each word offers', xs[0] - cw / 2, y + 62, 14, '#B189FF', { align: 'left', alpha: pl, weight: 600 });
+    const fade = 1 - ease(lin(Bt(2), .05, .4)); // beat 3: the arcs drop into two 100% bars, which stay for "try it"
+    arcs(xs, y, HEADS[0].A[QI], H1, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade);
+    arcs(xs, y, HEADS[1].A[QI], H2, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade);
+    if (Bt(2) > 0) { const d = Math.min(80, maxH * .6), bw = sp * 5 - 16, t = userQ != null ? Bt(3) : Bt(2); // a tap rebuilds the bars from the tokens
+      bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], H1, t, false, true, .06);
+      bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], H2, t, true, true, .06); }
+    const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
+    text('head 1', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
+    text('head 2', hx, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
+    if (walk && userQ == null) text('guess, then tap “sat”', SW / 2, 40, 15, TEAL, { alpha: lin(Bt(3), 0, .4), weight: 700 });
+  } },
+  { id: 'split', name: 'Split the width', beats: [
+    { say: () => `${THE} is a ${B('k-tok', 'vector')}: 4 numbers. Its ${B('k-q', 'query q = x × W<sub>Q</sub>')} is a new list of 4.`, f: () => `${B('k-q', 'q')}${sub('1')} = ${dotEq(X0[QI], 'k-tok', WQ.map(r => r[0]), 'k-q', Q[QI][0], 'k-q')}` },
+    { say: () => `Cut q into ${B('k-h1', 'head 1')} and ${B('k-h2', 'head 2')}: 2 numbers each. ${B('k-k', 'Keys')} and ${B('k-v', 'values')} too.`, f: () => `${B('k-h1', 'head 1')} = W${sub('Q')} columns 1–2, ${B('k-h2', 'head 2')} = columns 3–4 (4 × 2 each): both read all of x.` },
+    { say: () => `Real GPT-2 small: each q is 768 numbers, cut into 12 heads of 64.`, dur: 3.5, f: () => `toy: 4 = 2 heads × 2 · GPT-2 small: 768 = 12 heads × 64. The width is shared out, not grown.` },
+  ], draw(Bt) {
+    const ty = 46, cs = Math.min(58, (SW - 110) / 4.5, (SH - 190) / 3), cx = SW / 2, m = ease(lin(Bt(2), .05, .5)), fo = 1 - lin(Bt(2), 0, .3);
+    const yx = 96 + cs / 2, yq0 = yx + cs + 44, yq = lerp(yq0, yx, m), ym = (yx + yq0) / 2; // beat 3: the split q (with k, v) slides up into x's place
     const { xs } = tokens(ty, { alpha: .9 * fo });
     ctx.globalAlpha = .5 * fo; ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xs[QI], ty + 20); ctx.quadraticCurveTo(xs[QI], yx - cs / 2 - 8, cx + 2 * cs, yx - cs / 2 - 4); ctx.stroke(); ctx.globalAlpha = 1;
     text('x', cx - 2 * cs - 14, yx, 18, WHITE, { align: 'right', subStr: 'the', alpha: fo });
     cells(cx, yx, X0[QI], cs, { alpha: fo });
     brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yx - cs / 2 - 8, 'width 4', WHITE, lin(Bt(0), .1, .4) * fo);
-    const qa = lin(Bt(0), .3, .7), g = 26 * ease(lin(Bt(1), .1, .5)), x0 = cx - 2 * cs - g / 2;
+    const qa = lin(Bt(0), .3, .7), g = 26 * ease(lin(Bt(1), .1, .5)), x0 = cx - 2 * cs - g / 2, t1 = lin(Bt(1), .1, .5);
     arrowDown(cx, yx + cs / 2 + 6, yq0 - cs / 2 - 6, .5 * qa * fo);
-    text('× W', cx + 12, (yx + yq0) / 2, 16, TEAL, { align: 'left', subStr: 'Q', alpha: qa * fo });
+    const wq = text('× W', cx + 12, ym, 16, TEAL, { align: 'left', subStr: 'Q', alpha: qa * fo });
+    text('new list of 4', cx + 20 + wq, ym, 14, GREY, { align: 'left', alpha: qa * fo, weight: 500 });
+    // W_Q as a small 4 × 4 grid; its columns take the head colors when q is cut
+    const gs = Math.min(9, (yq0 - yx - cs - 8) / 4), gx = cx - 12 - 4 * gs, gy = ym - 2 * gs;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { ctx.globalAlpha = qa * fo; rr(gx + j * gs + .5, gy + i * gs + .5, gs - 1, gs - 1, 2);
+      ctx.fillStyle = rgba(TEAL, .45 * (1 - t1)); ctx.fill(); ctx.fillStyle = rgba(HC[j >> 1], .75 * t1); ctx.fill(); }
+    ctx.globalAlpha = 1;
     text('q', x0 - 14, yq, 18, TEAL, { align: 'right', subStr: 'the', alpha: qa });
     cells(cx, yq, Q[QI], cs, { alpha: qa, gap: g, gapAt: 2, outline: Bt(1) > .1 ? [H1, H1, H2, H2] : TEAL });
     // one "width 4" brace under q splits into two head braces
@@ -266,81 +305,78 @@ const STEPS = [
     brace(x0 + 3, x0 + 2 * cs - 3, yb, 'head 1', H1, s, '', true);
     brace(x0 + 2 * cs + g + 3, x0 + 4 * cs + g - 3, yb, 'head 2', H2, s, '', true);
     brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yq - cs / 2 - 8, 'width 4', WHITE, lin(Bt(2), .35, .7));
-    // keys and values of "the" split the same way
-    const c2 = 22, g2 = g * c2 / cs, kv = lin(Bt(1), .5, .9) * fo, yk = yq0 + cs / 2 + 47;
-    [['k', '#B189FF', K[QI], yk], ['v', '#FF862F', V[QI], yk + 26]].forEach(([n, col, v, yy]) => {
+    // keys and values of "the" split the same way; they travel with q and stay
+    const c2 = 22, g2 = g * c2 / cs, kv = lin(Bt(1), .5, .9), yk = yq + cs / 2 + 47;
+    [['k', 'key', '#B189FF', K[QI], yk], ['v', 'value', '#FF862F', V[QI], yk + 26]].forEach(([n, word, col, v, yy]) => {
       cells(cx, yy, v, c2, { alpha: kv, gap: g2, gapAt: 2, outline: [H1, H1, H2, H2], nums: false });
       text(n, cx - 2 * c2 - g2 / 2 - 10, yy, 16, col, { align: 'right', subStr: 'the', alpha: kv });
+      text(word, cx + 2 * c2 + g2 / 2 + 10, yy, 14, GREY, { align: 'left', alpha: kv, weight: 500 });
     });
     if (Bt(2) <= 0) return;
-    const n = 12, gg = 4, bw = SW - 40, w = (bw - gg * (n - 1)) / n, bh = 32;
+    const n = 12, gg = 4, bw = SW - 40, w = (bw - gg * (n - 1)) / n, bh = 32, yG = yx + cs / 2 + 112;
     for (let i = 0; i < n; i++) {
-      const x = 20 + i * (w + gg), a = lin(Bt(2), .3 + .03 * i, .5 + .03 * i); // the 12 heads appear one by one
-      ctx.globalAlpha = a; rr(x, yq0 - bh / 2, w, bh, 5); ctx.fillStyle = rgba(TEAL, .3); ctx.fill(); ctx.strokeStyle = rgba(TEAL, .8); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-      text(String(i + 1), x + w / 2, yq0, 14, WHITE, { alpha: a, weight: 700 });
+      const x = 20 + i * (w + gg), a = lin(Bt(2), .5 + .025 * i, .65 + .025 * i); // the 12 heads appear one by one
+      ctx.globalAlpha = a; rr(x, yG - bh / 2, w, bh, 5); ctx.fillStyle = rgba(TEAL, .3); ctx.fill(); ctx.strokeStyle = rgba(TEAL, .8); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+      text(String(i + 1), x + w / 2, yG, 14, WHITE, { alpha: a, weight: 700 });
     }
-    brace(20, 20 + bw, yq0 + bh / 2 + 8, 'real GPT-2 small: 768 = 12 heads × 64', TEAL, lin(Bt(2), .75, 1), '', true);
-  } },
-  { id: 'patterns', name: 'Two patterns', beats: [
-    { say: () => `${B('k-h1', 'Head 1')} compares the ${B('k-q', 'query')} of “the” with each word's ${B('k-k', 'key')}. Most goes to “cat”.`, f: () => `“cat”: q·k = ${dotEq(SC[0].qh, 'k-q', SC[0].kh, 'k-k', SC[0].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[0].d / Math.SQRT2)}` },
-    { say: () => `${B('k-h2', 'Head 2')}, same sentence, own weights: ${THE} looks at “on”, the previous word.`, f: () => `“on”: q·k = ${dotEq(SC[1].qh, 'k-q', SC[1].kh, 'k-k', SC[1].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[1].d / Math.SQRT2)}` },
-    { say: () => `Each head has its own 100% to spend. So “cat” and “on” can both get most.`, f: () => `${B('k-h1', 'cat ' + pct(HEADS[0].A[QI][1]))} of ${B('k-h1', 'head 1')} · ${B('k-h2', 'on ' + pct(HEADS[1].A[QI][3]))} of ${B('k-h2', 'head 2')}` },
-    { say: () => `Your turn. Guess where ${B('k-h2', 'head 2')} looks from “sat”, then tap “sat”.`, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-h1', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-h2', pct(Math.max(...HEADS[1].A[q])))}. Toy weights: “previous word” holds in this sentence, not as a rule.`; } },
-  ], draw(Bt) {
-    const walk = Bt(3) > 0 || userQ != null, q = walk ? curQ() : QI, y = SH * .5, { xs, sp } = tokens(y, { q, tap: walk }), maxH = Math.min(y - 70, 140);
-    const pl = lin(Bt(0), 0, .2) * (1 - lin(Bt(1), 0, .15)), cw = sp - 8; // plain-English labels for the new terms, gone when head 2 arrives
-    text('query: what “the” looks for', xs[4] + cw / 2, y + 38, 14, TEAL, { align: 'right', alpha: pl, weight: 600 });
-    text('keys: what each word offers', xs[0] - cw / 2, y + 62, 14, '#B189FF', { align: 'left', alpha: pl, weight: 600 });
-    const fade = walk ? (userQ == null ? 1 : ease(lin(Bt(3), .05, .6))) : 1 - ease(lin(Bt(2), .05, .4)); // beat 3: arcs drop into two 100% bars; beat 4: arcs return, regrow on a tap
-    arcs(xs, y, HEADS[0].A[q], H1, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade, q);
-    arcs(xs, y, HEADS[1].A[q], H2, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade, q);
-    if (Bt(2) > 0 && !walk) { const d = Math.min(80, maxH * .6), bw = sp * 5 - 16;
-      bar100(xs, y - 30, y - d, bw, HEADS[0].A[QI], H1, Bt(2), false);
-      bar100(xs, y + 30, y + d, bw, HEADS[1].A[QI], H2, Bt(2), true); }
-    const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
-    text('head 1', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
-    text('head 2', hx, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
+    brace(20, 20 + bw, yG + bh / 2 + 8, 'real GPT-2 small: 768 = 12 heads × 64', TEAL, lin(Bt(2), .85, 1), '', true);
   } },
   { id: 'mix', name: 'Mix per head', beats: [
-    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, f: () => `“cat”: ${B('k-h1', pct(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
-    { say: () => `Add the 5 scaled rows: one weighted sum, ${B('k-h1', 'z₁')}. “cat” gives most of it.`, f: () => `${B('k-h1', 'z₁')} = sum of the 5 rows ${sumEq(PR[0], Z1)} ${vec(Z1, 'k-h1')}` },
-    { say: () => `${B('k-h2', 'Head 2')} does the same with its own weights and values: ${B('k-h2', 'z₂')}. “on” gives most.`, f: () => `“on”: ${B('k-h2', pct(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
+    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, dur: 3.5, f: () => `“cat”: ${B('k-h1', pct(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
+    { say: () => `Add the 5 scaled rows: one weighted sum, ${B('k-h1', 'z₁')}. “cat” gives most of it.`, f: () => `${B('k-h1', 'z₁')} = sum of the 5 rows ${sumEq(PR[0], Z1)} ${vec(Z1, 'k-h1')} (added before rounding)` },
+    { say: () => `${B('k-h2', 'Head 2')} does the same with its own weights and values: ${B('k-h2', 'z₂')}. “on” gives most.`, dur: 5, f: () => `“on”: ${B('k-h2', pct(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
   ], draw(Bt) {
-    // a table per head: word · weight × value = weight·value; the rows then add up into z
-    const h = Bt(2) > 0 ? 1 : 0, sc = h ? lin(Bt(2), 0, .5) : Bt(0), ad = h ? lin(Bt(2), .5, 1) : Bt(1), col = HC[h];
-    const rh = Math.min(52, (SH - 74) / 6.3), ch = Math.min(48, rh - 2), c = 50, Wt = 134 + 4 * c, xl = SW / 2 - Wt / 2; // c: cell width, ch: cell height
-    const xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, hy = 44, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
-    const A = HEADS[h].A[QI], top = argmax(A), mo = h ? ease(lin(Bt(2), 0, .12)) : 1; // head 2: the table's numbers morph from head 1's
-    text('weight', xP, hy, 14, GREY, { weight: 600 }); text('value', xV, hy, 14, GREY, { weight: 600 }); text('weight × value', xR, hy, 14, GREY, { weight: 600 });
-    const rows = lin(sc, 0, .2), sl = ease(lin(sc, .25, .8));
-    for (let j = 0; j < 5; j++) {
-      const y = ry(j), a = lerp(HEADS[0].A[QI][j], A[j], mo), v = HEADS[h].v[j].map((x, k) => lerp(HEADS[0].v[j][k], x, mo)), pr = PR[h][j];
-      if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
-      text(TOK[j], xT, y, 15, j === top ? col : WHITE, { alpha: rows, weight: j === top ? 800 : 600 });
-      text(pct(a), xP, y, 15, col, { alpha: rows, weight: 800 });
-      text('×', xP + 31, y, 15, GREY, { alpha: rows });
-      cells(xV, y, v, c, { alpha: rows, outline: col, ch });
-      if (sl <= 0) continue;
-      // a copy of the value slides right; its numbers turn into weight × value
-      // (numbers hidden while the copy moves, then they turn from the value into weight × value)
-      const xm = lerp(xV, xR, sl), tw = ease(lin(sc, .8, 1)), shown = v.map((x, k) => lerp(x, pr[k], tw));
-      text('=', xE, y, 15, GREY, { alpha: tw });
-      const fly = ease(lin(ad, .1, .6)), keep = .6 + .4 * (1 - lin(ad, .1, .3));
-      cells(xm, y, shown, c, { alpha: rows * keep, outline: col, nums: sl >= 1 && shown, ch });
-      if (fly > 0 && fly < 1) cells(xR, lerp(y, ys, fly), pr, c, { alpha: (1 - fly) * .9, outline: col, nums: false, ch });
+    // a table per head: word · weight × value = weight·value; the rows then add up into z. Numbers never tween:
+    // a value copy slides right without numbers, and its product appears together with "=" once it lands.
+    const wide = SW >= 700, hy = wide ? 48 : 64, rh = Math.min(52, (SH - hy - 30) / 6.5), ch = Math.min(48, rh - 2), c = 50, Wt = 134 + 4 * c, b3 = Bt(2);
+    const table = (h, cx, sc, ad, al, noZ = false) => {
+      if (al < .02) return;
+      const xl = cx - Wt / 2, xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
+      const A = HEADS[h].A[QI], top = argmax(A), col = HC[h], rows = lin(sc, 0, .2) * al, sl = ease(lin(sc, .25, .75)), eqA = lin(sc, .8, .95) * al;
+      if (wide) text(`head ${h + 1}`, cx, 18, 16, col, { alpha: al, weight: 800 });
+      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => text(s, x, hy, 14, GREY, { alpha: al, weight: 600 }));
+      for (let j = 0; j < 5; j++) {
+        const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
+        if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
+        text(TOK[j], xT, y, 15, j === top ? col : WHITE, { alpha: rows, weight: j === top ? 800 : 600 });
+        text(pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 800 });
+        text('×', xP + 31, y, 15, GREY, { alpha: rows });
+        cells(xV, y, v, c, { alpha: rows, outline: col, ch });
+        if (sl <= 0) continue;
+        const keep = .75 + .25 * (1 - lin(ad, .1, .3)), fly = ease(lin(ad, .1, .6));
+        cells(lerp(xV, xR, sl), y, v.map((x, k) => lerp(x, pr[k], sl)), c, { alpha: rows * keep, outline: col, nums: false, ch }); // only the shade morphs
+        text(mulEq(A[j], v, pr), xE, y, 15, GREY, { alpha: eqA });
+        pr.forEach((x, k) => text(fmt(x), xR + (k - .5) * c, y, 14, WHITE, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
+        if (fly > 0 && fly < 1) cells(xR, lerp(y, ys, fly), pr, c, { alpha: (1 - fly) * .9 * al, outline: col, nums: false, ch });
+      }
+      if (noZ) return;
+      const la = lin(ad, .55, .85) * al;
+      if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
+      cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
+      text('z', xE - 2, ys, 18, col, { alpha: la, subStr: String(h + 1), align: 'right' });
+      text(`sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, GREY, { alpha: la, weight: 600 });
+    };
+    if (wide) { // laptop: head 1's table slides left and stays; head 2's fills in beside it
+      table(0, lerp(SW / 2, SW / 2 - Wt / 2 - 25, ease(lin(b3, 0, .2))), Bt(0), Bt(1), 1);
+      table(1, SW / 2 + Wt / 2 + 25, lin(b3, .2, .6), lin(b3, .6, 1), lin(b3, .15, .25));
+      return;
     }
-    // the sum row: z of this head; z₁ steps aside to the left while head 2 works
-    const la = lin(ad, .55, .85);
-    if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
-    cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
-    text('z', xE - 2, ys, 18, col, { alpha: la, subStr: String(h + 1), align: 'right' });
-    text(`sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, GREY, { alpha: la, weight: 600 });
-    if (h) { const mv = ease(lin(Bt(2), 0, .12)), zx = lerp(xR, xl + c + 20, mv);
-      cells(zx, ys, Z1, c, { outline: H1, ch }); text('z', zx - c - 8, ys, 18, H1, { subStr: '1', align: 'right', alpha: lin(mv, .7, 1) }); }
+    // phone: one table at a time; the other head's z stays pinned at the left of the sum row, and tabs bring back either table
+    const tab = b3 >= 1 && mixTab != null, xl = SW / 2 - Wt / 2, ys = hy + 14 + rh * 5.5 + 10 + rh / 2, xR = xl + 134 + 3 * c;
+    let shown = 0, al = 1;
+    if (tab) { shown = mixTab; table(shown, SW / 2, 1, 1, 1); }
+    else if (b3 > 0) { shown = 1; table(0, SW / 2, 1, 1, 1 - lin(b3, 0, .12), true); al = lin(b3, .12, .24); table(1, SW / 2, lin(b3, .24, .6), lin(b3, .6, 1), al); }
+    else table(0, SW / 2, Bt(0), Bt(1), 1);
+    if (b3 > 0) { const o = 1 - shown, mv = tab ? 1 : ease(lin(b3, 0, .12)), zx = lerp(xR, xl + c + 20, mv);
+      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); text('z', zx - c - 8, ys, 18, HC[o], { subStr: String(o + 1), align: 'right', alpha: lin(mv, .7, 1) }); }
+    if (b3 >= 1) [0, 1].forEach(h => { const x = 10 + h * 84, on = h === shown;
+      ctx.globalAlpha = 1; rr(x, 4, 76, 36, 18); ctx.fillStyle = on ? rgba(HC[h], .25) : '#ffffff08'; ctx.fill(); ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? HC[h] : rgba(HC[h], .5); ctx.stroke();
+      text(`head ${h + 1}`, x + 38, 22, 15, HC[h], { weight: on ? 800 : 600 }); hits.push({ kind: 'tab', h, b: [x, 0, 76, 44] }); });
+    else text(`head ${shown + 1}`, 48, 22, 15, HC[shown], { weight: 800, alpha: al });
   } },
   { id: 'combine', name: 'Join and mix', beats: [
     { say: () => `Join ${B('k-h1', 'z₁')} and ${B('k-h2', 'z₂')} side by side: width 4 again. Joining only places them; nothing mixes.`, f: () => `concat = ${vec(C4, 'k-out')}` },
-    { say: () => `${B('k-out', 'W<sub>O</sub>')} (output weights) mixes all 4 into out${sub('1')}: each number times its line's weight, then add.`, f: () => `out${sub('1')} = ${dotEq(C4, 'k-tok', WOUT1, 'k-out', O4[0], 'k-out')}` },
+    { say: () => `${B('k-out', 'W<sub>O</sub>')} (output weights) mixes all 4 into out${sub('1')}: each number times its line's weight, then add.`, dur: 3.5, f: () => `out${sub('1')} = ${dotEq(C4, 'k-tok', WOUT1, 'k-out', O4[0], 'k-out')}` },
     { say: () => `The same mixing, with other weights, gives the other 3 outputs. Back to width 4.`, f: () => `out = ${vec(O4, 'k-out')}, next added to “the”'s vector` },
   ], draw(Bt) {
     const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
@@ -354,15 +390,15 @@ const STEPS = [
     const wire = (i, j, m, color, width, alpha) => { if (m <= 0) return; const yy = lerp(y0, y1, m);
       ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(X(i), y0); ctx.bezierCurveTo(X(i), lerp(y0, yy, .5), X(j), lerp(y0, yy, .5), lerp(X(i), X(j), m), yy); ctx.stroke(); ctx.globalAlpha = 1; };
-    // beat 2: four signed wires into out₁, each labelled with its W_O weight
-    const m1 = ease(lin(Bt(1), .05, .5)), dim = 1 - .7 * lin(Bt(2), 0, .2);
-    for (let i = 0; i < 4; i++) wire(i, 0, m1, WOUT1[i] >= 0 ? BLUE : RED, 1.5 + 6 * Math.abs(WOUT1[i]), (.4 + .6 * Math.abs(WOUT1[i])) * dim);
-    const wl = lin(Bt(1), .3, .5) * (1 - lin(Bt(2), 0, .2));
-    for (let i = 0; i < 4; i++) text('×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 14, WOUT1[i] >= 0 ? BLUE : RED, { alpha: wl, bg: true, weight: 800 });
-    // beat 3: the same operation for out₂, out₃, out₄, one at a time, in muted wires
+    // beat 3: the same operation for out₂, out₃, out₄, one at a time, in muted wires (drawn first, under the labelled column)
     const ph = k => ease(lin(Bt(2), .15 + .25 * (k - 1), .35 + .25 * (k - 1)));
-    for (let k = 1; k < 4; k++) for (let i = 0; i < 4; i++) wire(i, k, ph(k), WHITE, 1 + 3 * Math.abs(WO[i][k]), .3);
-    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2, 16, YELLOW, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5) });
+    for (let k = 1; k < 4; k++) for (let i = 0; i < 4; i++) wire(i, k, ph(k), WHITE, 1 + 3 * Math.abs(WO[i][k]), .22);
+    // beat 2: four signed wires into out₁, each labelled with its W_O weight; they stay pinned
+    const m1 = ease(lin(Bt(1), .05, .5)), wl = lin(Bt(1), .3, .5);
+    for (let i = 0; i < 4; i++) wire(i, 0, m1, WOUT1[i] >= 0 ? BLUE : RED, 1.5 + 6 * Math.abs(WOUT1[i]), .4 + .6 * Math.abs(WOUT1[i]));
+    for (let i = 0; i < 4; i++) text('×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 14, WOUT1[i] >= 0 ? BLUE : RED, { alpha: wl, bg: true, weight: 800 });
+    text('line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, GREY, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
+    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, YELLOW, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5) });
     const a1 = lin(Bt(1), .5, .7);
     cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: YELLOW });
     text('out', lerp(X(0), cx, lin(Bt(2), .85, 1)), yo + cs / 2 + 16, 16, YELLOW, { subStr: Bt(2) > .85 ? 'the' : '1', alpha: a1 });
@@ -372,12 +408,14 @@ const STEPS = [
     else text(`out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, WHITE, oa); // narrow phones: compact
   } },
   { id: 'cost', name: 'Cost', beats: [
-    { say: () => `One head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each: 48 stored weights.`, f: () => `3 × 4 × 4 = 48 Q/K/V weights. W${sub('O')} (also 4 × 4) is left out; it is the same size either way.` },
-    { say: () => `Two heads split the columns: same weights, same score multiplies, but 2 softmaxes per word.`, f: () => `score multiplies (full 5 × 5 grid): 25 × 4 = 2 × 25 × 2 = 100. A count, not speed.` },
+    { say: () => `One head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each: 48 learned numbers.`, f: () => `3 × 4 × 4 = 48 Q/K/V weights. W${sub('O')} (also 4 × 4) is left out; it is the same size either way.` },
+    { say: () => `Two heads split the columns: same numbers, same score multiplications, but 2 softmaxes per word.`, f: () => `Multiplications, all 5 × 5 pairs before the mask: 5 × 5 × 4 = 2 × 5 × 5 × 2 = 100.` },
     { say: () => `Real GPT-2 small: 12 heads of 64 in each 768-wide matrix. Same count as one big head.`, f: () => `3 × 768² ≈ 1.77 M Q/K/V weights per block; W${sub('O')} adds 768² ≈ 0.59 M.` },
   ], draw(Bt) {
-    const c = Math.min(26, (SW - 40) / 17, (SH - 250) / 4), gap = 2 * c, sq = 4 * c, x0 = SW / 2 - (3 * sq + 2 * gap) / 2, y0 = 56, sp = 6 * ease(lin(Bt(1), .1, .5)), many = ease(lin(Bt(2), .1, .7));
-    const tint = ease(lin(Bt(1), .1, .5));
+    const c = Math.min(26, (SW - 40) / 17, (SH - 270) / 4), gap = 2 * c, sq = 4 * c, x0 = SW / 2 - (3 * sq + 2 * gap) / 2, y0 = 56, sp = 6 * ease(lin(Bt(1), .1, .5)), many = ease(lin(Bt(2), .1, .7));
+    const tint = ease(lin(Bt(1), .1, .5)), ly = y0 + sq + 32;
+    const box = (x, y, w, h, title, a) => { if (a < .05) return; ctx.globalAlpha = a; rr(x, y, w, h, 10); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; text(title, x + 12, y, 14, GREY, { align: 'left', alpha: a, bg: true, weight: 600 }); };
+    box(x0 - 12, y0 - 40, 3 * sq + 2 * gap + 24, ly - y0 + 80, 'real GPT-2 small, one block', lin(Bt(2), .5, .8));
     [['W', 'Q', TEAL], ['W', 'K', '#B189FF'], ['W', 'V', '#FF862F']].forEach(([t, s, col], m) => {
       const x = x0 + m * (sq + gap);
       text(t, x + sq / 2, y0 - 18, 17, col, { subStr: s });
@@ -388,83 +426,88 @@ const STEPS = [
       if (many > 0) for (let k = 0; k < 12; k++) { ctx.globalAlpha = many; ctx.fillStyle = rgba(TEAL, k % 2 ? .35 : .7); ctx.fillRect(x + k * sq / 12 + .5, y0 + 1, sq / 12 - 1, sq - 2); }
       ctx.globalAlpha = 1;
     });
-    const gone = Bt(2) > .4 && Bt(2) < .6 ? 0 : 1, ly = y0 + sq + 28;
+    const gone = Bt(2) > .4 && Bt(2) < .6 ? 0 : 1;
     text(Bt(2) > .5 ? '≈ 1.77 M Q/K/V weights per block' : '48 Q/K/V weights', SW / 2, ly, 18, WHITE, { alpha: gone });
     text(Bt(2) > .5 ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each', SW / 2, ly + 26, 15, GREY, { alpha: gone });
     if (Bt(1) > .3 && Bt(2) < .4) { const x = x0 + 2 * c; text('1', x - c, y0 + sq + 10, 14, H1, { alpha: tint }); text('2', x + c, y0 + sq + 10, 14, H2, { alpha: tint }); }
-    // toy count table: 1 head vs 2 heads; it stays while GPT-2 is shown
-    const ty = ly + 62, rs = 27, tx = SW / 2 - 160, c1 = SW / 2 + 60, c2 = SW / 2 + 128, a1 = lin(Bt(0), .5, .9), a2 = lin(Bt(1), .5, .9);
-    text('toy, 5 words', tx, ty, 14, GREY, { align: 'left', alpha: a1, weight: 500 }); text('1 head', c1, ty, 14, GREY, { alpha: a1 }); text('2 heads', c2, ty, 14, GREY, { alpha: a2 });
-    [['Q/K/V weights', 48, 48], ['score multiplies', 100, 100], ['softmaxes per word', 1, 2]].forEach(([n, u, v], i) => {
+    // toy count table in its own box: 1 head vs 2 heads; it stays while GPT-2 is shown
+    const ty = ly + 76, rs = SH < 400 ? 22 : 24, tx = SW / 2 - 165, c1 = SW / 2 + 60, c2 = SW / 2 + 128, a1 = lin(Bt(0), .5, .9), a2 = lin(Bt(1), .5, .9);
+    box(tx - 10, ty - 22, c2 + 40 - tx + 10, rs * 4 + 30, 'toy, 5 words: counts, not speed', a1);
+    text('1 head', c1, ty, 14, GREY, { alpha: a1 }); text('2 heads', c2, ty, 14, GREY, { alpha: a2 });
+    [['learned Q/K/V numbers', 48, 48], ['score multiplications', 100, 100], ['softmaxes per word', 1, 2]].forEach(([n, u, v], i) => {
       const y = ty + rs * (i + 1);
       text(n, tx, y, 15, WHITE, { align: 'left', alpha: a1, weight: 600 }); text(String(u), c1, y, 16, WHITE, { alpha: a1, weight: 800 });
       text(String(v), c2, y, 16, u === v ? WHITE : YELLOW, { alpha: a2, weight: 800 });
     });
+    text('multiplications: all 5 × 5 pairs, before the mask', tx, ty + rs * 4 - 4, 14, GREY, { align: 'left', alpha: a2, weight: 500 });
   } },
   { id: 'recap', name: 'Takeaways', beats: [
-    { say: () => `Many heads, many patterns, one shared width.`, f: () => '' },
+    { say: () => `Many heads, many patterns, one shared width.`, static: true, f: () => '' },
   ], draw() {} },
 ];
 const argmax = a => a.indexOf(Math.max(...a));
 
-// ---------- state and timeline ----------
-const DUR = 4; // seconds of motion per beat; then the picture holds still while the caption is read
+// ---------- state and timeline (controls spec: arriving plays the beat once, then it holds) ----------
+const DUR = 3; // default seconds of motion per beat
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-let step = 0, beat = 0, p = 0, playing = !RM.matches, last = 0;
+let step = 0, beat = 0, p = 0, playing = false, last = 0;
 const beatsOf = s => STEPS[s].beats, cur = () => beatsOf(step)[beat], dur = () => cur().dur || DUR;
-const curQ = () => userQ ?? QI; // step 3 beat 4: "the" until the learner taps a word
-const hold = () => clamp(cur().say().replace(/<[^>]+>/g, '').split(/\s+/).length / 3.5, 2, 6); // reading time, seconds
-const stepEnd = () => beat === beatsOf(step).length - 1;
+const still = () => RM.matches || !!cur().static; // nothing to play: shown finished, Replay greyed
+const curQ = () => userQ ?? QI; // step 2 beat 4: "the" until the learner taps a word
 const atEnd = () => step === STEPS.length - 1;
 function render() {
   if (!L) return;
-  const t = RM.matches ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
+  const t = still() ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
   texts = []; hits = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   STEPS[step].draw(Bt);
   if (STEPS[step].id !== 'recap') toyLabel(ctx, DPR, texts);
-  // real buttons over the tappable tokens (keyboard + 44px targets); rebuilt only when they move
-  const key = S + ',' + OX + ',' + OY + hits.map(h => h.i + ':' + h.b.map(Math.round)).join();
-  if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button'); b.setAttribute('aria-label', `Make “${TOK[h.i]}” the query`);
-    Object.assign(b.style, { left: OX + h.b[0] * S + 'px', top: OY + h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' }); b.onclick = () => { userQ = h.i; p = RM.matches ? 1 : 0; playing = !RM.matches; last = performance.now(); setCaption(); render(); }; return b; })); }
+  // real buttons over the tappable shapes (keyboard + 44px targets); rebuilt only when they move
+  const key = S + ',' + OX + ',' + OY + hits.map(h => h.kind + (h.i ?? h.h) + ':' + h.b.map(Math.round)).join();
+  if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button');
+    b.setAttribute('aria-label', h.kind === 'tab' ? `Show head ${h.h + 1}'s table` : `Make “${TOK[h.i]}” the query`);
+    Object.assign(b.style, { left: OX + h.b[0] * S + 'px', top: OY + h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' });
+    b.onclick = () => { if (h.kind === 'tab') mixTab = h.h; else { userQ = h.i; p = still() ? 1 : 0; playing = !still(); last = performance.now(); } setCaption(); render(); }; return b; })); }
 }
 let hotKey = '';
 function setCaption() {
-  const st = STEPS[step], b = cur();
+  const st = STEPS[step], b = cur(), pl = $('play'), done = p >= 1;
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${st.name}`;
   $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say(); $('formula').innerHTML = b.f();
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = atEnd(); // shell.js names Next (beat / step) and swaps in "Next lesson" at the end
-  $('play').textContent = playing ? '❚❚ Pause' : atEnd() ? '↺ Restart' : '▶ Play';
-  $('play').setAttribute('aria-label', atEnd() && !playing ? 'Restart the lesson from step 1' : $('play').textContent.slice(2));
-  $('take').classList.toggle('on', st.id === 'recap');
+  setMid(pl, still() ? 'static' : playing ? 'playing' : done ? 'done' : 'paused'); // shell.js: one label per state in every lesson
+  pl.setAttribute('aria-label', pl.textContent === '↺ Replay' ? 'Replay this beat' : pl.textContent.slice(2));
+  $('take').classList.toggle('on', st.id === 'recap'); $('cap').style.visibility = st.id === 'recap' && L?.port ? 'hidden' : '';
   [...$('chips').children].forEach((c, k) => { if (k === step) { c.setAttribute('aria-current', 'step'); $('chips').scrollLeft = c.offsetLeft - ($('chips').clientWidth - c.offsetWidth) / 2; } else c.removeAttribute('aria-current'); });
   history.replaceState(null, '', '#step-' + st.id);
 }
-function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; setCaption(); render(); }
-const startP = () => playing && !RM.matches ? 0 : 1; // paused: jump straight to the beat's finished picture
-function move(d) { // next/back beat, across steps
+function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; mixTab = null; setCaption(); render(); }
+function arrive(s, b) { playing = false; go(s, b, 0); playing = !still(); if (!playing) p = 1; last = performance.now(); setCaption(); render(); } // plays this beat once
+function move(d) { // Next arrives (plays); Back shows the previous beat finished and still
   let s = step, b = beat + d;
   if (b < 0) { if (s === 0) return; s--; b = beatsOf(s).length - 1; } else if (b >= beatsOf(s).length) { if (s === STEPS.length - 1) return; s++; b = 0; }
-  go(s, b, startP());
+  if (d > 0) arrive(s, b); else { playing = false; go(s, b, 1); }
 }
-function togglePlay() {
-  if (!playing && atEnd()) { go(0, 0); playing = !RM.matches; }
-  else if (!playing && p >= 1) { go(step + (stepEnd() ? 1 : 0), stepEnd() ? 0 : beat + 1, 0); playing = !RM.matches; } // finished beat: play on
-  else playing = !playing;
-  last = performance.now(); setCaption();
+function forward() { // first press during the animation finishes the beat; the next press moves on
+  if (p < 1 && !still()) { p = 1; playing = false; setCaption(); render(); } else move(1);
+}
+function middle() { // Pause / Play (resume) / Replay this beat
+  if (still()) return;
+  if (playing) playing = false; else if (p < 1) playing = true; else { p = 0; playing = true; }
+  last = performance.now(); setCaption(); render();
 }
 $('back').onclick = () => move(-1);
-$('next').onclick = () => move(1);
-$('play').onclick = togglePlay;
-STEPS.forEach((s, k) => { const b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small> ${s.name}`; b.onclick = () => go(k, 0, startP()); $('chips').append(b); });
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === ' ' && !e.target.closest?.('button,a')) { e.preventDefault(); togglePlay(); } });
+$('next').onclick = forward;
+$('play').onclick = middle;
+STEPS.forEach((s, k) => { const b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small> ${s.name}`; b.onclick = () => arrive(k, 0); $('chips').append(b); });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') forward(); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === ' ' && !e.target.closest?.('button,a')) { e.preventDefault(); middle(); } });
 function tick(now) {
   if (playing) {
     p += (now - last) / 1000 / dur();
-    if (p >= 1 + hold() / dur()) { if (stepEnd()) { p = 1; playing = false; setCaption(); } else move(1); } // Play stops after each step's idea
+    if (p >= 1) { p = 1; playing = false; setCaption(); }
     render();
   }
   last = now; requestAnimationFrame(tick);
@@ -476,20 +519,24 @@ app.addEventListener('pointerdown', e => { down = e.target.closest('button,a,#ta
 app.addEventListener('pointerup', e => {
   if (!down) return;
   const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? forward() : move(-1);
 });
 
 // breadcrumb chapter from the learning path (Home › chapter › lesson); hidden if topics.js has no chapters yet
 { const c = typeof chapterOf === 'function' && chapterOf('multihead');
   if (c) $('chap').textContent = c.title; else $('crumb').textContent = '›'; }
 
-// takeaways: one-tap check
+// takeaways: the two heads' bars for "the", and two one-tap checks
+$('minis').innerHTML = HEADS.map((H, h) => `<div class="mb" aria-label="head ${h + 1}: ${H.A[QI].map((v, j) => TOK[j] + ' ' + pct(v)).join(', ')}"><b class="k-h${h + 1}">head ${h + 1}</b><span class="bar" aria-hidden="true">${H.A[QI].map((v, j) =>
+  `<i style="flex:${v};background:${rgba(HC[h], .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
 $('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; const on = HEADS.map(H => pct(H.A[QI][3]));
   $('qres').innerHTML = h === '1' ? `Yes: ${B('k-h2', 'head 2')} gave “on” ${on[1]}.` : `No: ${B('k-h1', 'head 1')} gave “on” only ${on[0]}; it favored “cat”.`; };
+$('quiz2').onclick = e => { const w = e.target.dataset?.w; if (w == null) return;
+  $('qres2').textContent = w === '4' ? 'Yes: 2 + 2 side by side = 4, for 5 words or 500.' : 'No: joining places 2 + 2 side by side: 4, for any number of words.'; };
 
 // ---------- test hook ----------
 window.proto = {
-  get step() { return step; }, get beat() { return beat; }, get p() { return p; }, get playing() { return playing; },
+  get step() { return step; }, get beat() { return beat; }, get p() { return p; }, get playing() { return playing; }, get still() { return still(); },
   get texts() { return texts; }, get stage() { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
   steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })),
   nums: { one: ONE, a1: HEADS[0].A[QI], a2: HEADS[1].A[QI], A2: HEADS[1].A, q: Q[QI], z1: Z1, z2: Z2, out: O4 },
@@ -498,8 +545,8 @@ window.proto = {
 };
 const m0 = location.hash.match(/^#step-([\w-]+)/), s0 = m0 ? STEPS.findIndex(s => s.id === m0[1]) : -1;
 addEventListener('resize', layout);
-RM.addEventListener?.('change', render);
-go(Math.max(0, s0), 0, RM.matches ? 1 : 0); layout(); last = performance.now(); requestAnimationFrame(tick);
+RM.addEventListener?.('change', () => { if (RM.matches) { playing = false; p = 1; } setCaption(); render(); });
+arrive(Math.max(0, s0), 0); layout(); last = performance.now(); requestAnimationFrame(tick);
 </script>
 </body>
 </html>
