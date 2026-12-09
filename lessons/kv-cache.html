@@ -83,38 +83,38 @@ const sumLine = (terms, c = 'k-w') => terms.map(t => B(c, t)).join(' + ') + (ter
 const pct = a => Math.round(a * 100) + '%', PSUM = A.reduce((s, a) => s + Math.round(a * 100), 0);
 const STEPS = [
   { id: 'recompute', name: 'No cache', beats: [
-    { dur: 5, say: () => `Prefill: the model reads “The cat sat on the” in one pass. Each token gets a ${KW} (key: what others match) and ${VW} (value: what it hands on).`, f: () => `prefill: 5 rows of ${KW}, ${VW}, one per token` },
-    { dur: 7, say: () => `Decode: append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `${B('k-neg', '5')} redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
-    { dur: 10, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows` },
+    { dur: 5, say: () => `Prefill (read the starting text): “The cat sat on the”, one pass. Each token gets a ${KW} (key: what others match), ${VW} (value: what it hands on).`, f: () => `prefill: 5 rows of ${KW}, ${VW}, one per token` },
+    { dur: 7, say: () => `Decode (make one more guess): append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `${B('k-neg', '5')} redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
+    { dur: 7.5, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run, starting from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows (prefix lengths 1 to 6)` },
   ] },
   { id: 'unchanged', name: 'Same numbers', beats: [
     { dur: 6, say: () => `The redone rows come out exactly the same. “cat” gets the same ${KW} in both passes: wasted work.`, f: () => `${KW}${sub('cat')} in pass 1 = in pass 2 = ${vec(K[1], 'k-k')}` },
-    { dur: 6, say: () => `Why: the mask. A token reads only older tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
+    { dur: 6, say: () => `Why: the mask. A token reads itself and earlier tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
   ] },
   { id: 'cache', name: 'KV cache', beats: [
     { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the ${B('k-w', 'KV cache')} (stored keys and values). Each layer has its own.`, f: () => `stored: 5 rows of ${KW} and ${VW}, in each layer` },
     { dur: 5, say: () => `New token ${MAT}: compute only its own ${QW} (query: what it looks for), ${KW} and ${VW}. Store ${KW}, ${VW}. ${QW} is used now, not stored.`, f: () => `computed this pass: ${B('k-w', '1')} row, not 6` },
     { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-q', fmt(s))).join(', ')}` },
-    { dur: 7, say: () => `Softmax makes ${B('k-w', 'weights')}. They mix stored ${VW} into ${MAT}'s output z: same z as no cache. z is not stored.`, f: () => `${A.map(a => B('k-w', pct(a))).join(' + ')} ${PSUM === 100 ? '=' : '≈'} 100% (rounded)` },
+    { dur: 7, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-w', fmt(OUT[0]))} (rounded)` },
   ] },
   { id: 'work', name: 'Work saved', beats: [
     { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
     { dur: 5, say: () => `With the cache, each pass computes only the ${B('k-w', 'new row')}. Grey rows are not recomputed, only read.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) + ' rows' },
-    { dur: 6, say: () => `At 1,000 tokens: ${B('k-neg', '500,500')} versus ${B('k-w', '1,000')} ${KW}, ${VW} rows computed. 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
-    { dur: 6, say: () => `Not saved: each new ${QW} still reads every stored row. Reads stay ${B('k-q', '500,500')}, cache or not.`, f: () => `pass t reads t rows: 1 + … + 1,000 = ${int(tri(1000))}` },
+    { dur: 6, say: () => `At 1,000 tokens: ${B('k-neg', '500,500')} versus ${B('k-w', '1,000')} ${KW}, ${VW} rows computed. About 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
+    { dur: 6, say: () => `Not saved: each pass, the newest ${QW} still reads every stored row. Summed: ${B('k-q', '500,500')}, cache or not.`, f: () => `counts the newest ${QW}'s reads only: not total work or memory traffic` },
   ] },
   { id: 'memory', name: 'Memory cost', beats: [
-    { dur: 6, say: () => `The price is memory. One token stores ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 12 KV heads × 64 × 2 bytes (fp16) = ${int(PER_TOK)} bytes` },
-    { dur: 5, say: () => `Each new token adds one column. The same 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}, for one sequence.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}` },
-    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. It grows in a straight line. Shrinking it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}` },
+    { dur: 6, say: () => `The price is memory. One token stores ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small: ${B('k-w', size(PER_TOK))}.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 12 heads × 64 × 2 bytes (fp16) = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
+    { dur: 5, say: () => `Each token adds one ${size(PER_TOK)} column. 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}, ${KW} and ${VW} only` },
+    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. Shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}<br>${int(PER_TOK)} = 12 × 2 × 12 × 64 × 2` },
   ] },
-  { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 1, say: () => 'Four ideas to keep.', f: () => '' }] },
+  { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 0, say: () => 'Four ideas to keep.', f: () => '' }] },
 ];
 const IDEAS = [
-  `No cache: each decode pass recomputes all past ${KW}, ${VW} rows: 1 + 2 + … + n in all.`,
-  `Past ${KW}, ${VW} never change (mask). The ${B('k-w', 'KV cache')} stores them: n rows computed, but each new ${QW} still reads all.`,
-  `Memory per token = layers × 2 × KV heads × head width × bytes. GPT&#8209;2 small, fp16: ${int(PER_TOK)} bytes; ≈ ${size(PER_TOK * 1000)} per 1,000 tokens.`,
-  `Same prediction, less recomputation, more memory. Fewer KV heads shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`,
+  `No cache: each pass recomputes every earlier ${KW}, ${VW} row; from one token, 1 + 2 + … + n rows.`,
+  `Saved: old ${KW}, ${VW} stay the same while earlier tokens do (a token reads itself and earlier tokens). The ${B('k-w', 'KV cache')} keeps them.`,
+  `Still read: the newest ${QW} reads every stored row, cache or not.`,
+  `Memory per token = layers × 2 × KV heads × head width × bytes per number. Fewer KV heads: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH ----------
 const PORT = (W, H) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 384], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] });
@@ -243,11 +243,11 @@ const DRAW = {
         if (times > 0) right[i] = ['×' + times, YELLOW];
         if (u >= at) total++;
       }
-      label = [`pass ${n} of 6 · total ${total}`, YELLOW, 1]; ly = n;
+      label = [`pass ${n}: ${n} token${n > 1 ? 's' : ''} · total ${total}`, YELLOW, 1]; ly = n;
     }
     const g = shelf({ rows, right });
-    head(g, ['prefill', 'decode', 'toy run'][b], YELLOW);
-    if (b === 2) text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+    head(g, ['prefill', 'decode', 'from 1 token'][b], YELLOW);
+    if (b === 2) { text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 }); text('last run: 5, then 6 = 11', g.kx + 4, g.y(6) + g.rowH / 2 + 28, 14, GREY, { align: 'left', weight: 500 }); }
     text(label[0], g.kx + 4, g.y(ly) + g.rowH / 2 + 4, 16, label[1], { align: 'left', weight: 700, alpha: label[2] });
     toyLabel(ctx, DPR, texts);
   },
@@ -256,21 +256,30 @@ const DRAW = {
     if (b === 0) {
       const pulse = Math.sin(Math.PI * lin(t, .1, .5));
       for (let i = 0; i < 5; i++) { rows[i].glow = i === 1 ? Math.max(pulse, lin(t, .5, .6)) : pulse; right[i] = ['= same', TEAL, lin(t, .45, .6)]; }
-    } else for (let i = 0; i < 5; i++) right[i] = ['fixed', GREY, 1];
+    }
     if (b === 1) rows[1].glow = rows[5].glow = 1;
-    const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 32;
+    const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 30, y3 = g.qy + 54;
     if (b === 0) { // cat's key, written out from both passes
       text('k', g.kx - 12, (y1 + y2) / 2, 17, PURPLE, { align: 'right', weight: 800, subStr: 'cat', alpha: lin(t, .55, .7) });
       text('pass 1: ' + nums(K[1]), g.kx, y1, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .55, .7)) });
       text('pass 2: ' + nums(K[1]), g.kx, y2, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .7, .85)) });
     } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (red, blocked)
-      const yc = g.y(1) + g.rowH / 2, ym = g.y(5) + g.rowH / 2, xr = g.rx + g.rightW - 8, xt = g.rx + 62, k1 = ease(lin(t, .1, .4)), k2 = ease(lin(t, .55, .85));
+      const yc = g.y(1) + g.rowH / 2 + 4, ym = g.y(5) + g.rowH / 2 + 4, xr = g.rx + g.rightW - 8, xt = g.rx + 52, k1 = ease(lin(t, .1, .4)), k2 = ease(lin(t, .55, .85)), xe = g.vx + 3 * g.cw + 4;
+      text('query → key', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+      ctx.globalAlpha = .6; ctx.fillStyle = GREY; ctx.fillRect(xe, yc - 1, xr - xe, 2); ctx.fillRect(xe, ym - 1, xr - xe, 2); // arrow ends sit on the rows
       ctx.globalAlpha = 1; arrow(xr, yc, ym, k1, RED);
       const yx = (yc + ym) / 2; ctx.globalAlpha = ease(lin(t, .35, .45)); ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(xr - 11, yx - 11); ctx.lineTo(xr + 11, yx + 11); ctx.moveTo(xr + 11, yx - 11); ctx.lineTo(xr - 11, yx + 11); ctx.stroke();
       ctx.globalAlpha = 1; arrow(xt, ym, yc, k2, TEAL);
+      if (k2 > 0) { // "mat" also reads itself: a small loop back onto its own row
+        const cx = xt - 20, cy = ym - 11, r = 9, a1 = Math.PI * (.25 - 1.5 * k2), ex = cx + r * Math.cos(a1), ey = cy + r * Math.sin(a1), dx = Math.sin(a1), dy = -Math.cos(a1);
+        ctx.strokeStyle = ctx.fillStyle = TEAL; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * .25, a1, true); ctx.stroke();
+        if (k2 > .95) { ctx.beginPath(); ctx.moveTo(ex + dx * 7, ey + dy * 7); ctx.lineTo(ex - dy * 5, ey + dx * 5); ctx.lineTo(ex + dy * 5, ey - dx * 5); ctx.fill(); }
+      }
       text('“cat” cannot read “mat”', g.kx, y1, 15, RED, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
-      text('“mat” reads “cat”', g.kx, y2, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
+      text('“mat” reads itself and “cat”', g.kx, y2, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
+      text('k', g.kx - 12, y3, 17, PURPLE, { align: 'right', weight: 800, subStr: 'cat' });
+      text('stays ' + nums(K[1]), g.kx, y3, 15, PURPLE, { align: 'left', weight: 700 });
     }
     toyLabel(ctx, DPR, texts);
   },
@@ -307,8 +316,8 @@ const DRAW = {
       if (m > 0) {
         ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 1, g.y(0) + 4 + h / 2, 2, (yq - g.y(0) - 4 - h / 2) * m); ctx.globalAlpha = 1;
         const za = ease(lin(t, .65, .78));
-        bars(g.vx, g.qy, OUT, g.cw, h, ORANGE, za, za);
-        text('z: output', g.rx, yq, 15, YELLOW, { align: 'left', weight: 700, alpha: za });
+        bars(g.vx, g.qy, OUT, g.cw, h, YELLOW, za, za);
+        text('z: not stored', g.rx, yq, 15, YELLOW, { align: 'left', weight: 700, alpha: za });
         text('cache: z = ' + nums(OUT), g.x0, g.qy + h + 14, 15, YELLOW, { align: 'left', weight: 700, alpha: ease(lin(t, .78, .88)) });
         text('no cache: z = ' + nums(OUT), g.x0, g.qy + h + 36, 15, GREY, { align: 'left', weight: 700, alpha: ease(lin(t, .88, .98)) });
       }
@@ -332,7 +341,7 @@ const DRAW = {
       for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, 15, WHITE, { align: 'right', alpha: fade });
       text('no cache', gx + gw / 2, top - 40, 16, RED, { weight: 800, alpha: fade });
       text('KV cache', gx2 + gw / 2, top - 40, 16, YELLOW, { weight: 800, alpha: fade * r2 });
-      let t1 = 0, t2 = 0;
+      let t1 = 0; const ca = b === 1 ? ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
       for (let c = 0; c < N; c++) {
         const show = b === 0 ? ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
         text(String(c + 1), gx + (c + .5) * s, top - 14, 14, GREY, { alpha: fade });
@@ -342,12 +351,11 @@ const DRAW = {
           if (r2 > 0) cell(gx2 + c * s + 2, top + i * s + 2, fade * r2, i < c ? cut : 0);
         }
         if (show > .5) t1 += c + 1;
-        t2 += cut > .5 ? 1 : c + 1;
         text(String(c + 1), gx + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * show });
-        text(String(cut > .5 ? 1 : c + 1), gx2 + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * r2 });
+        text('1', gx2 + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * ca });
       }
       text('= ' + t1, gx + gw / 2, base + 42, 17, RED, { weight: 800, alpha: fade });
-      text('= ' + t2, gx2 + gw / 2, base + 42, 17, YELLOW, { weight: 800, alpha: fade * r2 });
+      text('= 6', gx2 + gw / 2, base + 42, 17, YELLOW, { weight: 800, alpha: fade * ca });
       const ly = base + 66, lx = SW / 2 - tw('one token’s k, v computed', 14, 500) / 2 + 12;
       cell(lx - 26, ly - s / 2 + 2, fade, 0);
       text('one token’s k, v computed', lx, ly, 14, GREY, { align: 'left', weight: 500, alpha: fade });
@@ -357,6 +365,7 @@ const DRAW = {
       const a = b === 2 ? ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = SH * .3, y2 = SH * .52, y3 = SH * .8;
       const full = w * (b === 2 ? ease(lin(t, .35, .8)) : 1), r = b === 3 ? ease(lin(t, .1, .6)) : 0;
       text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', SW / 2, 22, 15, WHITE, { weight: 700, alpha: a });
+      text('toy run (6 tokens): 21 vs 6 rows', SW / 2, 46, 14, GREY, { weight: 500, alpha: a });
       text('no cache', x, y1 - 26, 16, RED, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 26, 16, RED, { align: 'right', weight: 700, alpha: a });
       ctx.globalAlpha = a; rr(x, y1 - 10, Math.max(3, full), 20, 5); ctx.fillStyle = RED; ctx.fill();
       text('KV cache', x, y2 - 26, 16, YELLOW, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 26, 16, YELLOW, { align: 'right', weight: 700, alpha: a });
@@ -364,8 +373,9 @@ const DRAW = {
       ctx.beginPath(); ctx.moveTo(x, y2 + 13); ctx.lineTo(x - 6, y2 + 23); ctx.lineTo(x + 6, y2 + 23); ctx.fill(); ctx.globalAlpha = 1;
       text('≈ 0.2% of the red bar', x + 12, y2 + 22, 14, GREY, { align: 'left', weight: 500, alpha: a });
       if (b === 3) {
-        text('read (cache or not)', x, y3 - 26, 16, TEAL, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 26, 16, TEAL, { align: 'right', weight: 700, alpha: r });
+        text('newest q reads k, v', x, y3 - 26, 16, TEAL, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 26, 16, TEAL, { align: 'right', weight: 700, alpha: r });
         ctx.globalAlpha = r; rr(x, y3 - 10, Math.max(3, w * r), 20, 5); ctx.fillStyle = TEAL; ctx.fill(); ctx.globalAlpha = 1;
+        text('same with or without cache · not memory traffic', x, y3 + 22, 14, GREY, { align: 'left', weight: 500, alpha: r });
       }
       text('1,000 tokens, one per pass · bars to scale', SW / 2, SH - 18, 14, GREY, { weight: 500, alpha: a });
     }
@@ -399,16 +409,16 @@ const DRAW = {
       text('× 2 bytes each (fp16)', lx, (T + Bt) / 2 + 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
     }
     const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, 17, 800), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
-    text(lab, lx, T - 22, 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .6, .8)) : 1 });
+    text(lab, lx, T - 22, 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .15, .35)) : 1 });
     toyLabel(ctx, DPR, texts, 'GPT-2 small · fp16 · 1 sequence');
   },
   takeaways() {},
 };
 
-// ---------- state and timeline: Play runs one beat, then stops; Next moves on and plays ----------
+// ---------- state and timeline (controls spec): a beat plays once, then holds; Replay replays it; Next finishes it, then moves on ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let step = 0, beat = 0, p = 0, playing = false, last = 0;
-const beats = () => STEPS[step].beats;
+const beats = () => STEPS[step].beats, still = () => RM.matches || !beats()[beat].dur; // still: nothing to animate
 function render() {
   if (!L) return;
   texts = [];
@@ -420,30 +430,33 @@ function render() {
 function setCaption() {
   const s = STEPS[step], bt = s.beats[beat], take = s.id === 'takeaways';
   $('stepname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
-  $('dots').innerHTML = take ? '' : s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
+  $('dots').innerHTML = s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = bt.say(); $('formula').innerHTML = bt.f(); linkTopics($('cap'));
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
-  $('play').disabled = take; $('play').hidden = RM.matches; // reduced motion: every beat is already its end state
-  $('play').textContent = playing ? '❚❚ Pause' : p >= 1 ? '↺ Replay' : '▶ Play';
+  $('play').disabled = still(); // static beat or reduced motion: greyed Replay, never Pause
+  $('play').textContent = playing ? '❚❚ Pause' : p >= 1 || still() ? '↺ Replay' : '▶ Play';
   $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take;
 }
-function go(st, b = 0, q = RM.matches ? 1 : 0) {
-  const changed = st !== step; step = clamp(st, 0, STEPS.length - 1); beat = clamp(b, 0, beats().length - 1); p = q;
+function go(st, b = 0, q = 0) {
+  const changed = st !== step; step = clamp(st, 0, STEPS.length - 1); beat = clamp(b, 0, beats().length - 1); p = still() ? 1 : q;
   chips.forEach((c, i) => i === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current'));
   const c = chips[step], bar = $('chips'); bar.scrollLeft = c.offsetLeft - (bar.clientWidth - c.offsetWidth) / 2;
   if (changed) history.replaceState(null, '', '#step-' + STEPS[step].id);
-  if (STEPS[step].id === 'takeaways') { playing = false; $('take').focus({ preventScroll: true }); }
+  if (still()) playing = false;
+  if (STEPS[step].id === 'takeaways') $('take').focus({ preventScroll: true });
   setCaption(); render();
 }
 // show a beat and play it from the start (reduced motion: its end state, still)
-function playAt(s, b) { go(s, b); playing = !RM.matches && STEPS[step].id !== 'takeaways'; last = performance.now(); setCaption(); }
-function move(d) { // Next plays the next beat; Back shows the previous beat's end state, still
+function playAt(s, b) { go(s, b); playing = !still(); last = performance.now(); setCaption(); }
+function move(d) { // Next plays the next beat (an unfinished beat first jumps to its end); Back shows the previous beat's end state, still
+  if (d > 0 && p < 1) { playing = false; p = 1; setCaption(); render(); return; }
   let s = step, b = beat + d;
   if (b < 0) { if (!s) return; s--; b = STEPS[s].beats.length - 1; } else if (b >= STEPS[s].beats.length) { if (s === STEPS.length - 1) return; s++; b = 0; }
   if (d > 0) playAt(s, b); else { playing = false; go(s, b, 1); }
 }
 function togglePlay() {
+  if (still()) return;
   if (!playing && p >= 1) p = 0; // Replay this beat
   playing = !playing;
   last = performance.now(); setCaption();
@@ -496,8 +509,8 @@ window.proto = {
 const fromHash = () => Math.max(0, STEPS.findIndex(s => s.id === location.hash.replace(/^#step-/, '')));
 addEventListener('hashchange', () => playAt(fromHash(), 0));
 addEventListener('resize', layout);
-RM.addEventListener?.('change', render);
-layout(); go(fromHash()); playing = !RM.matches && STEPS[step].id !== 'takeaways'; setCaption();
+RM.addEventListener?.('change', () => { if (still()) { playing = false; p = 1; } setCaption(); render(); });
+layout(); go(fromHash()); playing = !still(); setCaption();
 last = performance.now(); requestAnimationFrame(tick);
 </script>
 </body>
