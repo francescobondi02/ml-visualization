@@ -56,6 +56,7 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #mathb .wk{color:var(--fg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #mathb .wk sub{font-size:14px}
 #mathb .wk .g{color:var(--dim)}
+#mathb .wk>span{display:inline-block;white-space:pre} /* each worked term stays whole; lines break between terms */
 .link{height:auto;padding:0;border:0;color:var(--dim);font-size:14px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
 @media (max-width:600px){#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:14px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
@@ -140,7 +141,6 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd){display:none}
 /* takeaways: the shared .take layout (ui.css); the page panel only scrolls it */
 #takep .qz button{height:auto}
 #takep ul{margin:0;padding-left:20px;max-width:880px;font-size:15px;color:var(--fg2)}
-#takep .nav .nexttopic{border-color:var(--go)}
 .fb{min-height:1.4em;margin:6px 4px 0;font-size:14px;line-height:1.45}
 .fb.right{color:var(--go)}.fb.wrong{color:#ff9a90}
 #task{max-width:900px;margin:8px 0 12px}
@@ -211,7 +211,7 @@ body.ph #cap #mathd summary{display:flex;align-items:center;min-height:44px;marg
 body.ph #cap #mathd summary span{margin-left:.25em}
 body.ph #cap #mathd[open] summary{color:var(--fg);background:#ffffff14}
 body.ph #cap:has(#mathd[open]){overflow:visible}
-body.ph #mathd .sheet{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:5;text-align:left;max-height:calc(100vh - var(--dock) - var(--tb) - 16px);overflow:auto;padding:10px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 40px #0009;text-transform:none;letter-spacing:0}
+body.ph #mathd .sheet{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:5;text-align:left;white-space:normal;overflow-wrap:anywhere;max-height:calc(100vh - var(--dock) - var(--tb) - 16px);overflow:auto;padding:10px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 40px #0009;text-transform:none;letter-spacing:0}
 body.ph.side #mathd .sheet{position:fixed;left:8px;right:auto;bottom:auto;top:8px;width:calc(100vw - min(380px,42vw) - 16px);box-sizing:border-box;max-height:calc(100vh - 16px)}
 /* "Why?" opens above the caption (portrait), or over the picture left of the side dock (landscape; the dock scrolls, so the sheet is fixed) */
 @media (max-width:480px){body.ph #cap #mathd summary span{display:none}}
@@ -347,7 +347,7 @@ let TOK = TOK0, X = X0, QI = 2, R = attention(W.WQ, W.WK, W.WV), R2, CAT, OUT, S
 // chapter 2: each output cell of Q, K, V is one sweep step [matrix, row, col, start, duration]
 // beat 1: one worked cell (row x of the followed token × column 1 of W_Q). Beat 2: whole rows at once, Q, then K, then V.
 let SW = [];
-const QKV_T = { Q: 13, K: 15.5, V: 18.1, row: .4, end: 20.6 };
+const QKV_T = { Q: 13, K: 15.5, V: 18.1, row: .4, end: 21.5 }; // end: after Q, K, V close the gap the W leave (keyframe L2b at 20.2)
 function buildSW() {
   SW = []; const rows = [QI, ...range(5).filter(i => i !== QI)];
   for (const m of 'QKV') (m === 'Q' ? rows : range(5)).forEach((i, r) => { for (let j = 0; j < 3; j++)
@@ -371,13 +371,15 @@ const bump = (t, a, d) => Math.sin(Math.PI * lin(t, a, a + d));
 // ---------- blocks and layouts ----------
 const BLK = { tokL: [5, 1], tokT: [1, 5], tokV: [5, 1], side: [5, 8.4], X: [5, 4], WQ: [4, 3], WK: [4, 3], WV: [4, 3], Q: [5, 3], K: [5, 3], V: [5, 3], S: [5, 5], sums: [5, 1], Z: [5, 3] };
 const COL = { X: TEAL, WQ: TEAL, WK: PURPLE, WV: ORANGE, Q: TEAL, K: PURPLE, V: ORANGE, S: YELLOW, Z: YELLOW };
-const KF = [[0, 'L1'], [8, 'L2'], [24, 'L3'], [37.5, 'L4'], [61, 'L7'], [76, 'L8'], [82.6, 'L9']];
+const KF = [[0, 'L1'], [8, 'L2'], [20.2, 'L2b'], [24, 'L3'], [37.5, 'L4'], [61, 'L7'], [76, 'L8'], [82.6, 'L9']];
 function layouts(pt, ph) { // block → [x, y, transposed, label side] in cell units
   const L3 = { tokL: [0, 4], Q: [1.6, 4], K: [5.2, .4, 1], tokT: [5.2, -.6], S: [5.2, 4], sums: [10.4, 4] };
   return {
     L1: { b: { tokL: [0, 0], X: [1.6, 0] } },
-    L2: pt ? { b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.6, .5], WK: [6.6, .5], WV: [6.6, .5], ...ph ? { Q: [0, 6.8], K: [3.3, 6.8], V: [6.6, 6.8] } : { Q: [.3, 7], K: [3.8, 7], V: [7.3, 7] } }, ops: [['×', 6.1, 2.5]] }
+    L2: pt ? { top: ph, b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.6, .5], WK: [6.6, .5], WV: [6.6, .5], ...ph ? { Q: [0, 6.8], K: [3.3, 6.8], V: [6.6, 6.8] } : { Q: [.3, 7], K: [3.8, 7], V: [7.3, 7] } }, ops: [['×', 6.1, 2.5]] }
       : { b: { tokL: [0, 0], X: [1.6, 0], WQ: [6.7, .5], WK: [6.7, .5], WV: [6.7, .5], Q: [10.8, 0], K: [14.2, 0], V: [17.6, 0] }, ops: [['×', 6.15, 2.5], ['=', 10.25, 2.5]] },
+    L2b: pt ? { top: ph, b: { tokL: [0, 0], X: [1.6, 0], ...ph ? { Q: [0, 6.8], K: [3.3, 6.8], V: [6.6, 6.8] } : { Q: [.3, 7], K: [3.8, 7], V: [7.3, 7] } } }
+      : { b: { tokL: [0, 0], X: [1.6, 0], Q: [6.6, 0], K: [10, 0], V: [13.4, 0] } }, // the W are gone: Q, K, V move next to X
     L3: { b: L3 },
     L4: { b: ph ? L3 : { ...L3, side: pt ? [1.6, 10.6] : [12.3, 4] } }, // laptops: room on the side for the weight previews and the softmax total
     L7: pt ? { b: { tokL: [0, 0], tokT: [1.6, -1], S: [1.6, 0], tokV: [-.5, 7.4], V: [1.1, 7.4], Z: [5.1, 7.4] }, ops: [['→', 4.6, 9.9]] }
@@ -409,7 +411,7 @@ function layout() {
   PHONE = Math.min(VW, VH) <= 500; const side = PHONE && VW > VH, bd = document.body.classList; // phone landscape: dock at the right, scene uses the width
   bd.toggle('ph', PHONE); bd.toggle('side', side);
   placeWhy(); const dk = $('dock'), sd = side && mode === 'watch';
-  $('cap').style.minHeight = PHONE && !side && !EMBED ? capMax() + 'px' : ''; // phone portrait: the card is as tall as the longest caption, so the picture never jumps
+  $('cap').style.minHeight = PHONE && !side && !EMBED ? Math.max(0, capMax(STEPS[step].id === 'multihead') - $('try').offsetHeight) + 'px' : ''; // phone portrait: caption + Try it as tall as the tallest of any beat (STYLE.md 1), so the caption head and the picture never jump
   const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
   if (EMBED) { TB = 0; H = VH; SX = VW; }
   document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
@@ -422,11 +424,14 @@ function layout() {
   if (STEPS[step].ch && !PHONE) { const lift = Math.max(0, H - visBottom() - 12); $('cap').style.transform = lift ? `translateY(${-lift}px)` : ''; } // laptops: caption right under the drawn blocks
   else $('cap').style.transform = '';
 }
-function capMax() { // height of the caption with the longest caption of any step and beat (current edits included)
-  const cap = $('cap'), sp = cap.lastChild, s0 = step, t0 = t, old = sp?.innerHTML; if (!sp) return 0;
+let CAPM = { w: 0, h: 0 }; // cache: cleared on each step change, so edits made so far are measured
+function capMax(own) { // height of caption + Try it for the tallest caption of any step and beat, with that step's controls
+  // Multi-head is left out and sized alone (own): its two heads need the stage room that the tallest controls (Softmax) would take
+  if (CAPM.w === VW && CAPM.own === own) return CAPM.h;
+  const cap = $('cap'), sp = cap.lastChild, s0 = step, t0 = t, old = sp?.innerHTML, fill = () => { cmpFill(); dyn.forEach(([e, f]) => e.textContent = f()); }; if (!sp) return 0;
   cap.style.minHeight = ''; let h = 0;
-  STEPS.forEach((s, k) => { if (s.cap) { step = k; for (const e of bnd().slice(1)) { t = e; sp.innerHTML = s.cap(); h = Math.max(h, cap.offsetHeight); } } });
-  step = s0; t = t0; sp.innerHTML = old; return h;
+  STEPS.forEach((s, k) => { if (s.cap && (s.id === 'multihead') === own) { step = k; mountTry(s); fill(); for (const e of bnd().slice(1)) { t = e; sp.innerHTML = s.cap(); h = Math.max(h, cap.offsetHeight + $('try').offsetHeight); } } });
+  step = s0; t = t0; sp.innerHTML = old; mountTry(STEPS[s0]); fill(); CAPM = { w: VW, own, h }; return h;
 }
 function visBottom() { // lowest point of every layout this step shows, plus room for labels below (phones: also the layout a step tweens in from)
   const [a, e] = span(); let y = 0;
@@ -688,7 +693,7 @@ function drawSide(t, st) { // laptops: the stage's side panel. Scale and Mask: t
   } else { // softmax: exp of each allowed score, the pieces stack into one total, each piece's share of it
     const r = rowM(), tau = PS.temp, ks = range(visN(r)), xs = ks.map(j => R.Sc[r][j] / tau), ex = xs.map(Math.exp), den = ex.reduce((a, b) => a + b), b = argmax(ex);
     const a = s.al * (1 - seg(t, 61, 61.5)), Wb = 6.6 * uw, bx0 = x0 + 1.6 * uw, lh = Math.min(.8 * u, 3.4 * u / ks.length), sy = y0 + 4.5 * u, p2 = seg(t, 52.4, 53.1), p3 = seg(t, 53.1, 53.6);
-    ctx.globalAlpha = a; txt(`softmax of “${TOK[r]}”: share = e^score ÷ total`, x0, y0 - u * 1.1, WHITE, 'left', 'middle', fs, 600);
+    ctx.globalAlpha = a; txt(`softmax of “${TOK[r]}”: share = e^score ÷ total`, x0, lerp(y0 - u * 1.1, sy - 6 - fs * 2, p2), WHITE, 'left', 'middle', fs, 600);
     let acc = 0;
     ks.forEach((j, k) => {
       const p1 = seg(t, 51.3 + .3 * k, 51.7 + .3 * k); if (p1 <= 0) return;
@@ -824,12 +829,14 @@ function eqLines(t) {
 // (laptops show them in the cells; tap any cell for its value and formula)
 function drawReadout(t, st) {
   if (!PHONE || playing || !held() || eqLines(t).length) return;
-  const r = frow(), o = { qkv: ['Q', 'q', TEAL, R.Q[QI].map(v => fmt(v))], scores: ['S', 's', YELLOW, R.S[QI].map(v => fmt(v))], scale: ['S', 's', YELLOW, R.Sc[r].map(v => fmt(v))],
-    mask: ['S', 's', YELLOW, R.Sc[r].map((v, j) => PS.mask && j > r ? '−∞' : fmt(v))], softmax: ['S', 'a', YELLOW, R.A[r].map(pct)], mix: ['Z', 'z', YELLOW, R.Z[QI].map(v => fmt(v))] }[STEPS[step].id];
-  const s = o && st[o[0]]; if (!s || fitN('−0.0', s.w * .9)) return;
-  ctx.font = INK.font(15, 700); const vs = o[3].join('   '), sub = TOK[r], w = ctx.measureText(o[1] + ' = ' + vs).width + ctx.measureText(sub).width * .75;
-  let x = Math.max(12, SX / 2 - w / 2); const y = TB + 40, b = INK.text(ctx, o[1], x, y, 15, o[2], { align: 'left', weight: 700, sub, kind: 'readout' });
-  INK.text(ctx, ' = ' + vs, b[0] + b[2], y, 15, WHITE, { align: 'left', weight: 700, kind: 'readout' });
+  const r = frow(), f = m => m[QI].map(v => fmt(v)), L = { qkv: [['Q', 'q', TEAL, f(R.Q)], ['K', 'k', PURPLE, f(R.K)], ['V', 'v', ORANGE, f(R.V)]], scores: [['S', 's', YELLOW, f(R.S)]], scale: [['S', 's', YELLOW, R.Sc[r].map(v => fmt(v))]],
+    mask: [['S', 's', YELLOW, R.Sc[r].map((v, j) => PS.mask && j > r ? '−∞' : fmt(v))]], softmax: [['S', 'a', YELLOW, R.A[r].map(pct)]], mix: [['Z', 'z', YELLOW, f(R.Z)]] }[STEPS[step].id]; // Q, K, V: one line each, all three of the active row
+  const s = L && st[L[0][0]]; if (!s || fitN('−0.0', s.w * .9)) return;
+  ctx.font = INK.font(15, 700); const sub = TOK[r], cw = Math.max(...L.flatMap(o => o[3].map(v => ctx.measureText(v).width))) + 14, nv = L[0][3].length, y = n => TB + (L.length > 1 ? 32 : 40) + 19 * n;
+  ctx.font = INK.font(Math.max(INK.T.sub, 15 * .72), 700); const ws = ctx.measureText(sub).width + 1; ctx.font = INK.font(15, 700); // the label column: letter + subscript (as INK.text draws it) + " ="
+  const lw = Math.max(...L.map(o => ctx.measureText(o[1]).width)) + ws + ctx.measureText(' = ').width, x = Math.max(12, Math.min(SX / 2 - (lw + nv * cw) / 2, SX - TOYW - (lw + nv * cw))); // centred, clear of the "toy numbers" label
+  L.forEach((o, n) => { INK.text(ctx, o[1], x, y(n), 15, o[2], { align: 'left', weight: 700, sub, kind: 'readout' }); INK.text(ctx, '=', x + lw - 4, y(n), 15, WHITE, { align: 'right', weight: 700, kind: 'readout' });
+    o[3].forEach((v, j) => INK.text(ctx, v, x + lw + (j + 1) * cw - 14, y(n), 15, WHITE, { align: 'right', weight: 700, kind: 'readout' })); }); // numbers in columns, right-aligned
 }
 let TOYW = 92; // room kept free on each side of the equation line for the "toy numbers" label
 function drawEq(t) {
@@ -1334,7 +1341,7 @@ function go(k, atEnd) { // atEnd: arrive on the step's last beat, finished and s
   mountTry(s); $('mathd').open = false; $('mathd').hidden = !s.math; $('mathb').innerHTML = s.math?.() || '';
   t = s.ch ? atEnd ? s.ch[1] : s.ch[0] : 0; if (s.ch && still && !atEnd) t = beatEnd(); // reduced motion: each beat appears finished
   segN = bx(); dockText(); history.replaceState(null, '', '#step-' + s.id); setPlaying(!!s.ch && !still && !atEnd);
-  layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
+  CAPM.w = 0; layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
 }
 $('back').onclick = () => { // the previous beat, finished and still
   if (STEPS[step].ch && bx() > 0) { t = bnd()[bx()]; dirty = true; return setPlaying(false); }
@@ -1356,9 +1363,8 @@ const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, '');
 addEventListener('hashchange', () => go(fromHash()));
 document.querySelector('.nav a[href="#step-play"]').onclick = e => { e.preventDefault(); go(STEPS.findIndex(s => s.id === 'play')); };
 { // previous / next topic along the learning path (topics.js)
-  const { prev, next, upcoming } = topicNeighbors('attention'), a = (href, txt, cls) => Object.assign(el('a', cls, txt), { href });
-  $('tnav').prepend(...[prev && a(topicUrl(prev), `← Previous topic: ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'nexttopic')
-    : upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
+  const { prev, next, upcoming } = topicNeighbors('attention'), a = (href, txt) => Object.assign(el('a', '', txt), { href }); // the next lesson is the thumb bar's main button
+  $('tnav').prepend(...[prev && a(topicUrl(prev), `← Previous topic: ${prev.title}`), !next && upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
   linkTopics($('takep'));
 }
 { const ch = typeof chapterOf === 'function' && chapterOf('attention'); if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
