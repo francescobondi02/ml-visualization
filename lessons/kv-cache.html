@@ -18,19 +18,19 @@ a,button{cursor:pointer}
 #try[hidden]{display:none}
 #try input{flex:1;height:44px;margin:0;accent-color:#B189FF;cursor:pointer}
 #app sub{font-size:15px;line-height:0}
-.nw{white-space:nowrap}
-.soon{color:#8a8f98;font-size:.85em}
-#take{padding:10px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+#take{padding:10px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;align-items:center}
 #take[hidden]{display:none}
 #take:focus{outline:none}
-#take li a{color:#F4D345}
-#take ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
-#take li{font:500 15px/1.4 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
-#shelfpic{flex:none;align-self:center}
-@media (orientation:landscape) and (max-height:500px){#shelfpic{display:none}}
+#take>*{width:100%;max-width:960px}
+#take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
+#take li a{color:var(--accent)}
+#take ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;counter-reset:k}
+#take li{display:flex;gap:10px;align-items:flex-start;font:500 15px/1.4 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
+#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:var(--accent)}
 #take .nav{display:flex;flex-wrap:wrap;gap:10px}
 #take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 15px/1.2 system-ui,sans-serif;box-sizing:border-box}
-#take .nav span{border-style:dashed;color:#9aa3ad}
+#take .nav span{border-style:dashed;color:var(--mute)}
+@media (max-height:500px){#take{gap:6px;padding:6px 16px}#take ol{gap:6px}#take li{padding:5px 10px;line-height:1.35}}
 </style>
 </head>
 <body class="shell">
@@ -40,7 +40,7 @@ a,button{cursor:pointer}
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Animated picture. Swipe for next or previous beat."></canvas>
   <div id="try" class="zone" hidden><label for="len">tokens</label><input id="len" type="range" min="1" max="1024" value="1000"></div>
-  <section id="take" class="zone" hidden tabindex="-1"><svg id="shelfpic" width="326" height="92" viewBox="0 0 326 92" role="img" aria-label="The KV cache shelf: 5 stored k, v rows reused, 1 new row computed; the new query reads all 6 rows."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5CD0B3"/></marker></defs><rect x="70" y="2" width="104" height="70" rx="6" fill="#F4D3450d" stroke="#F4D345" stroke-width="2"/><rect x="70" y="74" width="104" height="16" rx="5" fill="none" stroke="#5CD0B3" stroke-width="2"/><rect x="76" y="6" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="6" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="19" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="19" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="32" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="32" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="45" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="45" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="58" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="58" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="78" width="44" height="10" rx="3" fill="#B189FF"/><rect x="124" y="78" width="44" height="10" rx="3" fill="#FF862F"/><g stroke="#5CD0B3" stroke-width="1.8" marker-end="url(#ah)"><path d="M20 45 L70 11"/><path d="M20 45 L70 24"/><path d="M20 45 L70 37"/><path d="M20 45 L70 50"/><path d="M20 45 L70 63"/><path d="M20 45 L70 83"/></g><text x="4" y="51" fill="#5CD0B3" font-size="18" font-weight="800">q</text><text x="180" y="26" fill="#F4D345" font-size="15" font-weight="700">stored: reused</text><text x="180" y="54" fill="#5CD0B3" font-size="14" font-weight="500">q reads all 6</text><text x="180" y="88" fill="#5CD0B3" font-size="15" font-weight="700">new: computed</text></svg><ol id="ideas"></ol><div class="nav" id="tnav"></div></section>
+  <section id="take" class="zone" hidden tabindex="-1"><h2>Takeaways</h2><ol id="ideas"></ol><div class="nav" id="tnav"></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -49,8 +49,8 @@ a,button{cursor:pointer}
 <script src="../draw.js"></script>
 <script>
 'use strict';
-// ---------- palette and toy numbers: the same as lessons/attention.html ----------
-const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
+// ---------- colors (draw.js INK.C, STYLE.md) and toy numbers: the same as lessons/attention.html ----------
+const C = INK.C, fmt = v => INK.fmt(v);
 const TOK = ['The', 'cat', 'sat', 'on', 'the', 'mat'], N = 6, DK = 3;
 const X = [[0.1, -0.2, 1.0, 0.3], [1.0, 0.1, -0.1, 0.5], [0.2, 1.0, 0.0, -0.4], [-0.3, 0.4, 0.2, 0.8], [0.1, -0.1, 0.9, -0.6], [-0.4, 0.5, 0.3, 0.9]];
 const W = {
@@ -70,52 +70,49 @@ const tri = n => n * (n + 1) / 2;
 // ---------- helpers ----------
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lin = (t, a, b) => clamp((t - a) / (b - a));
-const ease = t => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
-const fmt = v => { const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); };
 const int = n => Math.round(n).toLocaleString('en-US');
 const size = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e3).toFixed(1) + ' KB';
 const B = (c, s) => `<b class="${c}">${s}</b>`;
 const sub = s => `<sub>${s}</sub>`;
 const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 const KW = B('k-k', 'k'), VW = B('k-v', 'v'), QW = B('k-q', 'q'), MAT = B('k-q', '“mat”');
-const sumLine = (terms, c = 'k-w') => terms.map(t => B(c, t)).join(' + ') + (terms.length > 1 ? ' = ' + B(c, terms.reduce((a, b) => a + b, 0)) : '');
+const sumLine = terms => terms.map(t => `<b>${t}</b>`).join(' + ') + (terms.length > 1 ? ` = <b>${terms.reduce((a, b) => a + b, 0)}</b>` : '');
 
 // ---------- lesson script: steps → beats. dur in seconds; gen: decode passes animated in the beat ----------
 const pct = a => Math.round(a * 100) + '%', PSUM = A.reduce((s, a) => s + Math.round(a * 100), 0);
 const STEPS = [
   { id: 'recompute', name: 'No cache', beats: [
-    { dur: 5, say: () => `Prefill (read the starting text): “The cat sat on the”, one pass. Each token gets a ${KW} (key: what others match), ${VW} (value: what it hands on).`, f: () => `prefill: 5 rows of ${KW}, ${VW}, one per token` },
-    { dur: 7, say: () => `Decode (make one more guess): append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `${B('k-neg', '5')} redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
-    { dur: 7.5, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run, starting from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows (prefix lengths 1 to 6)` },
+    { dur: 5, say: () => `Prefill reads “The cat sat on the” in one pass. Each token gets a ${KW} (key) and a ${VW} (value).`, f: () => `5 rows · ${KW}: what others match · ${VW}: what it hands on` },
+    { dur: 6, say: () => `Decode: append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `decode = make one more guess<br><b>5</b> redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
+    { dur: 6, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows (prefix lengths 1 to 6)` },
   ] },
   { id: 'unchanged', name: 'Same numbers', beats: [
     { dur: 6, say: () => `The redone rows come out exactly the same. “cat” gets the same ${KW} in both passes: wasted work.`, f: () => `${KW}${sub('cat')} in pass 1 = in pass 2 = ${vec(K[1], 'k-k')}` },
-    { dur: 6, say: () => `Why: the mask. A token reads itself and earlier tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
+    { dur: 6, say: () => `Why: the ${B('k-mask', 'mask')}. A token reads itself and earlier tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
   ] },
   { id: 'cache', name: 'KV cache', beats: [
-    { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the ${B('k-w', 'KV cache')} (stored keys and values). Each layer has its own.`, f: () => `stored: 5 rows of ${KW} and ${VW}, in each layer` },
-    { dur: 5, say: () => `New token ${MAT}: compute only its own ${QW} (query: what it looks for), ${KW} and ${VW}. Store ${KW}, ${VW}. ${QW} is used now, not stored.`, f: () => `computed this pass: ${B('k-w', '1')} row, not 6` },
-    { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-q', fmt(s))).join(', ')}` },
-    { dur: 7, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-w', fmt(OUT[0]))} (rounded)` },
+    { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the <b>KV cache</b>. Each layer has its own.`, f: () => `KV cache = stored keys and values<br>stored: 5 rows of ${KW} and ${VW}, in each layer` },
+    { dur: 5, say: () => `New token ${MAT}: compute only its ${QW} (query), ${KW} and ${VW}. Store ${KW}, ${VW}; ${QW} is used now, not stored.`, f: () => `${QW}: what it looks for<br>computed this pass: <b>1</b> row, not 6` },
+    { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-w', fmt(s))).join(', ')}` },
+    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))} (rounded)` },
   ] },
   { id: 'work', name: 'Work saved', beats: [
     { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
-    { dur: 5, say: () => `With the cache, each pass computes only the ${B('k-w', 'new row')}. Grey rows are not recomputed, only read.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) + ' rows' },
-    { dur: 6, say: () => `At 1,000 tokens: ${B('k-neg', '500,500')} versus ${B('k-w', '1,000')} ${KW}, ${VW} rows computed. About 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
+    { dur: 5, say: () => `With the cache, each pass computes only the <b>new row</b>. Grey rows are not recomputed, only read.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) + ' rows' },
+    { dur: 6, say: () => `At 1,000 tokens: <b>500,500</b> versus <b>1,000</b> ${KW}, ${VW} rows computed. About 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
     { dur: 6, say: () => `Not saved: each pass, the newest ${QW} still reads every stored row. Summed: ${B('k-q', '500,500')}, cache or not.`, f: () => `counts the newest ${QW}'s reads only: not total work or memory traffic` },
   ] },
   { id: 'memory', name: 'Memory cost', beats: [
-    { dur: 6, say: () => `The price is memory. A token keeps one ${KW}, ${VW} row per layer: ${size(PER_TOK / LAYERS)}. 12 layers: ${B('k-w', size(PER_TOK))}.`, f: () => `2 × 12 × 64 × 2 bytes = ${int(PER_TOK / LAYERS)} per layer<br>× 12 layers = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
-    { dur: 5, say: () => `Each token adds one ${size(PER_TOK)} column. 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}, ${KW} and ${VW} only` },
-    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. Shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}<br>${int(PER_TOK)} = 12 × 2 × 12 × 64 × 2` },
+    { dur: 6, say: () => `The price is memory. A token keeps one ${KW}, ${VW} row per layer: ${size(PER_TOK / LAYERS)}. 12 layers: <b>${size(PER_TOK)}</b>.`, f: () => `2 × 12 × 64 × 2 bytes = ${int(PER_TOK / LAYERS)} per layer<br>× 12 layers = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
+    { dur: 5, say: () => `Each token adds one ${size(PER_TOK)} column. 1,000 tokens ≈ <b>${size(PER_TOK * 1000)}</b>.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}, ${KW} and ${VW} only` },
+    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. Shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ <b>${size(PER_TOK * len())}</b><br>${int(PER_TOK)} = 12 × 2 × 12 × 64 × 2` },
   ] },
   { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 0, say: () => 'Four ideas to keep.', f: () => '' }] },
 ];
 const IDEAS = [
   `No cache: each pass recomputes every earlier ${KW}, ${VW} row; from one token, 1 + 2 + … + n rows.`,
-  `Saved: old ${KW}, ${VW} stay the same while earlier tokens do (a token reads itself and earlier tokens). The ${B('k-w', 'KV cache')} keeps them.`,
+  `Saved: old ${KW}, ${VW} stay the same while earlier tokens do (a token reads itself and earlier tokens). The <b>KV cache</b> keeps them.`,
   `Still read: the newest ${QW} reads every stored row, cache or not.`,
   `Memory per token = layers × 2 × KV heads × head width × bytes per number. Fewer KV heads: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
@@ -139,8 +136,8 @@ function layout() {
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh, desk = deskOn(vw, vh);
   if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w0, h0, w1, h1] = land ? [420, 312, 640, 312] : [360, 356, 360, 476];
-  S = Math.min(w / w0, h / h0, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
+  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // STYLE.md section 4
+  S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
   OX = desk ? (w - SW * S) / 2 : 0; OY0 = desk ? (h - SH * S) / 2 : 0;
   if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
   const [sx, sy, sw, sh] = L.stage, TRY = 56;
@@ -152,63 +149,57 @@ function layout() {
   render();
 }
 
-// ---------- drawing primitives ----------
+// ---------- drawing: draw.js shapes (INK) in logical px; every text box is recorded (client px) for the checker ----------
 let texts = [];
-const font = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
-// Draw text only if its whole box fits the stage; record its box in client pixels for the checker.
-function text(str, x, y, px, color, { align = 'center', weight = 600, alpha = 1, subStr = '' } = {}) {
+// Draw text only if its whole box fits the stage (subStr: a subscript, as in q_mat); recorded like INK text.
+function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '' } = {}) {
   if (alpha < .05) return 0;
-  ctx.font = font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .75);
-  ctx.font = font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
+  ctx.font = INK.font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .75);
+  ctx.font = INK.font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
   const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
   if (!inside(box, [0, 0, SW, SH])) return 0;
   ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.font = font(px, weight); ctx.fillText(str, x0, y);
-  if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
+  ctx.font = INK.font(px, weight); ctx.fillText(str, x0, y);
+  if (subStr) { ctx.font = INK.font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
   ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = S;
-  texts.push({ s: str + subStr, x: r.left + OX + box[0] * k, y: r.top + OY + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sp) * k });
+  ctx.rec(str + subStr, box, Math.min(px, sp), 'label');
   return w;
 }
-const tw = (s, px, w = 600) => { ctx.font = font(px, w); return ctx.measureText(s).width; };
-// a vector as signed bars around a midline: the shape is the numbers
-function bars(x, y, vals, cw, h, color, alpha = 1, glow = 0) {
-  ctx.globalAlpha = alpha;
-  rr(x, y, vals.length * cw, h, 6); ctx.fillStyle = rgba(color, .08); ctx.fill();
-  if (glow > 0) { ctx.globalAlpha = alpha * glow; ctx.strokeStyle = YELLOW; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = alpha; }
-  ctx.fillStyle = '#ffffff22'; ctx.fillRect(x + 3, y + h / 2 - .5, vals.length * cw - 6, 1);
-  vals.forEach((v, j) => { const bh = v / VMAX * (h / 2 - 3), bw = cw * .5; ctx.fillStyle = color; ctx.fillRect(x + j * cw + (cw - bw) / 2, bh > 0 ? y + h / 2 - bh : y + h / 2, bw, Math.max(1.5, Math.abs(bh))); });
-  ctx.globalAlpha = 1;
-}
+const tw = (s, px, w = 650) => { ctx.font = INK.font(px, w); return ctx.measureText(s).width; };
+// a vector as a row of number cells (INK.cell): fill = sign, outline = role color; numbers when the slot is wide enough
+const vecCells = (x, yc, v, cw, h, color, alpha = 1) => v.forEach((val, j) => INK.cell(ctx, x + j * cw, yc - h / 2, cw, h, val, { outline: color, alpha, vmax: VMAX }));
+const title = (g, s, a = 1) => text(s, Math.max(8, g.x0), g.top - 62, INK.T.title, C.fg, { align: 'left', weight: 700, alpha: a }); // top-left: what this picture is
+const colHead = (g, s, a = 1) => text(s, g.rx, g.top - 17, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a }); // right column: what its numbers are
 
-// ---------- the shelf: one row per token, k bars (violet) and v bars (orange) ----------
+// ---------- the shelf: one row per token, its k cells (violet outline) and v cells (orange outline) ----------
 function shelfGeo() {
-  const labW = 56, gap = 16, rightW = 92, cw = clamp((SW - 24 - labW - gap - rightW - 12) / 6, 22, 46), rowH = clamp((SH - 100) / 7.4, 28, 52);
-  const top = 60 + Math.max(0, (SH - 100 - 7.4 * rowH) / 2);
+  const labW = 72, gap = 18, rightW = 110, top = 84, cw = clamp((SW - 16 - labW - gap - 12 - rightW) / 6, 22, 60), rowH = clamp((SH - top - 52) / 7.3, 28, 50);
   const x0 = (SW - (labW + 6 * cw + gap + 12 + rightW)) / 2, kx = x0 + labW, vx = kx + 3 * cw + gap, rx = vx + 3 * cw + 12;
-  return { labW, cw, rowH, top, x0, kx, vx, rx, rightW, y: i => top + i * rowH, qy: top + 6 * rowH + 10 };
+  return { labW, cw, rowH, h: rowH - 6, top, x0, kx, vx, rx, rightW, y: i => top + i * rowH, yc: i => top + (i + .5) * rowH, qy: top + 6 * rowH + 10 };
 }
-// rows: per token {a: alpha, glow, label colour}; right: per token [text, colour, alpha]
+// rows: per token {a: alpha, glow, on: the new token}; right: per token [text, color, alpha]
 function shelf({ rows, right = [], cache = 0, cacheRows = 5, q = 0 }) {
-  const g = shelfGeo(), h = g.rowH - 8;
-  text('k', g.kx + 4, g.top - 18, 17, PURPLE, { align: 'left', weight: 800 }); text('keys', g.kx + 20, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
-  text('v', g.vx + 4, g.top - 18, 17, ORANGE, { align: 'left', weight: 800 }); text('values', g.vx + 20, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+  const g = shelfGeo(), h = g.h, chips = g.rowH >= 40;
+  INK.label(ctx, 'k', 'keys', g.kx + 1.5 * g.cw, g.top - 36, C.k); INK.label(ctx, 'v', 'values', g.vx + 1.5 * g.cw, g.top - 36, C.v);
   if (cache > 0) { // the shelf frame around the cached rows
-    ctx.globalAlpha = cache; rr(g.kx - 6, g.top - 4, g.vx + 3 * g.cw - g.kx + 12, cacheRows * g.rowH, 10); ctx.fillStyle = rgba(YELLOW, .05); ctx.fill(); ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = cache; INK.rr(ctx, g.kx - 6, g.top - 2, g.vx + 3 * g.cw - g.kx + 12, cacheRows * g.rowH + 4, 10);
+    ctx.fillStyle = '#ffffff0a'; ctx.fill(); ctx.strokeStyle = INK.rgba(C.fg, .6); ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
   }
   rows.forEach((r, i) => {
     if (!r || r.a < .01) return;
-    const y = g.y(i) + 4;
-    text(TOK[i], g.kx - 12, y + h / 2, 16, r.color || WHITE, { align: 'right', alpha: r.a });
-    bars(g.kx, y, K[i], g.cw, h, PURPLE, r.a, r.glow || 0); bars(g.vx, y, V[i], g.cw, h, ORANGE, r.a, r.glow || 0);
+    const yc = g.yc(i);
+    if (chips) INK.chip(ctx, TOK[i], g.kx - 38, yc, { w: 60, on: r.on, alpha: r.a });
+    else text(TOK[i], g.kx - 10, yc, INK.T.chip, r.on ? C.q : C.fg, { align: 'right', alpha: r.a });
+    vecCells(g.kx, yc, K[i], g.cw, h, C.k, r.a); vecCells(g.vx, yc, V[i], g.cw, h, C.v, r.a);
+    if (r.glow > .02) { ctx.globalAlpha = r.a * r.glow; INK.rr(ctx, g.kx - 3, yc - h / 2 - 1, g.vx + 3 * g.cw - g.kx + 6, h + 2, 9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; }
   });
-  right.forEach((r, i) => r && text(r[0], g.rx, g.y(i) + 4 + h / 2, 16, r[1], { align: 'left', alpha: r[2] ?? 1, weight: 700 }));
+  right.forEach((r, i) => r && text(r[0], g.rx, g.yc(i), INK.T.label, r[1], { align: 'left', alpha: r[2] ?? 1, weight: 700 }));
   if (q > 0) {
-    const y = g.qy;
-    text('q', g.kx - 12, y + h / 2, 17, TEAL, { align: 'right', alpha: q, weight: 800, subStr: 'mat' });
-    bars(g.kx, y, Q[N - 1], g.cw, h, TEAL, q);
+    const yc = g.qy + h / 2;
+    text('q', g.kx - 10, yc, INK.T.label, C.q, { align: 'right', alpha: q, weight: 700, subStr: 'mat' });
+    vecCells(g.kx, yc, Q[N - 1], g.cw, h, C.q, q);
   }
   return g;
 }
@@ -216,207 +207,200 @@ function shelf({ rows, right = [], cache = 0, cacheRows = 5, q = 0 }) {
 // ---------- per-step pictures ----------
 // decode passes inside a beat: which pass is running and how far
 const genAt = (b, t) => { const G = STEPS[0].beats[b].gen, k = Math.min(G.length - 1, Math.floor(t * G.length)); return { n: G[k], u: t * G.length - k }; };
-const head = (g, s, color, a = 1) => text(s, Math.max(4, g.x0), g.top - 42, 15, color, { align: 'left', weight: 800, alpha: a }); // top-left: what this picture is
-function arrow(x, y0, y1, k, color) {
-  if (k <= 0) return;
-  const ye = lerp(y0, y1, k), d = Math.sign(y1 - y0);
-  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
-  ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, ye - d * 8); ctx.stroke(); ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(x, ye); ctx.lineTo(x - 7, ye - d * 12); ctx.lineTo(x + 7, ye - d * 12); ctx.fill();
-}
+const swap = (u, at, w = .08) => clamp(Math.abs(u - at) / w); // a number that changes at u = at: the old fades out, then the new fades in
 const nums = v => '(' + v.map(fmt).join(', ') + ')';
 const DRAW = {
   recompute(b, t) {
-    const rows = [], right = [];
-    let total = 0, label, ly = 5;
+    const rows = [], right = [], lines = [];
     if (b < 2) { // the prompt (prefill), then "mat" appended (one decode pass): every old row is redone
-      for (let i = 0; i < 5; i++) { const a = b ? 1 : ease(lin(t, .05 + .1 * i, .2 + .1 * i)); rows[i] = { a }; if (!b) right[i] = ['computed', GREY, a]; }
-      if (b === 0) label = ['predicts “mat”', TEAL, ease(lin(t, .6, .8))];
+      for (let i = 0; i < 5; i++) { const a = b ? 1 : INK.ease(lin(t, .05 + .1 * i, .2 + .1 * i)); rows[i] = { a }; if (!b) right[i] = ['computed', C.mute, a]; }
+      if (b === 0) lines.push(['predicts “mat”', C.q, INK.ease(lin(t, .6, .8)), 5]);
       else {
-        rows[5] = { a: ease(lin(t, .05, .2)), color: TEAL };
-        for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); if (t >= at) { right[i] = i < 5 ? ['redone', RED] : ['new', TEAL]; total++; } }
-        label = [`this pass: ${total} rows · run 1: ${5 + total}`, YELLOW, 1]; ly = 6;
+        rows[5] = { a: INK.ease(lin(t, .05, .2)), on: true };
+        for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); right[i] = i < 5 ? ['redone', C.fg, INK.ease(lin(t, at, at + .06))] : ['new', C.q, INK.ease(lin(t, at, at + .06))]; }
+        lines.push([`this pass: ${N} rows · run 1: ${5 + N}`, C.fg, INK.ease(lin(t, .82, .92)), 6]);
       }
     } else { // a separate toy run: one decode pass after another, from one token
       const { n, u } = genAt(b, t);
-      total = tri(n - 1);
       for (let i = 0; i < n; i++) {
         const at = .15 + .55 * i / Math.max(1, n - 1), times = n - 1 - i + (u >= at ? 1 : 0); // the sweep recomputes row i at u = at
-        rows[i] = { a: i < n - 1 ? 1 : ease(lin(u, .05, .25)), glow: clamp(1 - Math.abs(u - at) * 6), color: i === n - 1 ? TEAL : WHITE };
-        if (times > 0) right[i] = ['×' + times, YELLOW];
-        if (u >= at) total++;
+        rows[i] = { a: i < n - 1 ? 1 : INK.ease(lin(u, .05, .25)), glow: clamp(1 - Math.abs(u - at) * 6), on: i === n - 1 };
+        if (times > 0) right[i] = ['×' + times, C.fg, swap(u, at)];
       }
-      label = [`pass ${n}/6 · run 2: ${total} rows so far`, YELLOW, 1]; ly = n;
+      lines.push([`pass ${n}/6: ${n} row${n > 1 ? 's' : ''}`, C.fg, clamp(u / .08) * (n < 6 ? clamp((1 - u) / .08) : 1), 6]);
+      lines.push([`run 2: ${tri(6)} rows`, C.fg, n === 6 ? INK.ease(lin(u, .8, .95)) : 0, 6, 24]);
     }
     const g = shelf({ rows, right });
-    head(g, ['run 1: prefill', 'run 1: decode', 'run 2: from “The” alone'][b], YELLOW);
-    if (b === 2) { text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 }); text('run 1: 5, then 6 = 11 rows', g.kx + 4, g.y(6) + g.rowH / 2 + 28, 14, GREY, { align: 'left', weight: 500 }); }
-    text(label[0], g.kx + 4, g.y(ly) + g.rowH / 2 + 4, 16, label[1], { align: 'left', weight: 700, alpha: label[2] });
+    title(g, ['run 1: prefill', 'run 1: decode', 'run 2: from “The” alone'][b]);
+    if (b === 2) { colHead(g, 'computed'); text('run 1: 5, then 6 = 11 rows', g.kx + 4, g.y(6) + g.rowH / 2 + 50, INK.T.sub, C.mute, { align: 'left', weight: 500 }); }
+    for (const [s, c, a, ly, dy = 0] of lines) text(s, g.kx + 4, g.y(ly) + g.rowH / 2 + 4 + dy, INK.T.label, c, { align: 'left', weight: 700, alpha: a });
     toyLabel(ctx, DPR, texts);
   },
   unchanged(b, t) {
-    const rows = TOK.map((_, i) => ({ a: 1, color: i === N - 1 ? TEAL : WHITE })), right = [];
+    const rows = TOK.map((_, i) => ({ a: 1, on: i === N - 1 })), right = [];
     if (b === 0) {
       const pulse = Math.sin(Math.PI * lin(t, .1, .5));
-      for (let i = 0; i < 5; i++) { rows[i].glow = i === 1 ? Math.max(pulse, lin(t, .5, .6)) : pulse; right[i] = ['= same', TEAL, lin(t, .45, .6)]; }
+      for (let i = 0; i < 5; i++) { rows[i].glow = i === 1 ? Math.max(pulse, lin(t, .5, .6)) : pulse; right[i] = ['= same', C.fg, lin(t, .45, .6)]; }
     }
     if (b === 1) rows[1].glow = rows[5].glow = 1;
     const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 30, y3 = g.qy + 54;
     if (b === 0) { // cat's key, written out from both passes
-      text('k', g.kx - 12, (y1 + y2) / 2, 17, PURPLE, { align: 'right', weight: 800, subStr: 'cat', alpha: lin(t, .55, .7) });
-      text('pass 1: ' + nums(K[1]), g.kx, y1, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .55, .7)) });
-      text('pass 2: ' + nums(K[1]), g.kx, y2, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .7, .85)) });
-    } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (red, blocked)
-      const yc = g.y(1) + g.rowH / 2 + 4, ym = g.y(5) + g.rowH / 2 + 4, xr = g.rx + g.rightW - 8, xt = g.rx + 52, k1 = ease(lin(t, .1, .4)), k2 = ease(lin(t, .55, .85)), xe = g.vx + 3 * g.cw + 4;
-      text('query → key', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
-      ctx.globalAlpha = .6; ctx.fillStyle = GREY; ctx.fillRect(xe, yc - 1, xr - xe, 2); ctx.fillRect(xe, ym - 1, xr - xe, 2); // arrow ends sit on the rows
-      ctx.globalAlpha = 1; arrow(xr, yc, ym, k1, RED);
-      const yx = (yc + ym) / 2; ctx.globalAlpha = ease(lin(t, .35, .45)); ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(xr - 11, yx - 11); ctx.lineTo(xr + 11, yx + 11); ctx.moveTo(xr + 11, yx - 11); ctx.lineTo(xr - 11, yx + 11); ctx.stroke();
-      ctx.globalAlpha = 1; arrow(xt, ym, yc, k2, TEAL);
+      text('k', g.kx - 10, (y1 + y2) / 2, INK.T.label, C.k, { align: 'right', weight: 700, subStr: 'cat', alpha: lin(t, .55, .7) });
+      text('pass 1: ' + nums(K[1]), g.kx, y1, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .55, .7)) });
+      text('pass 2: ' + nums(K[1]), g.kx, y2, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .7, .85)) });
+    } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (grey: masked)
+      const yc = g.yc(1), ym = g.yc(5), xr = g.rx + g.rightW - 8, xt = g.rx + 52, k1 = INK.ease(lin(t, .1, .4)), k2 = INK.ease(lin(t, .55, .85)), xe = g.vx + 3 * g.cw + 4;
+      colHead(g, 'query → key');
+      ctx.globalAlpha = .6; ctx.fillStyle = C.mute; ctx.fillRect(xe, yc - 1, xr - xe, 2); ctx.fillRect(xe, ym - 1, xr - xe, 2); ctx.globalAlpha = 1; // arrow ends sit on the rows
+      INK.wire(ctx, xr, yc, xr, lerp(yc, ym, k1), { color: C.mute, alpha: 1, dash: [7, 5] });
+      const yx = (yc + ym) / 2; ctx.globalAlpha = INK.ease(lin(t, .35, .45)); ctx.strokeStyle = C.mute; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(xr - 10, yx - 10); ctx.lineTo(xr + 10, yx + 10); ctx.moveTo(xr + 10, yx - 10); ctx.lineTo(xr - 10, yx + 10); ctx.stroke(); ctx.globalAlpha = 1;
+      INK.wire(ctx, xt, ym, xt, lerp(ym, yc, k2), { color: C.q, alpha: 1 });
       if (k2 > 0) { // "mat" also reads itself: a small loop back onto its own row
         const cx = xt - 20, cy = ym - 11, r = 9, a1 = Math.PI * (.25 - 1.5 * k2), ex = cx + r * Math.cos(a1), ey = cy + r * Math.sin(a1), dx = Math.sin(a1), dy = -Math.cos(a1);
-        ctx.strokeStyle = ctx.fillStyle = TEAL; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * .25, a1, true); ctx.stroke();
-        if (k2 > .95) { ctx.beginPath(); ctx.moveTo(ex + dx * 7, ey + dy * 7); ctx.lineTo(ex - dy * 5, ey + dx * 5); ctx.lineTo(ex + dy * 5, ey - dx * 5); ctx.fill(); }
+        ctx.strokeStyle = ctx.fillStyle = C.q; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * .25, a1, true); ctx.stroke();
+        if (k2 > .95) { ctx.beginPath(); ctx.moveTo(ex + dx * 7, ey + dy * 7); ctx.lineTo(ex - dy * 4.5, ey + dx * 4.5); ctx.lineTo(ex + dy * 4.5, ey - dx * 4.5); ctx.fill(); }
       }
-      text('“cat” cannot read “mat”', g.kx, y1, 15, RED, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
-      text('“mat” reads itself and “cat”', g.kx, y2, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
-      text('k', g.kx - 12, y3, 17, PURPLE, { align: 'right', weight: 800, subStr: 'cat' });
-      text('stays ' + nums(K[1]), g.kx, y3, 15, PURPLE, { align: 'left', weight: 700 });
+      text('“cat” cannot read “mat”', g.kx, y1, INK.T.num, C.mute, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
+      text('“mat” reads itself and “cat”', g.kx, y2, INK.T.num, C.q, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
+      text('k', g.kx - 10, y3, INK.T.label, C.k, { align: 'right', weight: 700, subStr: 'cat' });
+      text('stays ' + nums(K[1]), g.kx, y3, INK.T.num, C.k, { align: 'left', weight: 700 });
     }
     toyLabel(ctx, DPR, texts);
   },
   cache(b, t) {
     const rows = [0, 1, 2, 3, 4].map(() => ({ a: 1 }));
-    if (b >= 1) rows[5] = { a: b === 1 ? ease(lin(t, .1, .3)) : 1, color: TEAL, glow: b === 1 ? clamp(1 - Math.abs(t - .3) * 4) : 0 };
-    const cacheA = b === 0 ? ease(lin(t, .1, .45)) : 1, cacheRows = b === 0 ? 5 : b === 1 ? 5 + ease(lin(t, .35, .6)) : 6;
-    const right = b === 1 ? [, , , , , ['new ×1', YELLOW, lin(t, .3, .45)]] : [];
-    const g = shelf({ rows, right, cache: cacheA, cacheRows, q: b === 0 ? 0 : b === 1 ? ease(lin(t, .15, .35)) : 1 });
-    const h = g.rowH - 8, yq = g.qy + h / 2;
-    head(g, 'one layer', GREY, cacheA);
+    if (b >= 1) rows[5] = { a: b === 1 ? INK.ease(lin(t, .1, .3)) : 1, on: true, glow: b === 1 ? clamp(1 - Math.abs(t - .3) * 4) : 0 };
+    const cacheA = b === 0 ? INK.ease(lin(t, .1, .45)) : 1, cacheRows = b === 0 ? 5 : b === 1 ? 5 + INK.ease(lin(t, .35, .6)) : 6;
+    const right = b === 1 ? [, , , , , ['new ×1', C.q, lin(t, .3, .45)]] : [];
+    const g = shelf({ rows, right, cache: cacheA, cacheRows, q: b === 0 ? 0 : b === 1 ? INK.ease(lin(t, .15, .35)) : 1 });
+    const h = g.h, yq = g.qy + h / 2;
+    title(g, 'one layer', cacheA);
     if (b < 2) {
-      text('KV cache', g.rx, g.top + 10, 16, YELLOW, { align: 'left', weight: 800, alpha: cacheA });
-      text('stored', g.rx, g.top + 32, 14, YELLOW, { align: 'left', weight: 500, alpha: cacheA });
-      if (b === 1) text('not stored', g.rx, yq, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .45, .6) });
+      INK.label(ctx, 'KV cache', 'stored', g.rx, g.top + 12, C.fg, { align: 'left', alpha: cacheA });
+      if (b === 1) text('not stored', g.rx, yq, INK.T.label, C.q, { align: 'left', weight: 700, alpha: lin(t, .45, .6) });
     } else if (b === 2) { // the query glides past every stored key and leaves a score at each one
       const j = lin(t, .05, .8) * N;
-      text('score', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
-      for (let i = 0; i < N; i++) { const w = ease(clamp(j - i)); if (w > 0) text(fmt(SC[i]), g.rx, g.y(i) + 4 + h / 2, 16, TEAL, { align: 'left', weight: 700, alpha: w }); }
+      colHead(g, 'score');
+      for (let i = 0; i < N; i++) { const w = INK.ease(clamp(j - i)); if (w > 0) text(fmt(SC[i]), g.rx, g.yc(i), INK.T.label, C.w, { align: 'left', weight: 700, alpha: w }); }
       const y = g.y(0) + clamp(j - .5, 0, N - 1) * g.rowH;
-      ctx.globalAlpha = 1 - lin(t, .85, .95); ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; rr(g.kx - 4, y, 3 * g.cw + 8, g.rowH, 8); ctx.stroke(); ctx.globalAlpha = 1;
-      text('read: all 6', g.rx, yq, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .8, .9) });
-    } else { // scores morph into weights; weights × values, summed down a bus into one output z below the shelf
-      const wmax = Math.max(...A), bw = g.rightW - 46, mo = ease(lin(t, .18, .32)), mo0 = 1 - lin(t, .04, .16), m = ease(lin(t, .4, .65)), xb = g.vx + 3 * g.cw + 6;
-      text(mo0 > 0 ? 'score' : 'weight', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+      ctx.globalAlpha = 1 - lin(t, .85, .95); ctx.strokeStyle = C.q; ctx.lineWidth = 2; INK.rr(ctx, g.kx - 4, y + 1, 3 * g.cw + 8, g.rowH - 2, 9); ctx.stroke(); ctx.globalAlpha = 1;
+      text('read: all 6', g.rx, yq, INK.T.label, C.q, { align: 'left', weight: 700, alpha: lin(t, .8, .9) });
+    } else { // scores fade out, weights fade in; weights × values, summed down a bus into one output z below the shelf
+      const wmax = Math.max(...A), bw = g.rightW - 46, mo = INK.ease(lin(t, .18, .32)), mo0 = 1 - lin(t, .04, .16), m = INK.ease(lin(t, .4, .65)), xb = g.vx + 3 * g.cw + 6;
+      colHead(g, 'score', mo0); colHead(g, 'weight', mo);
       for (let i = 0; i < N; i++) {
-        const y = g.y(i) + 4 + h / 2, bl = Math.max(2, bw * A[i] / wmax);
-        text(fmt(SC[i]), g.rx, y, 16, TEAL, { align: 'left', weight: 700, alpha: mo0 });
-        rr(g.rx, y - 7, bl * mo, 14, 4); ctx.globalAlpha = mo; ctx.fillStyle = YELLOW; ctx.fill(); ctx.globalAlpha = 1;
-        text(pct(A[i]), g.rx + bl + 6, y, 15, YELLOW, { align: 'left', weight: 700, alpha: mo });
-        if (m > 0) { ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 4, y - .5 - A[i] * 3, g.rx - xb + 4, 1 + A[i] * 6); }
+        const y = g.yc(i), bl = Math.max(2, bw * A[i] / wmax);
+        text(fmt(SC[i]), g.rx, y, INK.T.label, C.w, { align: 'left', weight: 700, alpha: mo0 });
+        INK.bar(ctx, g.rx, y, bl * mo, C.w, { h: Math.min(26, h - 8), alpha: mo });
+        text(pct(A[i]), g.rx + bl + 6, y, INK.T.num, C.w, { align: 'left', weight: 700, alpha: mo });
+        if (m > 0) { ctx.globalAlpha = m; ctx.fillStyle = C.w; ctx.fillRect(xb - 4, y - .5 - A[i] * 3, g.rx - xb + 4, 1 + A[i] * 6); }
       }
       ctx.globalAlpha = 1;
       if (m > 0) {
-        ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 1, g.y(0) + 4 + h / 2, 2, (yq - g.y(0) - 4 - h / 2) * m); ctx.globalAlpha = 1;
-        const za = ease(lin(t, .65, .78));
-        bars(g.vx, g.qy, OUT, g.cw, h, YELLOW, za, za);
-        text('z: not stored', g.rx, yq, 15, YELLOW, { align: 'left', weight: 700, alpha: za });
-        text('cache: z = ' + nums(OUT), g.x0, g.qy + h + 14, 15, YELLOW, { align: 'left', weight: 700, alpha: ease(lin(t, .78, .88)) });
-        text('no cache: z = ' + nums(OUT), g.x0, g.qy + h + 36, 15, GREY, { align: 'left', weight: 700, alpha: ease(lin(t, .88, .98)) });
+        ctx.globalAlpha = m; ctx.fillStyle = C.w; ctx.fillRect(xb - 1, g.yc(0), 2, (yq - g.yc(0)) * m); ctx.globalAlpha = 1;
+        const za = INK.ease(lin(t, .65, .78));
+        vecCells(g.vx, yq, OUT, g.cw, h, C.out, za);
+        text('z: not stored', g.rx, yq, INK.T.label, C.out, { align: 'left', weight: 700, alpha: za });
+        text('cache: z = ' + nums(OUT), g.x0, g.qy + h + 14, INK.T.num, C.out, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .78, .88)) });
+        text('no cache: z = ' + nums(OUT), g.x0, g.qy + h + 36, INK.T.num, C.mute, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .88, .98)) });
       }
     }
     toyLabel(ctx, DPR, texts);
   },
   work(b, t) {
     // two staircases side by side: column = decode pass, cell = one token's k (violet) and v (orange) computed in that pass
-    const labW = 48, G = 28, top = 62, s = Math.min(40, (SW - 24 - labW - G) / 12, (SH - top - 104) / 6), gw = 6 * s;
+    const labW = 48, G = 28, top = 80, s = Math.min(40, (SW - 24 - labW - G) / 12, (SH - top - 104) / 6), gw = 6 * s;
     const gx = (SW - labW - 2 * gw - G) / 2 + labW, gx2 = gx + gw + G, base = top + gw;
-    const fade = b >= 2 ? 1 - ease(lin(t, .05, .3)) * (b === 2) : 1, hide = b >= 3;
-    const r2 = b === 1 ? ease(lin(t, .05, .3)) : b === 2 ? 1 : 0, cut = b === 1 ? ease(lin(t, .35, .7)) : b === 2 ? 1 : 0;
+    const fade = b >= 2 ? 1 - INK.ease(lin(t, .05, .3)) * (b === 2) : 1, hide = b >= 3;
+    const r2 = b === 1 ? INK.ease(lin(t, .05, .3)) : b === 2 ? 1 : 0, cut = b === 1 ? INK.ease(lin(t, .35, .7)) : b === 2 ? 1 : 0;
     const cell = (x, y, a, grey) => {
       const d = s - 4; ctx.globalAlpha = a * (grey ? .15 : 1);
-      rr(x, y, d / 2, d, 4); ctx.fillStyle = PURPLE; ctx.fill(); rr(x + d / 2, y, d / 2, d, 4); ctx.fillStyle = ORANGE; ctx.fill();
-      if (grey) { ctx.globalAlpha = a * grey; rr(x, y, d, d, 4); ctx.strokeStyle = GREY; ctx.lineWidth = 1.5; ctx.stroke(); }
+      INK.rr(ctx, x, y, d / 2, d, 4); ctx.fillStyle = C.k; ctx.fill(); INK.rr(ctx, x + d / 2, y, d / 2, d, 4); ctx.fillStyle = C.v; ctx.fill();
+      if (grey) { ctx.globalAlpha = a * grey; INK.rr(ctx, x, y, d, d, 4); ctx.strokeStyle = C.mute; ctx.lineWidth = 1.5; ctx.stroke(); }
       ctx.globalAlpha = 1;
     };
     if (!hide && fade > .02) {
-      text('pass', gx - 10, top - 14, 14, GREY, { align: 'right', weight: 500, alpha: fade });
-      for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, 15, WHITE, { align: 'right', alpha: fade });
-      text('no cache', gx + gw / 2, top - 40, 16, RED, { weight: 800, alpha: fade });
-      text('KV cache', gx2 + gw / 2, top - 40, 16, YELLOW, { weight: 800, alpha: fade * r2 });
-      let t1 = 0; const ca = b === 0 ? 0 : b === 1 ? ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
+      text('pass', gx - 10, top - 14, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: fade });
+      for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, INK.T.sub, C.fg, { align: 'right', alpha: fade });
+      text('no cache', gx + gw / 2, top - 40, INK.T.label, C.fg, { weight: 700, alpha: fade });
+      text('KV cache', gx2 + gw / 2, top - 40, INK.T.label, C.fg, { weight: 700, alpha: fade * r2 });
+      const ca = b === 0 ? 0 : b === 1 ? INK.ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
       for (let c = 0; c < N; c++) {
-        const show = b === 0 ? ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
-        text(String(c + 1), gx + (c + .5) * s, top - 14, 14, GREY, { alpha: fade });
-        text(String(c + 1), gx2 + (c + .5) * s, top - 14, 14, GREY, { alpha: fade * r2 });
+        const show = b === 0 ? INK.ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
+        text(String(c + 1), gx + (c + .5) * s, top - 14, INK.T.sub, C.mute, { alpha: fade });
+        text(String(c + 1), gx2 + (c + .5) * s, top - 14, INK.T.sub, C.mute, { alpha: fade * r2 });
         for (let i = 0; i <= c; i++) {
           cell(gx + c * s + 2, top + i * s + 2, fade * show, 0);
           if (r2 > 0) cell(gx2 + c * s + 2, top + i * s + 2, fade * r2, i < c ? cut : 0);
         }
-        if (show > .5) t1 += c + 1;
-        text(String(c + 1), gx + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * show });
-        text('1', gx2 + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * ca });
+        text(String(c + 1), gx + (c + .5) * s, base + 18, INK.T.num, C.fg, { weight: 700, alpha: fade * show });
+        text('1', gx2 + (c + .5) * s, base + 18, INK.T.num, C.fg, { weight: 700, alpha: fade * ca });
       }
-      text('= ' + t1, gx + gw / 2, base + 42, 17, RED, { weight: 800, alpha: fade });
-      text('= 6', gx2 + gw / 2, base + 42, 17, YELLOW, { weight: 800, alpha: fade * ca });
-      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v row, one layer', 14, 500) / 2 + 12;
-      cell(lx - 26, ly - s / 2 + 2, fade, 0);
-      text('one token’s k, v row, one layer', lx, ly, 14, GREY, { align: 'left', weight: 500, alpha: fade });
-      text('grey: reused from the cache', SW / 2, ly + 22, 14, GREY, { weight: 500, alpha: fade * cut });
+      text('= ' + tri(N), gx + gw / 2, base + 42, INK.T.label, C.fg, { weight: 700, alpha: fade * (b === 0 ? INK.ease(lin(t, .85, .95)) : 1) });
+      text('= ' + N, gx2 + gw / 2, base + 42, INK.T.label, C.fg, { weight: 700, alpha: fade * ca });
+      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v row, one layer', 14, 500) / 2 + s / 2;
+      cell(lx - s - 2, ly - s / 2 + 2, fade, 0);
+      text('one token’s k, v row, one layer', lx, ly, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: fade });
+      text('grey: reused from the cache', SW / 2, ly + 22, INK.T.sub, C.mute, { weight: 500, alpha: fade * cut });
     }
     if (b >= 2) { // real scale, 1,000 tokens: rows computed (b 2), then rows read (b 3); bars drawn to scale
-      const a = b === 2 ? ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = SH * .3, y2 = SH * .52, y3 = SH * .8;
-      const full = w * (b === 2 ? ease(lin(t, .35, .8)) : 1), r = b === 3 ? ease(lin(t, .1, .6)) : 0;
-      text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', SW / 2, 22, 15, WHITE, { weight: 700, alpha: a });
-      text('one layer · toy run (6 tokens): 21 vs 6 rows', SW / 2, 46, 14, GREY, { weight: 500, alpha: a });
-      text('no cache', x, y1 - 26, 16, RED, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 26, 16, RED, { align: 'right', weight: 700, alpha: a });
-      ctx.globalAlpha = a; rr(x, y1 - 10, Math.max(3, full), 20, 5); ctx.fillStyle = RED; ctx.fill();
-      text('KV cache', x, y2 - 26, 16, YELLOW, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 26, 16, YELLOW, { align: 'right', weight: 700, alpha: a });
-      ctx.globalAlpha = a; ctx.fillStyle = YELLOW; ctx.fillRect(x, y2 - 10, full * 1000 / tri(1000), 20); // to scale: under one pixel
-      ctx.beginPath(); ctx.moveTo(x, y2 + 13); ctx.lineTo(x - 6, y2 + 23); ctx.lineTo(x + 6, y2 + 23); ctx.fill(); ctx.globalAlpha = 1;
-      text('≈ 0.2% of the red bar', x + 12, y2 + 22, 14, GREY, { align: 'left', weight: 500, alpha: a });
+      const a = b === 2 ? INK.ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = Math.max(110, SH * .3), y2 = Math.max(178, SH * .52), y3 = SH * .8;
+      const full = w * (b === 2 ? INK.ease(lin(t, .35, .8)) : 1), r = b === 3 ? INK.ease(lin(t, .1, .6)) : 0;
+      text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', 24, 40, INK.T.title, C.fg, { align: 'left', weight: 700, alpha: a });
+      text('one layer · toy run (6 tokens): 21 vs 6 rows', 24, 62, INK.T.sub, C.mute, { weight: 500, alpha: a });
+      text('no cache', x, y1 - 28, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 28, INK.T.label, C.fg, { align: 'right', weight: 700, alpha: a });
+      INK.bar(ctx, x, y1, full, C.fg, { alpha: a * .85 });
+      text('KV cache', x, y2 - 28, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 28, INK.T.label, C.fg, { align: 'right', weight: 700, alpha: a });
+      ctx.globalAlpha = a * .85; ctx.fillStyle = C.fg; ctx.fillRect(x, y2 - 13, full * 1000 / tri(1000), 26); // to scale: under two pixels
+      ctx.beginPath(); ctx.moveTo(x, y2 + 16); ctx.lineTo(x - 6, y2 + 26); ctx.lineTo(x + 6, y2 + 26); ctx.fill(); ctx.globalAlpha = 1;
+      text('≈ 0.2% of the top bar', x + 12, y2 + 26, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a });
       if (b === 3) {
-        text('newest q reads k, v', x, y3 - 26, 16, TEAL, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 26, 16, TEAL, { align: 'right', weight: 700, alpha: r });
-        ctx.globalAlpha = r; rr(x, y3 - 10, Math.max(3, w * r), 20, 5); ctx.fillStyle = TEAL; ctx.fill(); ctx.globalAlpha = 1;
-        text('same with or without cache · not memory traffic', x, y3 + 22, 14, GREY, { align: 'left', weight: 500, alpha: r });
+        text('newest q reads k, v', x, y3 - 28, INK.T.label, C.q, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 28, INK.T.label, C.q, { align: 'right', weight: 700, alpha: r });
+        INK.bar(ctx, x, y3, w * r, C.q, { alpha: r });
+        text('same with or without cache · not memory traffic', x, y3 + 26, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: r });
       }
-      text('1,000 tokens, one per pass · bars to scale', SW / 2, SH - 18, 14, GREY, { weight: 500, alpha: a });
+      text('1,000 tokens, one per pass · bars to scale', SW / 2, SH - 18, INK.T.sub, C.mute, { weight: 500, alpha: a });
     }
+    toyLabel(ctx, DPR, texts);
   },
   memory(b, t) {
     // the wall: x = tokens (to scale, up to GPT-2's 1,024), y = 12 layers, each a k strip over a v strip
     const labW = 70, x0 = labW, xEnd = SW - 20, T = b ? 84 : 64, Bt = SH - (b === 2 && !L.desk ? 56 : 0) - 46 /* phones: the slider sits on the stage */, sh = (Bt - T) / LAYERS;
-    const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, ease(lin(t, .1, .8)))) : len();
+    const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, INK.ease(lin(t, .1, .8)))) : len();
     const col = 40, full = xEnd - x0, w = b === 0 ? col : Math.max(1, full * nTok / CTX);
-    const a0 = ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
+    const a0 = INK.ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
     for (let l = 0; l < LAYERS; l++) {
       const y = T + l * sh; ctx.globalAlpha = a;
-      ctx.fillStyle = PURPLE; ctx.fillRect(x0, y + 1, w, sh / 2 - 1); ctx.fillStyle = ORANGE; ctx.fillRect(x0, y + sh / 2, w, sh / 2 - 1);
+      ctx.fillStyle = C.k; ctx.fillRect(x0, y + 1, w, sh / 2 - 1); ctx.fillStyle = C.v; ctx.fillRect(x0, y + sh / 2, w, sh / 2 - 1);
     }
     ctx.globalAlpha = 1;
-    text('layer 1', x0 - 10, T + sh / 2, 14, GREY, { align: 'right', weight: 500, alpha: a });
-    text('layer 12', x0 - 10, Bt - sh / 2, 14, GREY, { align: 'right', weight: 500, alpha: a });
-    if (b === 0) text('zoomed in: 1 token', x0, Bt + 22, 14, GREY, { align: 'left', weight: 500, alpha: a });
+    text('layer 1', x0 - 10, T + sh / 2, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: a });
+    text('layer 12', x0 - 10, Bt - sh / 2, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: a });
+    if (b === 0) text('zoomed in: 1 token', x0, Bt + 22, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a });
     else { // axis, and the k / v colour key kept in the wide view
-      ctx.globalAlpha = .4; ctx.fillStyle = WHITE; ctx.fillRect(x0, Bt + 6, full, 1); ctx.fillRect(xEnd - 1, Bt + 2, 1, 9); ctx.globalAlpha = 1;
-      const kw = text('k keys', x0, Bt + 22, 14, PURPLE, { align: 'left', weight: 700 });
-      text('v values', x0 + kw + 14, Bt + 22, 14, ORANGE, { align: 'left', weight: 700 });
-      text('1,024 tokens max', xEnd, Bt + 22, 14, GREY, { align: 'right', weight: 500 });
+      ctx.globalAlpha = .4; ctx.fillStyle = C.fg; ctx.fillRect(x0, Bt + 6, full, 1); ctx.fillRect(xEnd - 1, Bt + 2, 1, 9); ctx.globalAlpha = 1;
+      const kw = text('k keys', x0, Bt + 22, INK.T.sub, C.k, { align: 'left', weight: 700 });
+      text('v values', x0 + kw + 14, Bt + 22, INK.T.sub, C.v, { align: 'left', weight: 700 });
+      text('1,024 tokens max', xEnd, Bt + 22, INK.T.sub, C.mute, { align: 'right', weight: 500 });
     }
     if (b === 0) { // what one column holds
-      const la = ease(lin(t, .35, .6)), lx = x0 + col + 12;
+      const la = INK.ease(lin(t, .35, .6)), lx = x0 + col + 12;
       const ko = { align: 'left', weight: 700, alpha: la };
-      text('k: 12 heads × 64 = 768 numbers', lx, T + sh / 4, 14, PURPLE, ko) || text('k: 12 heads × 64 = 768', lx, T + sh / 4, 14, PURPLE, ko);
-      text('v: 768 numbers', lx, Bt - sh / 4, 14, ORANGE, { align: 'left', weight: 700, alpha: la });
-      ctx.globalAlpha = la; ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, T - 2, col + 6, sh + 3); ctx.globalAlpha = 1; // one layer = one k, v row
-      text('1 layer: 1 k, v row', lx, T + sh * 2.2, 15, YELLOW, { align: 'left', weight: 700, alpha: la });
-      text(`= ${int(PER_TOK / LAYERS)} bytes (fp16)`, lx, T + sh * 2.2 + 24, 15, YELLOW, { align: 'left', weight: 700, alpha: la });
-      text('× 12 layers', lx, (T + Bt) / 2 + 30, 15, WHITE, { align: 'left', weight: 600, alpha: la });
+      text('k: 12 heads × 64 = 768 numbers', lx, T + sh / 4, INK.T.sub, C.k, ko) || text('k: 12 heads × 64 = 768', lx, T + sh / 4, INK.T.sub, C.k, ko);
+      text('v: 768 numbers', lx, Bt - sh / 4, INK.T.sub, C.v, { align: 'left', weight: 700, alpha: la });
+      ctx.globalAlpha = la; ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, T - 2, col + 6, sh + 3); ctx.globalAlpha = 1; // one layer = one k, v row
+      text('1 layer: 1 k, v row', lx, T + sh * 2.2, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: la });
+      text(`= ${int(PER_TOK / LAYERS)} bytes (fp16)`, lx, T + sh * 2.2 + 24, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: la });
+      text('× 12 layers', lx, (T + Bt) / 2 + 30, INK.T.label, C.fg, { align: 'left', weight: 650, alpha: la });
     }
-    const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, 17, 800), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
-    text(lab, lx, T - (b ? 40 : 22), 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .15, .35)) : 1 });
-    if (b) text(`${int(nTok)} × ${size(PER_TOK)} per token`, lx, T - 16, 14, GREY, { align: 'right', weight: 500 });
-    toyLabel(ctx, DPR, texts, 'GPT-2 small · fp16 · 1 sequence');
+    // the size label: a number never changes while the wall grows, so it fades out, and the end size fades in after
+    const la = b === 0 ? INK.ease(lin(t, .15, .35)) : b === 1 ? (t < .1 ? 1 - lin(t, .02, .07) : INK.ease(lin(t, .82, .9))) : 1;
+    const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, INK.T.title, 700), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
+    text(lab, lx, T - (b ? 40 : 22), INK.T.title, C.fg, { align: 'right', weight: 700, alpha: la });
+    if (b) text(`${int(nTok)} × ${size(PER_TOK)} per token`, lx, T - 16, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: la });
+    text('GPT-2 small · fp16 · 1 sequence', 8, 16, INK.T.sub, C.mute, { align: 'left', weight: 500 });
+    toyLabel(ctx, DPR, texts, 'real numbers');
   },
   takeaways() {},
 };
@@ -429,7 +413,7 @@ function render() {
   if (!L) return;
   texts = [];
   OY = OY0 + deskCap(L, tryOn());
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   DRAW[STEPS[step].id](beat, RM.matches ? 1 : clamp(p));
 }
@@ -440,8 +424,7 @@ function setCaption() {
   $('say').innerHTML = bt.say(); $('formula').innerHTML = bt.f(); linkTopics($('cap'));
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
-  $('play').disabled = still(); // static beat or reduced motion: greyed Replay, never Pause
-  $('play').textContent = playing ? '❚❚ Pause' : p >= 1 || still() ? '↺ Replay' : '▶ Play';
+  setMid($('play'), still() ? 'static' : playing ? 'playing' : p >= 1 ? 'done' : 'paused'); // shell.js: one label per state in every lesson
   $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take;
 }
 function go(st, b = 0, q = 0) {
@@ -496,7 +479,7 @@ cv.addEventListener('pointerup', e => {
 { const ch = typeof chapterOf === 'function' && chapterOf('kv-cache'); if (ch) $('chap').textContent = ch.title; }
 
 // ---------- takeaways and the next topic ----------
-$('ideas').innerHTML = IDEAS.map(s => `<li>${s}</li>`).join('');
+$('ideas').innerHTML = IDEAS.map(s => `<li><span>${s}</span></li>`).join('');
 {
   const { prev, next, upcoming } = topicNeighbors('kv-cache'), a = (href, txt) => `<a href="${href}">${txt}</a>`;
   $('tnav').innerHTML = [!next && upcoming && `<span>Up next: ${upcoming.title} (coming later)</span>`, // the next lesson is the thumb bar's main button
