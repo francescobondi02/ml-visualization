@@ -42,21 +42,34 @@ function nextKinds() {
   if (!nx || $('nextlesson') || typeof TOPICS === 'undefined') return;
   const here = location.href.split(/[#?]/)[0], me = TOPICS.find(t => topicUrl(t) === here), next = me && topicNeighbors(me.id).next;
   const go = Object.assign(document.createElement('a'), { id: 'nextlesson', hidden: true, href: next ? topicUrl(next) : new URL('index.html', SITE_ROOT).href });
-  go.innerHTML = next ? `<b>Next lesson ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Back to the course map</small>';
+  go.innerHTML = next ? `<b>Next lesson ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Course map</small>';
+  go.setAttribute('aria-label', next ? 'Next lesson: ' + next.title : 'All lessons: back to the course map');
   nx.after(go);
-  const set = (o, k, v) => { if (o[k] !== v) o[k] = v; };
+  const set = (o, k, v) => { if (o[k] !== v) o[k] = v; }, bar = nx.parentElement, back = $('back'), backText = back?.textContent;
+  if (back && !back.hasAttribute('aria-label')) back.setAttribute('aria-label', 'Back');
   const up = () => {
     const ds = dots ? [...dots.children] : [], ps = pills ? [...pills.querySelectorAll('button')] : [], at = ps.findIndex(p => p.hasAttribute('aria-current'));
     const lastBeat = ds.findIndex(d => d.classList.contains('on')) === ds.length - 1, end = lastBeat && at === ps.length - 1 || !ps.length && nx.disabled;
     const step = lastBeat && !end, to = step && ps[at + 1];
-    nx.parentElement.classList.toggle('end', end); set(go, 'hidden', !end);
+    bar.classList.toggle('end', end); set(go, 'hidden', !end);
+    const tight = bar.clientWidth < 480; bar.classList.toggle('tight', tight); // phones: at the end Back shrinks to "‹" and the lesson title may take two lines
+    if (back) set(back, 'textContent', end && tight ? '‹' : backText);
     nx.classList.toggle('step', step); set(nx, 'textContent', step ? 'Next step ›' : 'Next ›');
     const label = step ? 'Next step' + (to ? ': ' + to.textContent.trim() : '') : 'Next beat';
     if (nx.getAttribute('aria-label') !== label) nx.setAttribute('aria-label', label);
     ps.forEach(p => p.classList.toggle('up', p === to)); dots?.classList.toggle('end', step && ds.length > 1);
   };
   const mo = new MutationObserver(up), watch = { attributes: true, attributeFilter: ['disabled', 'aria-current', 'class'], childList: true, subtree: true };
-  [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); up();
+  [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); new ResizeObserver(up).observe(bar); up();
+}
+// Controls spec: the middle button's label for each state of the current beat. Lessons call setMid(btn, state):
+// 'playing' = ❚❚ Pause, 'paused' = ▶ Play (resumes), 'done' = ↺ Replay (this beat from its start),
+// 'static' = greyed ↺ Replay (beat without animation, or reduced motion). Never "Next beat": Next is the right button.
+function setMid(btn, state) {
+  const s = matchMedia('(prefers-reduced-motion: reduce)').matches && state !== 'playing' ? 'static' : state;
+  const text = { playing: '❚❚ Pause', paused: '▶ Play', done: '↺ Replay', static: '↺ Replay' }[s];
+  if (btn.textContent !== text) btn.textContent = text;
+  btn.disabled = s === 'static'; btn.dataset.state = s;
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextKinds); else queueMicrotask(nextKinds);
 // "toy numbers" (or another note): 14px, top-right of the stage, the same place in every lesson

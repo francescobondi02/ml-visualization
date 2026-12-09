@@ -9,14 +9,15 @@ const CHAPTERS = [
   { id: 'scale',     title: 'More capacity with sparse experts', blurb: 'More parameters, while each token uses only a few of them.' },
 ];
 // Topics in recommended order (chapter by chapter). size: 'big' (overview), 'deep' (core lesson) or 'short' (focused lesson);
+// tour = map.html hash where the tour already shows a lesson that is still coming later;
 // year = paper the idea comes from; fix = [base model limit, upgrade], labelled by fixLabels when it is not an upgrade.
 const TOPICS = [
-  { id: 'tour',       chapter: 'base', size: 'big',   title: 'The whole model: a tour', short: 'The tour', blurb: 'How a GPT guesses the next word: follow “The cat sat on the” through a tiny model until it picks “mat”.', href: 'map.html' },
-  { id: 'tokens',     chapter: 'base', size: 'short', title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors, with a learned vector for each position.' },
+  { id: 'tour',       chapter: 'base', size: 'big',   title: 'The whole model: a tour', short: 'The tour', blurb: 'How a GPT guesses the next token (a word or a smaller piece of text): follow “The cat sat on the” through a tiny model until it picks “mat”.', href: 'map.html' },
+  { id: 'tokens',     chapter: 'base', size: 'short', title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors, with a learned vector for each position.', tour: 'step-tokens' },
   { id: 'attention',  chapter: 'base', size: 'deep',  title: 'Self-attention',                     blurb: 'How each token weighs itself and earlier tokens, and mixes them in.', href: 'lessons/attention.html' },
   { id: 'multihead',  chapter: 'base', size: 'deep',  title: 'Multi-head attention', short: 'Multi-head',             blurb: 'Several attention patterns in parallel, then combined.', href: 'lessons/multihead.html' },
-  { id: 'block',      chapter: 'base', size: 'deep',  title: 'Feed-forward, residuals, LayerNorm', blurb: 'The rest of a transformer block, and why the residual stream matters.' },
-  { id: 'generation', chapter: 'base', size: 'short', title: 'Generating text',                    blurb: 'Greedy decoding, sampling and temperature, one token at a time.' },
+  { id: 'block',      chapter: 'base', size: 'deep',  title: 'Feed-forward, residuals, LayerNorm', blurb: 'The rest of a transformer block, and why the residual stream matters.', tour: 'step-ffn' },
+  { id: 'generation', chapter: 'base', size: 'short', title: 'Generating text',                    blurb: 'Greedy decoding, sampling and temperature, one token at a time.', tour: 'step-pick' },
   { id: 'training',   chapter: 'base', size: 'deep',  title: 'Training: loss and backprop',        blurb: 'How the weights learn from next-token prediction.' },
   { id: 'position',   chapter: 'positions', size: 'short', year: '2021 · RoFormer', title: 'RoPE: rotary positions', short: 'RoPE', blurb: 'Word order through rotation instead of added position vectors.', href: 'lessons/rope.html',
     fix: ['adds one learned vector per position, up to a fixed length', 'rotate queries and keys, so attention sees relative offsets'] },

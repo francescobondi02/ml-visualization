@@ -53,8 +53,16 @@
 .shell :is(#bar,#nav).end button{white-space:nowrap}
 .shell #nextlesson{flex:1.8;min-width:0;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 12px;border-radius:16px;background:#5CD0B3;color:#10261f;text-decoration:none;box-sizing:border-box;touch-action:manipulation}
 .shell #nextlesson[hidden]{display:none}
-.shell #nextlesson b{font:700 17px/1.1 system-ui,sans-serif}
+.shell #nextlesson b{font:700 17px/1.1 system-ui,sans-serif;white-space:nowrap}
 .shell #nextlesson small{max-width:100%;font:600 15px/1.1 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* narrow bar at the lesson end (shell.js adds .tight below 480 px): Back becomes "‹", the middle button keeps its label,
+   the next lesson gets the rest and its title may take two lines, so no title is cut */
+.shell :is(#bar,#nav).end.tight{gap:8px;padding-inline:8px}
+.shell :is(#bar,#nav).end.tight #back{flex:0 0 48px;padding:0;font-size:24px}
+.shell :is(#bar,#nav).end.tight :is(#play,#replay){flex:0 0 auto;padding:0 12px;white-space:nowrap}
+.shell .tight #nextlesson{flex:1 1 0;padding:0 8px;text-align:center}
+.shell .tight #nextlesson b{font-size:14px}
+.shell .tight #nextlesson small{font-size:14px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 
 /* Laptop (shell.js deskZones sets #app.desk): the anatomy of lessons/attention.html. Step pills on their own row,
    centered caption card under the picture, an optional Try-it card, "Why? · math" for the worked numbers, a centered thumb bar. */
