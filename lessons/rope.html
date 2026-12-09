@@ -7,6 +7,7 @@
 <title>Positional encoding and RoPE</title>
 <link rel="stylesheet" href="../ui.css">
 <script src="../topics.js"></script>
+<script src="../shell.js"></script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
 body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
@@ -86,7 +87,7 @@ const posAt = v => { const i = Math.min(Math.floor(v), 3), u = v - i; return [le
 // ---------- the scene for each step: one picture, drawn from (beat, t, v) ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
+let L, S = 1, DPR = 1, OX = 0, OY = 0, OY0 = 0, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
 const fontPx = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
 // does a drawn arrow pass through box b (padded by 3px)?
@@ -106,8 +107,8 @@ function text(str, x, y, px, color, { align = 'center', weight = 650, kind = 'la
   ctx.font = fontPx(px, weight); ctx.fillText(str, x0, y);
   if (sub) { ctx.font = fontPx(Math.max(14, px * .7), weight); ctx.fillText(sub, x0 + w1 + 1, y + px * .3); }
   ctx.globalAlpha = 1; drawn.push(box);
-  const r = cv.getBoundingClientRect(), k = r.width / L.stage[2];
-  texts.push({ s: str + sub, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: px * k });
+  const r = cv.getBoundingClientRect(), k = S;
+  texts.push({ s: str + sub, kind, x: r.left + OX + box[0] * k, y: r.top + OY + box[1] * k, w: w * k, h: h * k, px: px * k });
   return box;
 }
 // A label near point (x, y), pushed out along (dx, dy); tries a few spots until one is free.
@@ -312,16 +313,19 @@ function topChips(land, W) {
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  L = vw > vh ? LAND(vw, vh) : PORT(vw, vh);
-  app.classList.toggle('land', L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w, h] = L.stage, [w1, h1] = L.land ? [560, 340] : [360, 422];
+  const desk = deskOn(vw, vh);
+  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try')); } // laptop: the slider gets its own Try-it card
+  else { deskOff(); $('formula').after($('try')); $('try').removeAttribute('style'); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); }
+  app.classList.toggle('land', !!L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
+  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = L.land || L.desk ? [560, 340] : [360, 422];
   S = clamp(Math.min(w / w1, h / h1), 1, 1.6); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
-  L.recap = L.stage; L.canvas = [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'recap', 'cap', 'bar']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
+  L.recap = L.stage; L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'recap', 'cap', 'bar', ...desk ? ['try', 'why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   { const [x, y, w, h] = L.canvas; Object.assign(cv.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  topChips(L.land, L.W);
+  topChips(!!L.land, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(sw * S * DPR); cv.height = Math.round(sh * S * DPR);
+  cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
   MAIN = [14, 44, sw - 28, sh - 54];
   render();
 }
@@ -337,10 +341,11 @@ function render() {
   const t = RM.matches ? 1 : clamp(p), s = st(), b = bt();
   texts = []; drawn = []; segs = []; missed = [];
   if (b.v) { const v = ov ?? b.v(t); (b.set || s.set)(v); if (ov == null && b.try) { $('rng').value = v; $('try-v').textContent = Math.round(v); } }
-  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, L.stage[2], L.stage[3]);
-  const [hd, hc] = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, 16, 22, 18, hc, { align: 'left', weight: 800, kind: 'title' });
-  if (s.scene !== 'recap' && !b.plain) text('toy numbers', L.stage[2] - 12, 16, 14, GREY, { align: 'right', weight: 500, kind: 'title' });
+  OY = OY0 + deskCap(L, !!b.try);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
+  const [hd, hc] = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, L.desk ? L.stage[2] / 2 : 16, 22, 18, hc, { align: L.desk ? 'center' : 'left', weight: 800, kind: 'title' }); // laptop: centered over the picture
+  if (s.scene !== 'recap' && !b.plain) toyLabel(ctx, DPR, texts);
   ctx.save(); ctx.beginPath(); ctx.rect(0, MAIN[1] - 6, L.stage[2], L.stage[3]); ctx.clip(); SCENES[s.scene](beat, t); ctx.restore();
   const f = b.f(); if (f !== shownF) $('formula').innerHTML = shownF = f;
 }

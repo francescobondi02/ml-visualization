@@ -44,6 +44,7 @@ a,button{cursor:pointer}
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
+<script src="../shell.js"></script>
 <script>
 'use strict';
 // ---------- palette and toy numbers: the same as lessons/attention.html ----------
@@ -119,7 +120,7 @@ const PORT = (W, H) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage
 const LAND = (W, H) => ({ W, H, top: [0, 0, W, 48], stage: [0, 48, W - 320, H - 48], chips: [250, 0, W - 360, 48], cap: [W - 320, 48, 320, H - 128], bar: [W - 320, H - 80, 320, 80] });
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, SW = 0, SH = 0;
+let L, S = 1, DPR = 1, SW = 0, SH = 0, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside a wider laptop stage
 const len = () => +$('len').value;
 const tryOn = () => STEPS[step].id === 'memory' && beat === 2;
 // landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
@@ -131,18 +132,19 @@ function topChips(land, W) {
 }
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh;
-  L = land ? LAND(vw, vh) : PORT(vw, vh);
+  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh, desk = deskOn(vw, vh);
+  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w, h] = L.stage, [w0, h0, w1, h1] = land ? [420, 312, 640, 312] : [360, 356, 360, 476];
+  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w0, h0, w1, h1] = land ? [420, 312, 640, 312] : [360, 356, 360, 476];
   S = Math.min(w / w0, h / h0, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
-  L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
+  OX = desk ? (w - SW * S) / 2 : 0; OY0 = desk ? (h - SH * S) / 2 : 0;
+  if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
   const [sx, sy, sw, sh] = L.stage, TRY = 56;
-  Object.assign(L, { try: [sx, sy + sh - TRY, sw, TRY], take: land ? [0, y, L.W, L.cap[3]] : [0, y, L.W, h + L.cap[3]] });
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'try', 'take']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  topChips(land, L.W);
+  Object.assign(L, { try: desk ? L.try : [sx, sy + sh - TRY, sw, TRY], take: desk ? [0, y, L.W, L.capY[1] + L.cap[3] - y] : land ? [0, y, L.W, L.cap[3]] : [0, y, L.W, h + L.cap[3]] });
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'try', 'take', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  topChips(land && !desk, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(SW * S * DPR); cv.height = Math.round(SH * S * DPR);
+  cv.width = Math.round(sw * DPR); cv.height = Math.round(sh * DPR);
   render();
 }
 
@@ -162,8 +164,8 @@ function text(str, x, y, px, color, { align = 'center', weight = 600, alpha = 1,
   ctx.font = font(px, weight); ctx.fillText(str, x0, y);
   if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
   ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = r.width / SW;
-  texts.push({ s: str + subStr, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sp) * k });
+  const r = cv.getBoundingClientRect(), k = S;
+  texts.push({ s: str + subStr, x: r.left + OX + box[0] * k, y: r.top + OY + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sp) * k });
   return w;
 }
 const tw = (s, px, w = 600) => { ctx.font = font(px, w); return ctx.measureText(s).width; };
@@ -236,7 +238,7 @@ const DRAW = {
     const g = shelf({ rows, right });
     if (b === 2) text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
     text(label[0], g.kx + 4, g.y(ly) + g.rowH / 2 + 4, 16, label[1], { align: 'left', weight: 700, alpha: label[2] });
-    text('toy numbers', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
+    toyLabel(ctx, DPR, texts);
   },
   unchanged(b, t) {
     const rows = TOK.map((_, i) => ({ a: 1, color: i === N - 1 ? TEAL : WHITE })), right = [];
@@ -257,7 +259,7 @@ const DRAW = {
       ctx.beginPath(); ctx.moveTo(xr - 11, ym - 11); ctx.lineTo(xr + 11, ym + 11); ctx.moveTo(xr + 11, ym - 11); ctx.lineTo(xr - 11, ym + 11); ctx.stroke();
       ctx.globalAlpha = 1; arrow(xt, y6, yTop, ease(lin(t, .6, .9)), TEAL);
     }
-    text('toy numbers', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
+    toyLabel(ctx, DPR, texts);
   },
   cache(b, t) {
     const rows = [0, 1, 2, 3, 4].map(() => ({ a: 1 }));
@@ -285,7 +287,7 @@ const DRAW = {
         text('same result', g.rx, yo, 15, YELLOW, { align: 'left', weight: 700, alpha: ease(lin(t, .85, .95)) });
       }
     }
-    text('toy numbers', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
+    toyLabel(ctx, DPR, texts);
   },
   work(b, t) {
     // staircase: column = generation step, cell = one token's k,v computed in that step
@@ -323,7 +325,7 @@ const DRAW = {
   },
   memory(b, t) {
     // the wall: x = tokens (to scale, up to GPT-2's 1,024), y = 12 layers, each a k strip over a v strip
-    const labW = 70, x0 = labW, xEnd = SW - 20, T = 64, Bt = SH - (b === 2 ? 56 : 0) - 46, sh = (Bt - T) / LAYERS;
+    const labW = 70, x0 = labW, xEnd = SW - 20, T = 64, Bt = SH - (b === 2 && !L.desk ? 56 : 0) - 46 /* phones: the slider sits on the stage */, sh = (Bt - T) / LAYERS;
     const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, ease(lin(t, .1, .8)))) : len();
     const col = 40, full = xEnd - x0, w = b === 0 ? col : Math.max(1, full * nTok / CTX);
     const a0 = ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
@@ -349,7 +351,7 @@ const DRAW = {
     }
     const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, 17, 800), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
     text(lab, lx, T - 22, 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .6, .8)) : 1 });
-    text('GPT-2 small · approximate', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
+    toyLabel(ctx, DPR, texts, 'GPT-2 small · approximate');
   },
   takeaways() {},
 };
@@ -362,8 +364,9 @@ const beats = () => STEPS[step].beats;
 function render() {
   if (!L) return;
   texts = [];
-  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, SW, SH);
+  OY = OY0 + deskCap(L, tryOn());
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   DRAW[STEPS[step].id](beat, RM.matches ? 1 : clamp(p));
 }
 const atStepEnd = () => beat === beats().length - 1 && p >= 1;

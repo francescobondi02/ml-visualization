@@ -51,6 +51,7 @@ a{cursor:pointer}
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
+<script src="../shell.js"></script>
 <script>
 'use strict';
 // ---------- palette and toy numbers ----------
@@ -98,7 +99,7 @@ const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 // ---------- layout: fixed logical zones, scaled uniformly (portrait never scales below 1, so text stays ≥ 14px) ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, SW = 390, SH = 400;
+let L, S = 1, DPR = 1, SW = 390, SH = 400, OX = 0, OY = 0; // OX, OY: the picture's offset inside a wider laptop stage
 // landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
 function topChips(land, W) {
   const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
@@ -108,20 +109,23 @@ function topChips(land, W) {
 }
 function layout() { // the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H;
-  if (land) { // steps in the top bar; stage on the left, caption + controls on the right
+  const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
+  if (desk) L = deskZones(W, H, STEPS.flatMap(s => s.beats.map(b => b.say())), false);
+  else if (land) { // steps in the top bar; stage on the left, caption + controls on the right
     const R = H < 560 ? 330 : 400, bar = 84;
     L = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] };
   } else L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 196 - 84], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] };
+  if (!desk) deskOff();
   app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w, h] = L.stage, [w1, h1] = land ? [770, 514] : [390, 530];
+  const [x, y, w, h] = L.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // laptop: a flatter frame, scaled up
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
-  L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot']) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  OX = desk ? (w - SW * S) / 2 : 0; OY = desk ? (h - SH * S) / 2 : 0;
+  if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-  topChips(land, L.W);
+  topChips(land && !desk, L.W);
   $('take').classList.toggle('wide', w > h); DPR = devicePixelRatio || 1;
-  cv.width = Math.round(SW * S * DPR); cv.height = Math.round(SH * S * DPR);
+  cv.width = Math.round(L.stage[2] * DPR); cv.height = Math.round(L.stage[3] * DPR);
   render();
 }
 
@@ -140,8 +144,8 @@ function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1,
   ctx.font = font(px, weight); ctx.fillText(str, x0, y);
   if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .32); }
   ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = r.width / SW;
-  texts.push({ s: str + subStr, kind, x: r.left + x0 * k, y: r.top + (y - h / 2) * k, w: w * k, h: h * k, px: Math.min(px, subStr ? sp : px) * k });
+  const r = cv.getBoundingClientRect(), k = S;
+  texts.push({ s: str + subStr, kind, x: r.left + OX + x0 * k, y: r.top + OY + (y - h / 2) * k, w: w * k, h: h * k, px: Math.min(px, subStr ? sp : px) * k });
   return w;
 }
 // a vector as a row of cells, numbers inside when there is room; outline per cell (lane colors)
@@ -252,8 +256,9 @@ const STEPS = [
     if (Bt(2) > 0 && !walk) { const d = Math.min(80, maxH * .6), bw = sp * 5 - 16;
       bar100(xs, y - 30, y - d, bw, HEADS[0].A[QI], H1, Bt(2), false);
       bar100(xs, y + 30, y + d, bw, HEADS[1].A[QI], H2, Bt(2), true); }
-    text('head 1', 10, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
-    text('head 2', 10, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
+    const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
+    text('head 1', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
+    text('head 2', hx, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
   } },
   { id: 'mix', name: 'Mix per head', beats: [
     { say: () => `${B('k-h1', 'Head 1')} mixes its 2-wide ${B('k-v', 'values')} with its weights: “cat” counts most.`, f: () => `${B('k-h1', 'z₁')} = Σ ${B('k-h1', 'a')}${sub('j')} ${B('k-v', 'v')}${sub('j')} = ${vec(Z1, 'k-h1')}` },
@@ -342,14 +347,14 @@ function render() {
   if (!L) return;
   const t = RM.matches ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
   texts = []; hits = [];
-  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, SW, SH);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   STEPS[step].draw(Bt);
-  if (STEPS[step].id !== 'recap') text('toy numbers', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
+  if (STEPS[step].id !== 'recap') toyLabel(ctx, DPR, texts);
   // real buttons over the tappable tokens (keyboard + 44px targets); rebuilt only when they move
-  const key = S + hits.map(h => h.i + ':' + h.b.map(Math.round)).join();
+  const key = S + ',' + OX + ',' + OY + hits.map(h => h.i + ':' + h.b.map(Math.round)).join();
   if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button'); b.setAttribute('aria-label', `Make “${TOK[h.i]}” the query`);
-    Object.assign(b.style, { left: h.b[0] * S + 'px', top: h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' }); b.onclick = () => { userQ = h.i; playing = false; p = 1; setCaption(); render(); }; return b; })); }
+    Object.assign(b.style, { left: OX + h.b[0] * S + 'px', top: OY + h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' }); b.onclick = () => { userQ = h.i; playing = false; p = 1; setCaption(); render(); }; return b; })); }
 }
 let hotKey = '';
 function setCaption() {
@@ -415,7 +420,7 @@ window.proto = {
   steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })),
   nums: { one: ONE, a1: HEADS[0].A[QI], a2: HEADS[1].A[QI], A2: HEADS[1].A, q: Q[QI], z1: Z1, z2: Z2, out: O4 },
   seek(s, b, q = 1) { playing = false; go(s, b, q); return texts; },
-  hits: () => { const r = cv.getBoundingClientRect(), k = r.width / SW; return hits.map(h => ({ kind: h.kind, j: h.j, x: r.left + (h.b[0] + h.b[2] / 2) * k, y: r.top + (h.b[1] + h.b[3] / 2) * k })); },
+  hits: () => { const r = cv.getBoundingClientRect(), k = S; return hits.map(h => ({ kind: h.kind, j: h.j, x: r.left + OX + (h.b[0] + h.b[2] / 2) * k, y: r.top + OY + (h.b[1] + h.b[3] / 2) * k })); },
 };
 const m0 = location.hash.match(/^#step-([\w-]+)/), s0 = m0 ? STEPS.findIndex(s => s.id === m0[1]) : -1;
 addEventListener('resize', layout);

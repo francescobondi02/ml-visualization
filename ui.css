@@ -43,3 +43,21 @@
 .shell :is(#bar,#nav) button:active{background:#252d36}
 .shell :is(#bar,#nav) button:disabled{opacity:.35;cursor:default}
 .shell :is(#top a,#chips button,#steps button,#bar button,#nav button):focus-visible{outline:2px solid #F4D345;outline-offset:2px}
+
+/* Laptop (shell.js deskZones sets #app.desk): the anatomy of lessons/attention.html. Step pills on their own row,
+   centered caption card under the picture, an optional Try-it card, "Why? · math" for the worked numbers, a centered thumb bar. */
+.shell .desk #chips{border-bottom:1px solid #ffffff14;background:#0b0d10}
+.shell .desk #cap{background:none;border-top:1px solid #ffffff14;padding:10px 16px 0;align-items:center;text-align:center;gap:6px}
+.shell .desk #cap .head{justify-content:center;gap:12px}
+.shell .desk #cap .say{max-width:62ch;text-wrap:balance}
+.shell .desk #try{position:absolute}
+.shell .desk #try:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;padding:0 16px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1a;font:600 15px/1.3 system-ui,sans-serif;color:#9aa3ad;box-sizing:border-box}
+.shell .desk #try input{flex:0 1 360px}
+.shell #why{display:flex;justify-content:center;align-items:center;font:500 14px/1 system-ui,sans-serif;color:#8a929c}
+.shell #why:has(.f:empty){visibility:hidden}
+.shell #why summary{cursor:pointer;padding:8px 12px;border-radius:999px}
+.shell #why summary:hover,.shell #why summary:focus-visible{color:#ececec;outline:none;background:#ffffff0d}
+.shell #why .f{position:absolute;bottom:var(--up,calc(100% + 6px));left:50%;transform:translateX(-50%);width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px;border-radius:12px;background:#12161b;border:1px solid #ffffff26;box-shadow:0 10px 40px #0009;font:500 16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;text-align:center;overflow-wrap:anywhere}
+.shell #why :is(sup,sub){font-size:14px}
+.shell .desk #bar{background:none;padding:0}
+.shell .desk :is(#take,#recap){padding-inline:max(16px,calc(50% - 360px));justify-content:center;align-content:center}

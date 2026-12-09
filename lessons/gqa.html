@@ -40,6 +40,8 @@ a,button{cursor:pointer}
 .pick{display:flex;align-items:center;gap:6px;font-weight:700;color:#ececec}
 .pick button{width:44px;height:44px;border:1px solid #ffffff26;border-radius:12px;background:#1b2128;color:#ececec;font:700 16px/1 system-ui,sans-serif;touch-action:manipulation}
 .pick button[aria-pressed=true]{border-color:#F4D345;color:#F4D345;background:#F4D3451a}
+#app.desk .pick{white-space:nowrap}
+#app.desk #gout{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){#take li{animation:none;opacity:1}}
 </style>
 </head>
@@ -56,9 +58,11 @@ a,button{cursor:pointer}
     <li>In the GQA paper's tests, GQA came close to MHA quality at close to MQA speed.</li>
   </ul><nav id="tnav"></nav></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
+  <div id="try" class="zone" hidden></div>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
+<script src="../shell.js"></script>
 <script>
 'use strict';
 // palette from lessons/attention.html; toy sizes: 8 heads, d_k = 3 numbers per k or v, the toy sentence's 5 tokens
@@ -141,7 +145,7 @@ const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 // the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size
 const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 400], cap: [0, H - 296, W, 212], bar: [0, H - 84, W, 84] });
 const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 132], bar: [W - 340, H - 84, 340, 84] });
-let L, S = 1, DPR = 1, MAIN;
+let L, S = 1, DPR = 1, MAIN, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside a wider laptop stage
 // landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
 function topChips(land, W) {
   const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
@@ -152,18 +156,20 @@ function topChips(land, W) {
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  L = vw > vh ? LAND(vw, vh) : PORT(vw, vh);
+  const desk = deskOn(vw, vh);
+  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true); else { deskOff(); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w, h] = L.stage, [w1, h1] = L.land ? [860, 674] : [480, 596];
+  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = L.desk ? [720, 470] : L.land ? [860, 674] : [480, 596]; // laptop: a compact frame, scaled up
   S = clamp(Math.min(w / w1, h / h1), 1, 1.3); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
-  L.take = L.land ? L.stage : [0, y, vw, h + L.cap[3]]; L.canvas = [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take']) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
+  L.take = L.land ? L.stage : desk ? [0, y, vw, L.capY[1] + L.cap[3] - y] : [0, y, vw, h + L.cap[3]]; L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', ...desk ? ['try', 'why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   app.classList.toggle('land', !!L.land);
   topChips(L.land, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(sw * S * DPR); cv.height = Math.round(sh * S * DPR);
+  cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
   MAIN = [12, 60, sw - 24, sh - 66];
-  showChip(); render();
+  setCaption(); showChip(); render();
 }
 
 // ---------- geometry for a resting state; beats interpolate between two of these ----------
@@ -172,7 +178,8 @@ function geo(X) {
   const [bx, by, bw, bh] = MAIN, g = X.g, gs = X.gs, st = bw / NH;
   const r = Math.min(st * .36, 15), bwK = Math.min(st * .78, 36), bhK = Math.min(bwK * .6, 22), kvH = 2 * bhK + 2;
   const lw = 40, hdr = 20, cnt = 26, fixed = 2 * r + kvH + hdr + cnt, c = Math.max(4, Math.min(18, (bw - lw - 6) / 16.5, (bh - fixed - 40) / 5));
-  const free = bh - fixed - 5 * c, qy = by + r, kvY = qy + r + free * .55, shY = kvY + kvH + free * .45 + hdr, x0 = bx + lw, cx = bx + bw / 2;
+  const free = bh - fixed - 5 * c, qy = by + r, kvY = qy + r + free * .55, shY = kvY + kvH + free * .45 + hdr, cx = bx + bw / 2;
+  const x0 = app.classList.contains('desk') ? Math.max(bx + lw, cx - 8 * c - 2) : bx + lw; // laptop: the full-size (MHA) shelf sits centered
   const q = Array.from({ length: NH }, (_, i) => ({ x: X.one ? cx : bx + (i + .5) * st, y: qy }));
   const members = (i, gg) => q.filter((_, j) => grp(j, gg) === grp(i, gg));
   const kv = q.map((_, i) => { const x = members(i, g).reduce((s, m) => s + m.x, 0) / members(i, g).length - bwK / 2; return { kx: x, ky: kvY, vx: x, vy: kvY + bhK + 2 }; });
@@ -203,8 +210,8 @@ function text(str, x, y, px, color, { align = 'center', weight = 700, kind = 'la
   ctx.font = fontPx(px, weight); ctx.fillText(str, x0, y);
   if (sub) { ctx.font = fontPx(sp, weight); ctx.fillText(sub, x0 + w1 + 1, y + px * .3); }
   ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = r.width / L.stage[2];
-  texts.push({ s: str + sub, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sub ? sp : px) * k });
+  const r = cv.getBoundingClientRect(), k = S;
+  texts.push({ s: str + sub, kind, x: r.left + OX + box[0] * k, y: r.top + OY + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sub ? sp : px) * k });
   return w;
 }
 const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
@@ -265,10 +272,11 @@ function render() {
   if (!MAIN) return;
   const { s, G, la, n } = scene(), f = fl(), W = L.stage[2];
   texts = [];
-  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, L.stage[3]);
+  OY = OY0 + deskCap(L, !!f.b.pick);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   if (f.si === STEPS.length - 1) return;
-  text('toy numbers', W - 12, 16, 14, GREY, { align: 'right', weight: 500, kind: 'toy' });
+  toyLabel(ctx, DPR, texts);
   // heading: changes with the beat, in the color of the quantity in focus
   const prev = FLAT[cur - 1]?.b.h, x = lin(RM.matches ? 1 : p, 0, .12);
   if (prev && prev[0] !== f.b.h[0] && x < 1) text(prev[0], W / 2, 40, 18, prev[1], { weight: 800, alpha: 1 - 2 * x, kind: 'heading' });
@@ -287,11 +295,12 @@ function setCaption() {
   $('beatname').textContent = `Step ${f.si + 1}/${STEPS.length} · ${st.name}`;
   $('dots').innerHTML = st.beats.length > 1 ? st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('') : '';
   $('say').innerHTML = f.b.say;
+  const desk = app.classList.contains('desk'); $('try').hidden = !(desk && f.b.pick); if (desk) $('formula').innerHTML = '';
   if (f.b.pick) {
-    $('formula').innerHTML = `<div class="pick" role="group" aria-label="KV heads">KV heads ${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}</button>`).join('')}</div><span id="gout"></span>`;
+    $(desk ? 'try' : 'formula').innerHTML = `<div class="pick" role="group" aria-label="KV heads">KV heads ${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}</button>`).join('')}</div><span id="gout"></span>`;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
     pickOut();
-  } else $('formula').innerHTML = f.b.f || (f.si === STEPS.length - 1 ? `<nav>${NAV}</nav>` : '');
+  } else $('formula').innerHTML = f.b.f || (f.si === STEPS.length - 1 && !desk ? `<nav>${NAV}</nav>` : '');
   $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;
   setPlay();
 }
