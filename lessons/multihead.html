@@ -1,0 +1,465 @@
+<!doctype html>
+<!-- Lesson: multi-head attention. One fixed full-screen "game canvas" app (layout from lab/game-attention.html).
+     Every number on screen comes from one real computation (see head() below), on the toy sentence of lessons/attention.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Multi-head attention, step by step</title>
+<link rel="stylesheet" href="../ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
+body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
+#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
+.zone{position:absolute;box-sizing:border-box}
+a{cursor:pointer}
+#top{display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;border-bottom:1px solid #ffffff14;font:600 15px/1 system-ui,sans-serif;white-space:nowrap}
+#top a.home{color:#c9ced4;text-decoration:none;padding:12px 4px}
+#top .crumb{color:#8a929c;overflow:hidden;text-overflow:ellipsis}
+#top .crumb b{color:#ececec}
+#top .sp{flex:1}
+#top a.where{color:#8a929c;font-size:14px;padding:12px 6px;text-decoration:underline}
+#top a.where:hover,#top a.home:hover{color:#fff}
+#close{width:44px;height:44px;display:grid;place-items:center;color:#ececec;text-decoration:none;font-size:22px;border-radius:12px}
+#close:hover,#close:focus-visible{background:#ffffff14}
+#chips{display:flex;gap:6px;align-items:center;justify-content:center;padding:0 10px}
+#chips button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff26;background:#14191f;color:#9aa3ad;font:700 16px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#chips button.seen{color:#ececec}
+#chips button[aria-current=step]{color:#0b0d10;background:#ececec;border-color:#ececec}
+#stage{display:block;cursor:default}
+#take{display:none;padding:10px 14px;overflow:hidden;flex-direction:column;gap:8px}
+#take.on{display:flex}
+#take ol{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:k}
+#take.wide ol{grid-template-columns:1fr 1fr}
+#take li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
+#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:#F4D345}
+#take .nav{display:flex;flex-wrap:wrap;gap:8px}
+#take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 16px/1.2 system-ui,sans-serif}
+#take .nav a.next{border-color:#5CD0B3}
+#take .nav span{border-style:dashed;color:#9aa3ad}
+#cap{padding:10px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+#cap .head{display:flex;align-items:center;gap:8px;font:700 15px/1 system-ui,sans-serif;color:#c9ced4;white-space:nowrap}
+#app sub{font-size:14px;line-height:0}
+#cap .dots{display:flex;gap:6px;margin-left:auto}
+#cap .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff26}
+#cap .dots i.on{background:#ececec}
+#cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
+#cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:5px 10px}
+#cap .f:empty{display:none}
+.nw{white-space:nowrap}
+.k-h1{color:#FF79B4}.k-h2{color:#83C167}
+#bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
+#bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#bar button#play{flex:1.4;border-color:#F4D34599}
+#bar button:active{background:#252d36}
+#bar button:disabled{opacity:.35;cursor:default}
+#scrim{position:absolute;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:#171c22;border-radius:18px 18px 0 0;border-top:1px solid #ffffff26;padding:10px 16px 20px;box-sizing:border-box;transform:translateY(105%);transition:transform .25s}
+#app.sheet #scrim{opacity:1;pointer-events:auto}
+#app.sheet #sheet{transform:none}
+#sheet .row{display:flex;align-items:center;gap:8px}
+#sheet h2{flex:1;margin:0;font:700 17px/1.3 system-ui,sans-serif}
+#sheet .x{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff14;color:#ececec;font-size:20px;cursor:pointer}
+#sheet .v{font:800 34px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:6px 0}
+#sheet .f{font:500 16px/1.5 system-ui,sans-serif;color:#c9ced4;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){#sheet,#scrim{transition:none}}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<div id="app">
+  <header id="top" class="zone"><a class="home" href="../index.html">Home</a><span class="crumb">› Part 1 › <b>Multi-head</b></span><span class="sp"></span><a class="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model">Map</a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
+  <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
+  <canvas id="stage" class="zone" aria-label="Animated picture for this step. Tap a token or a cell to explore. Swipe for next or previous beat."></canvas>
+  <section id="take" class="zone" aria-label="Takeaways"><ol>
+    <li><span>One head gives <b class="k-w">one</b> mix that adds up to 100%.</span></li>
+    <li><span>Multi-head cuts the width into <b class="k-h1">heads</b>, each with its <b class="k-h2">own</b> W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub> and pattern.</span></li>
+    <li><span>Head outputs join back to full width. <b class="k-out">W<sub>O</sub></b> mixes them.</span></li>
+    <li><span>Same width, same weights, same cost. GPT‑2: 768 = 12 × 64.</span></li>
+  </ol><div class="nav" id="tnav"></div></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
+  <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="row"><h2 id="sh-t"></h2><button class="x" id="sh-x" aria-label="Close">✕</button></div><div class="v" id="sh-v"></div><div class="f" id="sh-f"></div></div>
+</div>
+<script src="../topics.js"></script>
+<script>
+'use strict';
+// ---------- palette and toy numbers ----------
+const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', WHITE = '#ECECEC', GREY = '#8a929c', BG = '#0b0d10', H1 = '#FF79B4', H2 = '#83C167';
+const HC = [H1, H2];
+// Same sentence and inputs as lessons/attention.html.
+const TOK = ['The', 'cat', 'sat', 'on', 'the'], QI = 4, X0 = [[0.1, -0.2, 1.0, 0.3], [1.0, 0.1, -0.1, 0.5], [0.2, 1.0, 0.0, -0.4], [-0.3, 0.4, 0.2, 0.8], [0.1, -0.1, 0.9, -0.6]];
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, a, k) => s + a * B[k][j], 0)));
+function softmaxRows(Q, K, dk) { // causal, scaled
+  return Q.map((q, i) => { const s = K.map(k => q.reduce((t, a, d) => t + a * k[d], 0) / Math.sqrt(dk)), m = Math.max(...s.slice(0, i + 1)), e = s.map((v, j) => j <= i ? Math.exp(v - m) : 0), z = e.reduce((a, b) => a + b); return e.map(v => v / z); });
+}
+// The lesson's single head (d_k = 3): its weights for "the" are the recap picture.
+const W1 = { WQ: [[0.3, -0.6, 0.8], [1.6, 0.5, -0.3], [-0.5, 0.9, 0.2], [0.6, 0.3, -0.8]], WK: [[1.7, 0.3, -0.5], [-0.3, 0.6, 0.9], [0.2, 1.1, -0.6], [0.5, -0.8, 0.3]] };
+const ONE = softmaxRows(mm(X0, W1.WQ), mm(X0, W1.WK), 3)[QI];
+// Multi-head: d_model = 4, h = 2, d_head = 2. Columns 1-2 of each 4×4 matrix belong to head 1, columns 3-4 to head 2.
+// Toy weights fitted offline so head 1 favors the subject "cat" and head 2 the previous token.
+const WQ = [[0, -1.5, -0.6, -1.4], [-0.3, 1.5, -0.3, 1.3], [-1.2, 1.5, -1.1, -0.9], [-0.7, -0.3, 1.4, -0.6]];
+const WK = [[-1.5, 1.3, 1.5, 1.4], [0.5, 0, 1.3, 0.3], [0.1, -1.2, 1.6, -0.9], [0.2, 1, -1.5, 1.6]];
+const WV = [[0.8, -0.3, 0.5, 0.2], [0.2, 0.9, -0.4, 0.6], [-0.5, 0.3, 0.7, -0.2], [0.4, 0.6, -0.2, 0.9]];
+const WO = [[0.6, -0.2, 0.3, 0.1], [0.1, 0.5, -0.4, 0.3], [-0.3, 0.2, 0.7, 0.4], [0.4, 0.1, 0.2, -0.5]];
+const Q = mm(X0, WQ), K = mm(X0, WK), V = mm(X0, WV), cut = (M, h) => M.map(r => r.slice(2 * h, 2 * h + 2));
+const HEADS = [0, 1].map(h => { const A = softmaxRows(cut(Q, h), cut(K, h), 2), v = cut(V, h); return { A, v, Z: mm(A, v) }; });
+const CAT = HEADS[0].Z.map((z, i) => [...z, ...HEADS[1].Z[i]]), OUT = mm(CAT, WO);
+const Z1 = HEADS[0].Z[QI], Z2 = HEADS[1].Z[QI], C4 = CAT[QI], O4 = OUT[QI];
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const ease = t => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
+const fmt = v => { const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); };
+const fp = v => Math.round(v * 100) < 0 ? `(${fmt(v)})` : fmt(v);
+const pct = v => Math.round(v * 100) + '%';
+const r2 = v => Math.round(v * 100) / 100;
+const B = (c, s) => `<b class="${c}">${s}</b>`;
+const sub = s => `<sub>${s}</sub>`;
+const THE = B('k-q', '“the”');
+// a worked dot product with the rounded numbers on screen; "≈" when they do not reproduce the shown result exactly
+const dotEq = (a, ca, b, cb, v, c) => { const ok = fmt(a.reduce((s, x, k) => s + r2(x) * r2(b[k]), 0)) === fmt(v);
+  return `${a.map((x, k) => B(ca, fp(x)) + '×' + B(cb, fp(b[k]))).join(' + ')} ${ok ? '=' : '≈'} ${B(c, fmt(v))}`; };
+const pctList = (w, c) => w.map((v, j) => `${TOK[j]} ${B(c, pct(v))}`).join(' · ') + (w.reduce((s, v) => s + Math.round(v * 100), 0) === 100 ? '' : ' (rounded)');
+const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
+
+// ---------- layout: fixed logical zones, scaled uniformly (portrait never scales below 1, so text stays ≥ 14px) ----------
+const $ = id => document.getElementById(id);
+const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
+let L, S = 1, DPR = 1, SW = 390, SH = 400;
+function layout() {
+  const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
+  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
+  if (vw > vh) { // landscape: stage on the left, steps + caption + controls on the right
+    const H = vh < 560 ? 390 : 560, W = clamp(vw * H / vh, 700, 1100), R = H < 560 ? 330 : 400, ch = 52, bar = 84;
+    L = { W, H, top: [0, 0, W, 46], stage: [0, 46, W - R, H - 46], chips: [W - R, 46, R, ch], cap: [W - R, 46 + ch, R, H - 46 - ch - bar], bar: [W - R, H - bar, R, bar] };
+  } else {
+    const W = Math.min(390, vw), H = clamp(vh * W / vw, 620, 900);
+    L = { W, H, top: [0, 0, W, 46], chips: [0, 46, W, 52], stage: [0, 98, W, H - 98 - 196 - 76], cap: [0, H - 272, W, 196], bar: [0, H - 76, W, 76] };
+  }
+  S = Math.min(vw / L.W, vh / L.H);
+  app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
+  app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  const [x, y, w, h] = L.stage; Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  $('take').classList.toggle('wide', w > h); SW = w; SH = h; DPR = devicePixelRatio || 1;
+  cv.width = Math.round(SW * S * DPR); cv.height = Math.round(SH * S * DPR);
+  render();
+}
+
+// ---------- drawing primitives; every text box is recorded (client px) for the checker ----------
+let texts = [], hits = [];
+const font = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '', bg = false, kind = 'label' } = {}) {
+  if (alpha < .05) return 0;
+  ctx.font = font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .72);
+  ctx.font = font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.globalAlpha = alpha;
+  if (bg) { rr(x0 - 4, y - h / 2, w + 8, h, 6); ctx.fillStyle = BG; ctx.fill(); }
+  ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = font(px, weight); ctx.fillText(str, x0, y);
+  if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .32); }
+  ctx.globalAlpha = 1;
+  const r = cv.getBoundingClientRect(), k = r.width / SW;
+  texts.push({ s: str + subStr, kind, x: r.left + x0 * k, y: r.top + (y - h / 2) * k, w: w * k, h: h * k, px: Math.min(px, subStr ? sp : px) * k });
+  return w;
+}
+// a vector as a row of cells, numbers inside when there is room; outline per cell (lane colors)
+function cells(cx, cy, v, cs, { alpha = 1, outline, gap = 0, gapAt = -1, nums = true, hit } = {}) {
+  const n = v.length, x0 = cx - (n * cs + (gapAt >= 0 ? gap : 0)) / 2, out = [];
+  v.forEach((val, j) => {
+    const x = x0 + j * cs + (gapAt >= 0 && j >= gapAt ? gap : 0), y = cy - cs / 2;
+    ctx.globalAlpha = alpha; rr(x + 2, y + 2, cs - 4, cs - 4, 7);
+    ctx.fillStyle = rgba(val >= 0 ? BLUE : RED, .18 + .4 * Math.min(1, Math.abs(val) / 1.5)); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = outline ? (Array.isArray(outline) ? outline[j] : outline) : rgba(WHITE, .25); ctx.stroke();
+    if (nums && cs >= 50) text(fmt(val), x + cs / 2, cy, 15, WHITE, { weight: 700, alpha, kind: 'cell' });
+    if (hit && alpha > .6) hits.push({ ...hit, j, b: [x, y, cs, cs] });
+    out.push([x + cs / 2, cy]);
+  });
+  ctx.globalAlpha = 1; return out;
+}
+// the sentence as chips; returns chip centers
+function tokens(y, { q = QI, alpha = 1, glow = -1, tap = false } = {}) {
+  const sp = Math.min(SW - 16, 460) / 5, cw = sp - 8, xs = TOK.map((_, i) => SW / 2 + (i - 2) * sp);
+  xs.forEach((x, i) => {
+    ctx.globalAlpha = alpha; rr(x - cw / 2, y - 18, cw, 36, 10); ctx.fillStyle = i === q ? rgba(TEAL, .18) : '#ffffff0d'; ctx.fill();
+    ctx.lineWidth = i === q || i === glow ? 2 : 1; ctx.strokeStyle = i === q ? TEAL : i === glow ? WHITE : '#ffffff33'; ctx.stroke();
+    text(TOK[i], x, y, 16, i === q ? TEAL : WHITE, { alpha, kind: 'token' });
+    if (tap && i > 0) hits.push({ kind: 'tok', i, b: [x - cw / 2, y - 22, cw, 44] });
+  });
+  ctx.globalAlpha = 1; return { xs, sp };
+}
+// attention from the query to each visible token as arcs: thickness = weight; label at the arc top when the weight is not tiny
+function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
+  const lab = [];
+  for (let j = 0; j <= q; j++) {
+    const a = w[j] * grow, d = q - j; if (grow <= 0) continue;
+    const h = d ? maxH * (.1 + .9 * d / 4) : maxH * .2, y0 = y - dir * 20;
+    ctx.globalAlpha = .25 + .75 * Math.min(1, w[j] * 1.6) * grow; ctx.strokeStyle = color; ctx.lineWidth = 1.2 + 13 * a; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (d) { ctx.moveTo(xs[q], y0); ctx.quadraticCurveTo((xs[q] + xs[j]) / 2, y0 - dir * 2 * h, xs[j], y0); }
+    else { ctx.moveTo(xs[q] - 9, y0); ctx.bezierCurveTo(xs[q] - 16, y0 - dir * h * 1.3, xs[q] + 16, y0 - dir * h * 1.3, xs[q] + 9, y0); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    if (w[j] >= .08) lab.push([pct(w[j]), d ? (xs[q] + xs[j]) / 2 : xs[q], y0 - dir * (h + 4 + 13 * a / 2 + 12)]);
+  }
+  for (const [s, x, ly] of lab) text(s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 800 });
+}
+function brace(x0, x1, y, label, color, alpha, sub, below = false) {
+  if (alpha < .05) return;
+  const d = below ? 1 : -1; ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x0, y - d * 6); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - d * 6); ctx.stroke(); ctx.globalAlpha = 1;
+  text(label, (x0 + x1) / 2, y + d * 14, 15, color, { alpha, subStr: sub });
+}
+function arrowDown(x, y0, y1, a = .5) { ctx.globalAlpha = a; ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.moveTo(x - 6, y1 - 7); ctx.lineTo(x, y1); ctx.lineTo(x + 6, y1 - 7); ctx.stroke(); ctx.globalAlpha = 1; }
+
+// ---------- the lesson: steps of beats. draw(Bt) gets Bt(i) = progress of beat i (1 once passed, 0 before) ----------
+let userQ = null; // step 3 "try it": the token the learner tapped
+const STEPS = [
+  { id: 'one-head', name: 'One head', beats: [
+    { say: () => `Recap: one head. ${THE} spreads its ${B('k-w', 'attention')} over itself and earlier tokens.`, f: () => `${pctList(ONE, 'k-w')} (attention lesson)` },
+    { say: () => `Laid end to end, the ${B('k-w', 'weights')} fill one bar: 100%. One head gives just one mix.`, f: () => `More for one token means less for the others.` },
+  ], draw(Bt) {
+    const y = SH * .58, { xs, sp } = tokens(y), maxH = Math.min(y - 70, 150);
+    arcs(xs, y, ONE, YELLOW, 1, maxH, ease(lin(Bt(0), .1, .7)));
+    // beat 2: each weight drops from its token into one 100% bar
+    const u = ease(lin(Bt(1), .05, .7)), bw = sp * 5 - 16, bx = SW / 2 - bw / 2, by = y + 70; let acc = 0;
+    if (Bt(1) <= 0) return;
+    ONE.forEach((w, j) => {
+      const x = lerp(xs[j] - w * bw / 2, bx + acc * bw, u), yy = lerp(y + 30, by, u);
+      ctx.globalAlpha = lin(Bt(1), 0, .15); rr(x + 1, yy - 13, Math.max(2, w * bw - 2), 26, 5); ctx.fillStyle = rgba(YELLOW, .3 + .6 * w / .4); ctx.fill();
+      if (w * bw > 40) text(TOK[j], x + w * bw / 2, yy, 14, '#111', { alpha: lin(u, .8, 1), weight: 700 });
+      acc += w;
+    });
+    ctx.globalAlpha = 1;
+    brace(bx, bx + bw, by + 22, '100%', YELLOW, lin(Bt(1), .75, 1), '', true);
+  } },
+  { id: 'split', name: 'Split the width', beats: [
+    { say: () => `Each token is a vector of width 4. ${B('k-q', 'q = x × W<sub>Q</sub>')} keeps width 4.`, f: () => `x${sub('the')} = (${X0[QI].map(fmt).join(', ')}) · ${B('k-q', 'q')}${sub('the')} = ${vec(Q[QI], 'k-q')}` },
+    { say: () => `Cut it into ${B('k-h1', 'head 1')} and ${B('k-h2', 'head 2')}: 2 numbers each. Keys and values split the same way.`, f: () => `d${sub('head')} = d${sub('model')} ÷ h = 4 ÷ 2 = 2` },
+    { say: () => `Real GPT-2 small: width 768, cut into 12 heads of 64.`, f: () => `768 = 12 × 64. The width stays the same; it is only shared out.` },
+  ], draw(Bt) {
+    const ty = 46, { xs } = tokens(ty, { alpha: .9 }), cs = Math.min(58, (SW - 110) / 4.5), cx = SW / 2;
+    const yx = Math.max(ty + 90, SH * .27), yq = yx + cs + 56, g = 26 * ease(lin(Bt(1), .1, .5));
+    ctx.globalAlpha = .5; ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xs[QI], ty + 20); ctx.quadraticCurveTo(xs[QI], yx - cs / 2 - 8, cx + 2 * cs, yx - cs / 2 - 4); ctx.stroke(); ctx.globalAlpha = 1;
+    text('x', cx - 2 * cs - 14, yx, 18, WHITE, { align: 'right', subStr: 'the' });
+    cells(cx, yx, X0[QI], cs, { hit: { kind: 'x' } });
+    const qa = lin(Bt(0), .3, .7);
+    arrowDown(cx, yx + cs / 2 + 6, yq - cs / 2 - 6, .5 * qa);
+    text('× W', cx + 12, (yx + yq) / 2, 16, TEAL, { align: 'left', subStr: 'Q', alpha: qa });
+    text('q', cx - 2 * cs - g / 2 - 14, yq, 18, TEAL, { align: 'right', subStr: 'the', alpha: qa });
+    cells(cx, yq, Q[QI], cs, { alpha: qa, gap: g, gapAt: 2, outline: Bt(1) > .1 ? [H1, H1, H2, H2] : TEAL, hit: { kind: 'q' } });
+    const s = lin(Bt(1), .45, .8), x0 = cx - 2 * cs - g / 2;
+    brace(x0 + 3, x0 + 2 * cs - 3, yq + cs / 2 + 8, 'head 1', H1, s, '', true);
+    brace(x0 + 2 * cs + g + 3, x0 + 4 * cs + g - 3, yq + cs / 2 + 8, 'head 2', H2, s, '', true);
+    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yx - cs / 2 - 8, 'width 4', WHITE, lin(Bt(0), .1, .4) * (1 - .6 * s));
+    // beat 3: GPT-2's real width as one long bar, shared out to 12 heads
+    const r = lin(Bt(2), .05, .8); if (Bt(2) <= 0) return;
+    const by = Math.min(SH - 46, yq + cs / 2 + 74), bw = SW - 40, bx = 20, n = 12, gg = 3 * ease(lin(Bt(2), .4, .8));
+    for (let i = 0; i < n; i++) { const w = (bw - gg * (n - 1)) / n, x = bx + i * (w + gg), show = clamp(r * n - i); if (show <= 0) continue; ctx.globalAlpha = show; rr(x, by - 11, w, 22, 4); ctx.fillStyle = rgba(HC[i % 2], .65); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    text('GPT-2: 768 wide = 12 heads × 64', SW / 2, by + 28, 15, WHITE, { alpha: lin(Bt(2), .6, 1) });
+  } },
+  { id: 'patterns', name: 'Two patterns', beats: [
+    { say: () => `${B('k-h1', 'Head 1')} scores with its own 2 numbers. ${THE} looks mostly at “cat”, the subject.`, f: () => `${B('k-h1', 'head 1')}: ${pctList(HEADS[0].A[QI], 'k-h1')}` },
+    { say: () => `${B('k-h2', 'Head 2')}, same sentence, own weights: ${THE} looks at “on”, the previous token.`, f: () => `${B('k-h2', 'head 2')}: ${pctList(HEADS[1].A[QI], 'k-h2')}` },
+    { dur: 7, say: () => `Every token, two patterns at once. ${B('k-h2', 'Head 2')} always favors the previous token. Tap a token.`, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-h1', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-h2', pct(Math.max(...HEADS[1].A[q])))}`; } },
+  ], draw(Bt) {
+    const q = Bt(2) > 0 ? curQ() : QI, y = SH * .5, { xs } = tokens(y, { q, tap: Bt(2) > 0 }), maxH = Math.min(y - 70, 140);
+    arcs(xs, y, HEADS[0].A[q], H1, 1, maxH, ease(lin(Bt(0), .1, .7)), q);
+    arcs(xs, y, HEADS[1].A[q], H2, -1, maxH, ease(lin(Bt(1), .1, .7)), q);
+    text('head 1', 10, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
+    text('head 2', 10, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
+  } },
+  { id: 'mix', name: 'Mix per head', beats: [
+    { say: () => `${B('k-h1', 'Head 1')} mixes its 2-wide ${B('k-v', 'values')} with its weights: “cat” counts most.`, f: () => `${B('k-h1', 'z₁')} = Σ ${B('k-h1', 'a')}${sub('j')} ${B('k-v', 'v')}${sub('j')} = ${vec(Z1, 'k-h1')}` },
+    { say: () => `${B('k-h2', 'Head 2')} does the same with its own values: “on” counts most.`, f: () => `${B('k-h2', 'z₂')} = Σ ${B('k-h2', 'a')}${sub('j')} ${B('k-v', 'v')}${sub('j')} = ${vec(Z2, 'k-h2')}` },
+  ], draw(Bt) {
+    const ty = 46, { xs, sp } = tokens(ty), pc = Math.min(26, (sp - 12) / 2), czs = Math.min(56, (SW - 60) / 4.6), yz = SH - czs / 2 - 34;
+    [0, 1].forEach(h => {
+      const P = Bt(h); if (P <= 0) return;
+      const A = HEADS[h].A[QI], vv = HEADS[h].v, wmax = Math.max(...A), yv = ty + 58 + h * (pc + 34), zx = SW / 2 + (h ? 1 : -1) * (czs + 14);
+      const show = lin(P, 0, .2), weigh = ease(lin(P, .2, .45)), fly = ease(lin(P, .45, .85)), land = lin(P, .82, 1);
+      xs.forEach((x, j) => {
+        const a = show * (1 - .7 * weigh * (1 - A[j] / wmax));
+        if (land > 0) { // what stays: one line per token into z, as thick as its weight
+          ctx.globalAlpha = land * (.25 + .75 * A[j] / wmax) * (h ? 1 : 1 - .6 * Bt(1)); ctx.strokeStyle = HC[h]; ctx.lineWidth = 1 + 12 * A[j]; ctx.lineCap = 'round';
+          const y2 = ty + 58 + pc * 1.5 + 58, xo = x + (h ? 6 : -6); ctx.beginPath(); ctx.moveTo(xo, y2); ctx.quadraticCurveTo(xo, yz - czs, zx, yz - czs / 2 - 6); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        cells(x, yv, vv[j], pc, { alpha: a, outline: HC[h], nums: false, hit: { kind: 'v', h, i: j } });
+        text(pct(A[j]), x, yv + pc / 2 + 12, 14, HC[h], { alpha: show, weight: 750 });
+        if (fly > 0 && fly < 1) cells(lerp(x, zx, fly), lerp(yv, yz, fly), vv[j], lerp(pc, czs, fly), { alpha: A[j] / wmax * (1 - land), outline: HC[h], nums: false });
+      });
+      cells(zx, yz, HEADS[h].Z[QI], czs, { alpha: land, outline: HC[h], hit: { kind: 'z', h } });
+      text('z', zx, yz + czs / 2 + 14, 16, HC[h], { alpha: land, subStr: String(h + 1) });
+    });
+  } },
+  { id: 'combine', name: 'Join and mix', beats: [
+    { say: () => `Join the head outputs side by side: ${B('k-h1', '2')} + ${B('k-h2', '2')} = width 4 again.`, f: () => `concat = ${vec(C4, 'k-out')}` },
+    { say: () => `${B('k-out', 'W<sub>O</sub>')} mixes all 4 back into width 4. Lines: ${B('k-pos', 'positive')} and ${B('k-neg', 'negative')} weights.`, f: () => `out${sub('the')} = concat × ${B('k-out', 'W<sub>O</sub>')} = ${vec(O4, 'k-out')}` },
+    { say: () => `Each output number blends ${B('k-h1', 'head 1')} and ${B('k-h2', 'head 2')}. Here is the first one.`, f: () => `out₁ = ${dotEq(C4, 'k-tok', WO.map(r => r[0]), 'k-out', O4[0], 'k-out')}` },
+  ], draw(Bt) {
+    const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
+    cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2], hit: { kind: 'c' } });
+    const la = 1 - lin(Bt(0), .5, .8);
+    text('z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { alpha: la, subStr: '1' }); text('z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { alpha: la, subStr: '2' });
+    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yc - cs / 2 - 8, 'width 4', WHITE, lin(Bt(0), .7, 1));
+    const m = ease(lin(Bt(1), .05, .6)); if (Bt(1) <= 0) return;
+    const yo = SH - cs / 2 - 36, y0 = yc + cs / 2 + 6, y1 = yo - cs / 2 - 6, X = j => cx + (j - 1.5) * cs, sel = Bt(2) > 0 ? ease(lin(Bt(2), 0, .3)) : 0;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const w = WO[i][j], yy = lerp(y0, y1, m);
+      ctx.globalAlpha = (.35 + .6 * Math.abs(w)) * (j === 0 ? 1 : 1 - .8 * sel); ctx.strokeStyle = w >= 0 ? BLUE : RED; ctx.lineWidth = 1 + 6 * Math.abs(w);
+      ctx.beginPath(); ctx.moveTo(X(i), y0); ctx.bezierCurveTo(X(i), lerp(y0, yy, .5), X(j), lerp(y0, yy, .5), lerp(X(i), X(j), m), yy); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2, 16, YELLOW, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5) });
+    cells(cx, yo, O4, cs, { alpha: lin(Bt(1), .6, .9), outline: [YELLOW, ...[1, 2, 3].map(() => rgba(YELLOW, .5 + .5 * (1 - sel)))], hit: { kind: 'o' } });
+    text('out', cx, yo + cs / 2 + 16, 16, YELLOW, { subStr: 'the', alpha: lin(Bt(1), .6, .9) });
+  } },
+  { id: 'cost', name: 'Same cost', beats: [
+    { say: () => `One big head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each.`, f: () => `3 × 4 × 4 = 48 weights` },
+    { say: () => `Two heads just take the columns in two lanes: same 48 weights, same work.`, f: () => `2 × 3 × (4×2) = 48 weights · scores: 2 × (5×5×2) = 100 multiplies, as 5×5×4` },
+    { say: () => `GPT-2 small: 12 lanes of 64 in each 768-wide matrix. Same size as one big head.`, f: () => `3 × 768 × 768 ≈ 1.77 million weights per layer, one head or 12` },
+  ], draw(Bt) {
+    const c = Math.min(26, (SW - 40) / 17), gap = 2 * c, sq = 4 * c, x0 = SW / 2 - (3 * sq + 2 * gap) / 2, y0 = SH * .42 - sq / 2, sp = 6 * ease(lin(Bt(1), .1, .5)), many = ease(lin(Bt(2), .1, .7));
+    const tint = ease(lin(Bt(1), .1, .5));
+    [['W', 'Q', TEAL], ['W', 'K', '#B189FF'], ['W', 'V', '#FF862F']].forEach(([t, s, col], m) => {
+      const x = x0 + m * (sq + gap);
+      text(t, x + sq / 2, y0 - 22, 17, col, { subStr: s });
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const cx = x + j * c + (j >= 2 ? sp / 2 : -sp / 2) * (1 - many), cy = y0 + i * c;
+        rr(cx + 1, cy + 1, c - 2, c - 2, 3); ctx.fillStyle = rgba(tint ? HC[j >> 1] : WHITE, .4 + .25 * tint * (1 - many)); ctx.globalAlpha = 1 - many; ctx.fill();
+      }
+      if (many > 0) for (let k = 0; k < 12; k++) { ctx.globalAlpha = many; ctx.fillStyle = rgba(HC[k % 2], .6); ctx.fillRect(x + k * sq / 12 + .5, y0 + 1, sq / 12 - 1, sq - 2); }
+      ctx.globalAlpha = 1;
+    });
+    const n = Bt(2) > .5 ? '≈ 1.77 M weights' : '48 weights', ly = y0 + sq + 30;
+    text(n, SW / 2, ly, 18, WHITE, { alpha: Bt(2) > .4 && Bt(2) < .6 ? 0 : 1 });
+    const lbl = Bt(2) > .5 ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each';
+    text(lbl, SW / 2, ly + 28, 15, GREY, { alpha: Bt(2) > .4 && Bt(2) < .6 ? 0 : 1 });
+    if (Bt(1) > .3 && Bt(2) < .4) { const x = x0 + 2 * c; text('1', x - c, y0 + sq + 10, 14, H1, { alpha: tint }); text('2', x + c, y0 + sq + 10, 14, H2, { alpha: tint }); }
+  } },
+  { id: 'recap', name: 'Takeaways', beats: [
+    { say: () => `Many heads, many patterns, one shared width.`, f: () => '' },
+  ], draw() {} },
+];
+const argmax = a => a.indexOf(Math.max(...a));
+
+// ---------- state and timeline ----------
+const DUR = 4, HOLD = 1.1;
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let step = 0, beat = 0, p = 0, playing = !RM.matches, last = 0;
+const beatsOf = s => STEPS[s].beats, cur = () => beatsOf(step)[beat], dur = () => cur().dur || DUR;
+const curQ = () => userQ ?? 1 + Math.min(3, Math.floor(clamp(p) * 4)); // step 3 beat 3: query walks cat → the unless tapped
+const atEnd = () => step === STEPS.length - 1;
+function render() {
+  if (!L) return;
+  const t = RM.matches ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
+  texts = []; hits = [];
+  ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, SW, SH);
+  STEPS[step].draw(Bt);
+  if (STEPS[step].id !== 'recap') text('toy numbers', SW - 8, 13, 14, GREY, { align: 'right', weight: 600 });
+}
+function setCaption() {
+  const st = STEPS[step], b = cur();
+  $('beatname').textContent = `${step + 1}/${STEPS.length} · ${st.name}`;
+  $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
+  $('say').innerHTML = b.say(); $('formula').innerHTML = b.f();
+  $('back').disabled = step === 0 && beat === 0;
+  $('next').disabled = atEnd();
+  $('play').textContent = playing ? '❚❚ Pause' : atEnd() ? '↺ Replay' : '▶ Play';
+  $('take').classList.toggle('on', st.id === 'recap');
+  [...$('chips').children].forEach((c, k) => { c.toggleAttribute('aria-current', k === step); if (k === step) c.setAttribute('aria-current', 'step'); c.classList.toggle('seen', k <= step); });
+  history.replaceState(null, '', '#step-' + st.id);
+}
+function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; closeSheet(); setCaption(); render(); }
+function move(d) { // next/back beat, across steps
+  let s = step, b = beat + d;
+  if (b < 0) { if (s === 0) return; s--; b = beatsOf(s).length - 1; } else if (b >= beatsOf(s).length) { if (s === STEPS.length - 1) return; s++; b = 0; }
+  go(s, b, RM.matches ? 1 : 0);
+}
+function togglePlay() {
+  if (!playing && atEnd()) { go(0, 0); playing = !RM.matches; }
+  else { playing = !playing; if (playing && p >= 1 + HOLD / dur()) move(1); }
+  last = performance.now(); setCaption();
+}
+$('back').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('play').onclick = togglePlay;
+STEPS.forEach((s, k) => { const b = document.createElement('button'); b.textContent = k + 1; b.title = s.name; b.setAttribute('aria-label', `Step ${k + 1}: ${s.name}`); b.onclick = () => go(k, 0, RM.matches ? 1 : 0); $('chips').append(b); });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === ' ') { e.preventDefault(); togglePlay(); } else if (e.key === 'Escape') closeSheet(); });
+function tick(now) {
+  if (playing) {
+    p += (now - last) / 1000 / dur();
+    if (p >= 1 + HOLD / dur()) { if (atEnd()) { p = 1; playing = false; setCaption(); } else move(1); }
+    if (STEPS[step].id === 'patterns' && beat === 2) $('formula').innerHTML = cur().f();
+  }
+  last = now; render(); requestAnimationFrame(tick);
+}
+
+// ---------- touch: swipe = next/back beat; tap a token (step 3) or a cell = bottom sheet ----------
+const toLocal = e => { const r = cv.getBoundingClientRect(), k = SW / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+const hitAt = ([x, y]) => hits.find(({ b }) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]);
+let down = null, swiped = false;
+app.addEventListener('pointerdown', e => { down = e.target.closest('button,a,#sheet,#take') ? null : { x: e.clientX, y: e.clientY }; });
+app.addEventListener('pointerup', e => {
+  if (!down) return;
+  const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
+  swiped = Math.hypot(dx, dy) >= 10;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+});
+cv.addEventListener('click', e => {
+  if (swiped) return; const h = hitAt(toLocal(e)); if (!h) return;
+  if (h.kind === 'tok') { userQ = h.i; playing = false; p = 1; setCaption(); return; }
+  openSheet(h);
+});
+cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(toLocal(e)) ? 'pointer' : 'default'; });
+
+const head = h => B(h ? 'k-h2' : 'k-h1', `head ${h + 1}`);
+function explain(hit) { // [title, value, formula html, color]
+  const { kind, j, h } = hit;
+  if (kind === 'x') return [`x for “the”, number ${j + 1}`, X0[QI][j], 'A toy input number, the same as in the attention lesson.', WHITE];
+  if (kind === 'q') return [`q for “the”, number ${j + 1} (${head(j >> 1)})`, Q[QI][j], `x${sub('the')} × column ${j + 1} of W${sub('Q')}:<br>${dotEq(X0[QI], 'k-tok', WQ.map(r => r[j]), 'k-q', Q[QI][j], 'k-q')}`, TEAL];
+  if (kind === 'v') { const v = HEADS[h].v[hit.i]; return [`${head(h)} value of “${TOK[hit.i]}”`, v[j], `v = ${vec(v, 'k-v')}, weight ${B(h ? 'k-h2' : 'k-h1', fmt(HEADS[h].A[QI][hit.i]))}`, HC[h]]; }
+  if (kind === 'z') { const A = HEADS[h].A[QI]; return [`${head(h)} output for “the”, number ${j + 1}`, HEADS[h].Z[QI][j], `Σ a${sub('j')} v${sub('j')} = ${dotEq(A, h ? 'k-h2' : 'k-h1', HEADS[h].v.map(r => r[j]), 'k-v', HEADS[h].Z[QI][j], 'k-out')}`, HC[h]]; }
+  if (kind === 'c') return [`joined, number ${j + 1}`, C4[j], `Numbers 1–2 come from ${head(0)}, 3–4 from ${head(1)}. This one is ${head(j >> 1)}, number ${(j & 1) + 1}.`, HC[j >> 1]];
+  return [`output for “the”, number ${j + 1}`, O4[j], `concat × column ${j + 1} of W${sub('O')}:<br>${dotEq(C4, 'k-tok', WO.map(r => r[j]), 'k-out', O4[j], 'k-out')}`, YELLOW];
+}
+let wasPlaying = false;
+function openSheet(hit) {
+  const [t, v, f, col] = explain(hit);
+  $('sh-t').innerHTML = t; $('sh-v').textContent = fmt(v); $('sh-v').style.color = col; $('sh-f').innerHTML = f;
+  wasPlaying = playing; playing = false; setCaption();
+  app.classList.add('sheet'); $('sh-x').focus();
+}
+function closeSheet() { if (!app.classList.contains('sheet')) return; app.classList.remove('sheet'); if (wasPlaying) { playing = true; last = performance.now(); } wasPlaying = false; setCaption(); }
+$('sh-x').onclick = closeSheet; $('scrim').onclick = closeSheet;
+
+// takeaways: next/previous live topics from the learning path
+{ const n = topicNeighbors('multihead'), a = (t, c) => `<a class="${c}" href="${topicUrl(t)}">Next: ${t.title}</a>`;
+  $('tnav').innerHTML = (n.next ? a(n.next, 'next') : n.upcoming ? `<span>Next: ${n.upcoming.title} (coming later)</span>` : ''); }
+
+// ---------- test hook ----------
+window.proto = {
+  get step() { return step; }, get beat() { return beat; }, get p() { return p; }, get playing() { return playing; },
+  get texts() { return texts; }, get stage() { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
+  steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })),
+  nums: { one: ONE, a1: HEADS[0].A[QI], a2: HEADS[1].A[QI], A2: HEADS[1].A, q: Q[QI], z1: Z1, z2: Z2, out: O4 },
+  seek(s, b, q = 1) { playing = false; go(s, b, q); return texts; },
+  hits: () => { const r = cv.getBoundingClientRect(), k = r.width / SW; return hits.map(h => ({ kind: h.kind, j: h.j, x: r.left + (h.b[0] + h.b[2] / 2) * k, y: r.top + (h.b[1] + h.b[3] / 2) * k })); },
+};
+const m0 = location.hash.match(/^#step-([\w-]+)/), s0 = m0 ? STEPS.findIndex(s => s.id === m0[1]) : -1;
+addEventListener('resize', layout);
+RM.addEventListener?.('change', render);
+go(Math.max(0, s0), 0, RM.matches ? 1 : 0); layout(); last = performance.now(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
