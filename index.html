@@ -15,125 +15,83 @@ header,main,footer{max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-ar
 header{padding-top:calc(48px + env(safe-area-inset-top));text-align:center}
 h1{margin:0;font-size:34px;font-weight:650;letter-spacing:-.01em}
 h1 span{color:var(--blue)}
-header p{margin:8px auto 22px;max-width:620px;color:rgba(236,236,236,.75);font-size:17px}
-.cta{display:inline-block;padding:9px 20px;border-radius:999px;border:1px solid var(--teal);color:#fff;text-decoration:none;font-weight:600;background:rgba(92,208,179,.12);box-shadow:0 0 18px rgba(92,208,179,.25)}
-.cta:focus-visible{outline:none;background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}
-main h2{margin:44px 0 4px;text-align:center;font-size:20px;font-weight:600}
-.lead{margin:0 auto 28px;max-width:620px;text-align:center;color:var(--mute)}
-/* the path: two parts, each a rail of cards that zigzag in learning order */
-#path{counter-reset:stop}
-.part{position:relative;--pc:var(--teal);--pc2:var(--blue)}
-.part2{--pc:var(--violet);--pc2:var(--orange);margin-top:20px}
-.part::before{content:'';position:absolute;left:50%;top:0;bottom:20px;width:2px;margin-left:-1px;background:linear-gradient(var(--pc),var(--pc2) 45%,rgba(255,255,255,.1))}
-.part2::after{content:'';position:absolute;left:50%;margin-left:-1px;top:-40px;height:40px;border-left:2px dashed rgba(255,255,255,.25)}
-.part-head{position:relative;max-width:560px;margin:0 auto 22px;padding:16px 22px 14px;text-align:center;border-radius:16px;border:1px solid var(--pc);background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,0)),#0f1318;box-shadow:0 0 30px color-mix(in srgb,var(--pc) 22%,transparent)}
-.part-no{display:inline-block;padding:2px 12px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0b0d10;background:var(--pc)}
-.part-head h3{margin:8px 0 2px;font-size:21px;font-weight:650}
-.part-head h3 small{font-size:15px;font-weight:500;color:var(--pc)}
-.part-head p{margin:0;color:rgba(236,236,236,.72);font-size:14.5px}
-.rail{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;row-gap:12px}
-.stop{position:relative;grid-row:var(--r)/span 2;counter-increment:stop}
-.stop:nth-child(odd){grid-column:1}.stop:nth-child(even){grid-column:2}
-.stop::before{content:'';position:absolute;top:50%;width:36px;height:2px;background:rgba(255,255,255,.12)}
-.stop::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:#20252c;border:2px solid #3a4049}
-.stop:nth-child(odd)::before{right:-36px}.stop:nth-child(odd)::after{right:-43px}
-.stop:nth-child(even)::before{left:-36px}.stop:nth-child(even)::after{left:-43px}
-.live::before{background:rgba(92,208,179,.5)}
-.live::after{background:var(--teal);border-color:#bff3e5;box-shadow:0 0 12px var(--teal)}
-.fix{margin:7px 0 0;padding:6px 0 0 10px;border-left:2px solid var(--violet);font-size:13.5px;line-height:1.4}
+header p{margin:8px auto 24px;max-width:620px;color:rgba(236,236,236,.75);font-size:17px}
+/* home = an app screen: the tour as a big hero, then chapters of lessons in recommended order */
+.hero{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:center;margin:8px 0 0;padding:18px;border-radius:20px;border:1px solid rgba(92,208,179,.6);background:linear-gradient(135deg,rgba(92,208,179,.1),rgba(88,196,221,.04));box-shadow:0 0 34px rgba(92,208,179,.18);color:inherit;text-decoration:none;transition:box-shadow .2s,transform .2s}
+.hero canvas{width:100%;aspect-ratio:2;border-radius:12px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
+.hero h2{margin:10px 0 6px;font-size:27px;font-weight:650;line-height:1.2}
+.hero p{margin:0 0 12px;color:rgba(236,236,236,.8);font-size:16px}
+.badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#10261f;background:var(--teal)}
+.go{display:inline-flex;align-items:center;min-height:48px;margin-top:14px;padding:0 24px;border-radius:999px;font-size:16px;font-weight:650;color:#10261f;background:var(--teal)}
+.chapter{display:grid;grid-template-columns:250px 1fr;gap:28px;margin-top:44px}
+.chapter-head{align-self:start;position:sticky;top:16px}
+.chapter-no{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.chapter h3{margin:2px 0 4px;font-size:21px;font-weight:650;line-height:1.25}
+.chapter-head p{margin:0;color:rgba(236,236,236,.72);font-size:14.5px}
+.upgrades{margin:52px 0 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.08)}
+.upgrades h2{margin:0;font-size:22px;font-weight:650}.upgrades p{margin:2px 0 0;color:var(--mute)}
+.lessons{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.card{display:flex;gap:16px;align-items:center;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+.card canvas{flex:none;width:168px;height:104px;border-radius:9px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
+.card>div{flex:1;min-width:0}
+.card h4{margin:0;font-size:18px;font-weight:620}
+.card p{margin:3px 0 0;color:rgba(236,236,236,.72);font-size:14px;line-height:1.4}
+.short .card{padding:10px 14px}
+.short .card canvas{width:96px;height:62px}
+.short .card h4{font-size:16px}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;font-size:14px;vertical-align:1px;background:rgba(255,255,255,.08);color:var(--mute)}
+.live .num{background:rgba(92,208,179,.18);color:var(--teal)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:7px;font-size:14px;color:var(--mute)}
+.size{padding:1px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:var(--fg)}
+.deep .size,.hero .size{border-color:rgba(88,196,221,.6);color:var(--blue)}
+.year{color:var(--violet)}
+.tag{margin-left:auto;font-weight:600;color:var(--blue)}
+.fix{margin:7px 0 0;padding:4px 0 0 10px;border-left:2px solid var(--violet);font-size:14px;line-height:1.4}
 .fix span{display:block;color:rgba(236,236,236,.85)}
 .fix b{font-weight:650}.fix .base{color:var(--red)}.fix .up{color:var(--teal)}
-.card{display:flex;gap:14px;align-items:center;height:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
-a.card:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
-.card canvas{flex:none;width:132px;height:88px;border-radius:9px;background:#0e1217;border:1px solid rgba(255,255,255,.06)}
-.card h3{margin:0;font-size:16px;font-weight:600}
-.card p{margin:3px 0 0;color:rgba(236,236,236,.7);font-size:13.5px;line-height:1.4}
-.num{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;font-size:12px;vertical-align:1px;background:rgba(255,255,255,.08);color:var(--mute)}
-.live .num{background:rgba(92,208,179,.18);color:var(--teal)}
-.tag{display:inline-block;margin-top:7px;font-size:12.5px;font-weight:600;color:var(--blue)}
-.later .card canvas{opacity:.5;filter:saturate(.35)}
-.later .tag{color:var(--mute);font-weight:500}
-html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.part-head h3{scroll-margin-top:16px}
-.jump{display:flex;justify-content:center;gap:10px;margin:4px 0 20px}.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.14);color:var(--fg);text-decoration:none;font-size:14px;font-weight:600}.jump a:last-child{border-color:rgba(177,137,255,.5)}
-.start .card{border-color:rgba(92,208,179,.6);box-shadow:0 0 20px rgba(92,208,179,.18)}
-.start .tag{color:var(--teal)}
-.badge{position:absolute;top:-10px;left:14px;z-index:1;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#10261f;background:var(--teal)}
-@media (hover:hover){.cta:hover{background:rgba(92,208,179,.22);box-shadow:0 0 26px rgba(92,208,179,.45)}a.card:hover{border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}}
-footer{margin-top:56px;padding-top:18px;padding-bottom:calc(36px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:13px;text-align:center}
-footer a{color:inherit}
-/* touch screens: 44px targets, 14px text */
-@media (pointer:coarse),(max-width:760px),(max-height:500px){
-  .cta{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;font-size:16px}
-  a.card:active{border-color:var(--blue)}
-  .card p,.tag,.badge,.part-no{font-size:14px}
-  .num{width:26px;height:26px;font-size:14px}
-  footer{font-size:14px}
-  footer a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px}
-}
-/* phones: one column; numbered stops on a rail, open lessons big, coming-later ones compact */
+.later .card{opacity:.6}
+.later .card canvas{filter:saturate(.35)}
+.later .tag{color:var(--mute);font-weight:500;font-style:italic}
+a.card:focus-visible,.hero:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}
+@media (hover:hover){a.card:hover,.hero:hover{border-color:var(--blue);box-shadow:0 0 22px rgba(88,196,221,.3);transform:translateY(-2px)}}
+footer{margin-top:56px;padding-top:18px;padding-bottom:calc(36px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);color:var(--mute);font-size:14px;text-align:center}
+footer a{color:inherit;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px}
+/* phones and small tablets: one column, chapter headers above their lessons, compact cards */
 @media (max-width:760px){
-  header{padding-top:calc(28px + env(safe-area-inset-top))}h1{font-size:28px}header p{font-size:15.5px;margin-bottom:18px}
-  main h2{margin-top:34px}
-  .lead{margin-bottom:22px}
-  #path{padding-left:40px}
-  .part::before{left:-27px;top:14px;bottom:24px}
-  .part2::after{left:-27px;margin:0}
-  .part-head{margin:0 0 14px;padding:12px 14px;text-align:left}
-  .part-head::before{content:'';position:absolute;left:-40px;top:10px;width:28px;height:28px;border-radius:8px;transform:rotate(45deg);background:var(--pc);box-shadow:0 0 16px var(--pc)}
-  .part-head h3{font-size:19px;margin-top:6px}
-  .part-head h3 small{display:block;font-size:14px}
-  .part-head p{font-size:14px}
-  .rail{grid-template-columns:1fr;row-gap:10px}
-  .stop,.stop:nth-child(n){grid-column:1;grid-row:auto}
-  .stop:nth-child(n)::before{left:-12px;right:auto;top:27px;width:12px}
-  .stop:nth-child(n)::after{content:counter(stop);left:-40px;right:auto;top:12px;margin:0;width:28px;height:28px;display:grid;place-items:center;font:700 14px/1 system-ui,sans-serif;color:var(--mute);background:#161a20}
-  .live:nth-child(n)::after{color:#10261f;background:var(--teal)}
-  .num{display:none}
-  .stop.start{margin-top:10px}
+  header{padding-top:calc(24px + env(safe-area-inset-top))}h1{font-size:26px}header p{font-size:15px;margin:6px auto 16px}
+  .hero{grid-template-columns:1fr;gap:12px;padding:14px;border-radius:18px}
+  .hero h2{margin-top:8px;font-size:22px}.hero p{font-size:15px;margin-bottom:8px}
+  .go{display:flex;justify-content:center;margin-top:12px}
+  .chapter{display:block;margin-top:30px}
+  .chapter-head{position:static;margin-bottom:10px}
+  .chapter h3{font-size:19px}.chapter-head p{font-size:14px}
+  .upgrades{margin-top:36px}.upgrades h2{font-size:20px}
   .card{gap:12px;padding:12px}
-  .card h3{font-size:16px}
-  .live .card{flex-direction:column;align-items:stretch}
-  .live .card canvas{width:100%;height:auto;aspect-ratio:2}
-  .start .card{padding-top:18px}
-  .later .card{padding:10px 12px;opacity:.75}
+  .hero canvas{aspect-ratio:2.4}
+  .deep.live .card{flex-direction:column;align-items:stretch}
+  .deep.live .card canvas{width:100%;height:auto;aspect-ratio:3}
+  .short .card{padding:10px 12px}
+  .short .card canvas{display:none}
+  .card>div>p:has(+ .fix){display:none}
+  .card h4{font-size:16px}.short .card h4{font-size:15px}
+  .num{width:22px;height:22px;margin-right:6px}
   .later .card canvas{display:none}
-  .later .card h3{font-size:15px}
-  .later .card p,.later .tag{display:inline}
-  .later .card .fix{display:block;font-size:14px}
-  .later .tag{margin:0 0 0 6px;font-style:italic;white-space:nowrap}
+  .later .card>div>p:not(.fix){display:none}
 }
-/* tablets: smaller previews leave room for the titles */
-@media (min-width:761px) and (max-width:1000px){.card{gap:12px}.card canvas{width:104px;height:70px}}
-/* phones in landscape: keep the call to action and the first stop near the top */
-@media (max-height:500px) and (orientation:landscape){
-  header{padding-top:calc(18px + env(safe-area-inset-top))}h1{font-size:26px}header p{margin:4px auto 14px}
-  main h2{margin-top:26px}
-}
-@media (prefers-reduced-motion:reduce){.card{transition:none}a.card:hover,a.card:focus-visible{transform:none}}
+a.card:active,.hero:active{border-color:var(--blue)}
+@media (max-height:500px) and (orientation:landscape){header{padding-top:calc(16px + env(safe-area-inset-top))}h1{font-size:24px}header p{margin:4px auto 12px}.hero{padding:14px}.hero h2{font-size:22px}.hero canvas{max-height:200px}}
+@media (prefers-reduced-motion:reduce){.card,.hero{transition:none}a.card:hover,a.card:focus-visible,.hero:hover,.hero:focus-visible{transform:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>ML <span>Visualization</span></h1>
-  <p>Learn how transformers work by watching them run and changing the numbers yourself. Free, visual, interactive.</p>
-  <a class="cta" id="cta" href="map.html">Start here →</a>
+  <p>Learn how transformers work by watching them run. Free, visual, interactive.</p>
 </header>
 <main>
-  <h2 id="path-h">The learning path</h2>
-  <p class="lead">First the base model, then the upgrades inside today’s models. Follow it in order; lit stops are ready to open.</p>
-  <nav class="jump" aria-label="Jump to a part"><a href="#p1-h">Part 1 · Base model</a><a href="#p2-h">Part 2 · Upgrades</a></nav>
-  <div id="path">
-    <section class="part part1" aria-labelledby="p1-h">
-      <div class="part-head"><span class="part-no">Part 1</span><h3 id="p1-h">The base transformer <small>GPT-2 style</small></h3><p>Build one complete model, piece by piece.</p></div>
-      <ol class="rail" data-part="1"></ol>
-    </section>
-    <section class="part part2" aria-labelledby="p2-h">
-      <div class="part-head"><span class="part-no">Part 2</span><h3 id="p2-h">Upgrades on top</h3><p>Each upgrade fixes one concrete limit of the base model.</p></div>
-      <ol class="rail" data-part="2"></ol>
-    </section>
-  </div>
-  <noscript><p class="lead">The path needs JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
+  <a class="hero" id="cta" href="map.html"><canvas aria-hidden="true"></canvas><div><span class="badge">Start here</span><h2></h2><p></p><div class="meta"></div><span class="go">Start the tour ›</span></div></a>
+  <div id="path"></div>
+  <noscript><p>The lessons need JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
 </main>
 <footer>
   Free, no login, no tracking. Code: <a href="https://github.com/francescobondi02/ml-visualization/blob/main/LICENSE">MIT</a> ·
@@ -237,25 +195,33 @@ const SCENES = {
 };
 
 const STILL = { tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
-const first = TOPICS.find(t => t.href), cvs = [];
-document.getElementById('cta').href = topicUrl(first);
-TOPICS.forEach((t, i) => {
-  const li = document.createElement('li'), url = topicUrl(t), card = document.createElement(url ? 'a' : 'div');
-  const rail = document.querySelector(`.rail[data-part="${t.part}"]`);
-  li.className = 'stop ' + (url ? 'live' : 'later') + (t === first ? ' start' : ''); li.style.setProperty('--r', rail.children.length + 1);
-  card.className = 'card';
-  if (url) card.href = url; else card.setAttribute('aria-disabled', 'true');
-  card.innerHTML = `<canvas aria-hidden="true"></canvas><div><h3><span class="num">${i + 1}</span>${t.title}</h3><p>${t.blurb}</p>${t.fix ? `<p class="fix"><span><b class="base">Base model:</b> ${t.fix[0]}</span><span><b class="up">→ Upgrade:</b> ${t.fix[1]}</span></p>` : ''}<span class="tag">${url ? 'Open →' : 'Coming later'}</span></div>`;
-  if (t === first) li.insertAdjacentHTML('afterbegin', '<span class="badge">Start here</span>');
-  li.append(card); rail.append(li);
-  const c = card.querySelector('canvas'); c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c);
+const SIZE = { big: 'Overview · big', deep: 'Deep dive', short: 'Short' }, cvs = [];
+const meta = t => `<span class="size">${SIZE[t.size]}</span>${t.href && t.mins ? `<span>~${t.mins} min</span>` : ''}${t.year ? `<span class="year">${t.year}</span>` : ''}`;
+const scene = (c, t, i) => { c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
+const hero = TOPICS.find(t => t.size === 'big'), heroA = document.getElementById('cta');
+heroA.href = topicUrl(hero); heroA.querySelector('h2').textContent = hero.title; heroA.querySelector('p').textContent = hero.blurb; heroA.querySelector('.meta').innerHTML = meta(hero);
+scene(heroA.querySelector('canvas'), hero, 0);
+CHAPTERS.forEach((ch, n) => {
+  const path = document.getElementById('path');
+  if (n === 1) path.insertAdjacentHTML('beforeend', '<div class="upgrades"><h2>Upgrades in today’s models</h2><p>Each one fixes one limit of the base model.</p></div>');
+  const sec = document.createElement('section'), ol = document.createElement('ol');
+  sec.className = 'chapter'; sec.id = ch.id; sec.setAttribute('aria-labelledby', ch.id + '-h'); ol.className = 'lessons';
+  sec.innerHTML = `<div class="chapter-head"><span class="chapter-no">Chapter ${n + 1}</span><h3 id="${ch.id}-h">${ch.title}</h3><p>${ch.blurb}</p></div>`;
+  TOPICS.filter(t => t.chapter === ch.id && t !== hero).forEach((t, i) => {
+    const li = document.createElement('li'), url = topicUrl(t), card = document.createElement(url ? 'a' : 'div');
+    li.className = `${t.size} ${url ? 'live' : 'later'}`; card.className = 'card';
+    if (url) card.href = url; else card.setAttribute('aria-disabled', 'true');
+    card.innerHTML = `<canvas aria-hidden="true"></canvas><div><h4><span class="num">${i + 1}</span>${t.title}</h4><p>${t.blurb}</p>${t.fix ? `<p class="fix"><span><b class="base">Base model:</b> ${t.fix[0]}</span><span><b class="up">→ Upgrade:</b> ${t.fix[1]}</span></p>` : ''}<div class="meta">${meta(t)}<span class="tag">${url ? 'Open ›' : 'Coming later'}</span></div></div>`;
+    li.append(card); ol.append(li); scene(card.querySelector('canvas'), t, TOPICS.indexOf(t));
+  });
+  sec.append(ol); path.append(sec);
 });
 
 // draw only cards on screen, ~30 fps (~20 on touch devices, to save battery); stop when none is visible or the tab is hidden; reduced motion: one still frame each
 const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), seen = new Set();
 function paint(c, s) {
   const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'), k = Math.min(w / 132, h / 88);
-  if (!w) return; // hidden (compact card on phones)
+  if (!w) return; // hidden (coming-later card on phones)
   if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   g.setTransform(d * k, 0, 0, d * k, d * (w - 132 * k) / 2, d * (h - 88 * k) / 2); g.clearRect(0, 0, 132, 88); c.draw(g, 132, 88, s); // scenes draw in a fixed 132 × 88 frame, scaled to fit and centered
 }
