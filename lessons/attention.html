@@ -8,65 +8,65 @@
 <title>Self-attention, step by step</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
-:root{--bg:#0b0d10;--blue:#58C4DD;--yellow:#F4D345;--teal:#5CD0B3;--red:#FC6255;--orange:#FF862F;--fg:#ececec}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y pinch-zoom;outline:none}
-canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .shell #top{position:fixed;left:0;right:0;top:0;z-index:3;flex-wrap:wrap}
 .shell #steps{flex:0 0 calc(100% + 10px);height:46px;margin:0 -4px 0 -6px}
 .shell #nav{width:100%;max-width:560px;padding:0;background:none}
 .shell #top .trail{flex:1 1 0}
 .shell #top .sp{flex:0 0 4px}
-#cap a,.lead a{color:var(--blue)}
+#cap a,.lead a{color:var(--accent)}
+body:not(.ph) #cap{background:none} /* laptop: the caption sits on the stage, as in the other lessons */
 body.embed #top,body.embed #dock{display:none} /* ?embed: only the animation, driven by map.html */
-.soon{color:#8a8f98;font-size:.85em}
+.soon{color:var(--dim);font-size:14px}
 button{background:none;border:1px solid rgba(255,255,255,.2);color:var(--fg);border-radius:999px;height:34px;min-width:34px;padding:0 10px;font:inherit;cursor:pointer}
-button:hover,button:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
+button:hover,button:focus-visible{border-color:var(--accent);outline:none}
 button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,255,255,.2)}
 /* bottom dock: caption, this step's one control, optional math, Back / Replay / Next */
 #dock{--cs:36px;position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 14px 10px}
 #cap{max-width:min(78ch,100%);min-height:calc(2.9em + 19px);margin:0;text-align:center}
 #try{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;max-width:980px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
 #try:empty{display:none}
-#try .pill{padding:2px 9px;border-radius:999px;background:rgba(244,211,69,.16);color:var(--yellow);font-size:12px;font-weight:600;letter-spacing:.03em}
-#try .g .h{height:14px}
+#try .pill{padding:2px 9px;border-radius:999px;background:#F4D34529;color:var(--accent);font-size:14px;font-weight:600;letter-spacing:.03em}
+#try .g .h{height:18px}
 .cmp{display:inline-flex;gap:8px;align-items:flex-end}
-.cg{display:grid;grid-template-columns:repeat(5,30px);column-gap:3px;padding:2px 6px 3px;border-radius:8px;border:1px solid rgba(255,255,255,.12);opacity:.55}
-.cg.on{border-color:rgba(244,211,69,.75);opacity:1}
-.cg .ch{grid-column:1/-1;font-size:11.5px;color:#8a8f98;text-align:center;white-space:nowrap}
-.cg.on .ch{color:var(--yellow)}
-.cc{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-variant-numeric:tabular-nums}
-.cc small{font-size:10.5px;color:rgba(236,236,236,.8)}
+.cg{display:grid;grid-template-columns:repeat(5,40px);column-gap:3px;padding:2px 6px 3px;border-radius:8px;border:1px solid rgba(255,255,255,.12);opacity:.55}
+.cg.on{border-color:#F4D345bf;opacity:1}
+.cg .ch{grid-column:1/-1;font-size:14px;color:var(--dim);text-align:center;white-space:nowrap}
+.cg.on .ch{color:var(--accent)}
+.cc{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:14px;font-variant-numeric:tabular-nums}
+.cc small{font-size:14px;color:var(--fg2)}
 .cc i{position:relative;display:flex;align-items:flex-end;width:16px;height:30px;border-radius:3px;background:rgba(255,255,255,.07)}
-.cc i b{width:100%;border-radius:3px;background:var(--yellow);transition:height .2s}
+.cc i b{width:100%;border-radius:3px;background:var(--c-w);transition:height .2s}
 .cc.lk i{background:none}
-.cc.lk i::before{content:'';position:absolute;left:3px;bottom:9px;width:10px;height:8px;border:2px solid #8a8f98;border-bottom:0;border-radius:5px 5px 0 0}
-.cc.lk i::after{content:'';position:absolute;left:1px;bottom:0;width:14px;height:10px;border-radius:2px;background:#8a8f98}
-.cc.lk span,.cc.lk small{color:#6a6f78}
+.cc.lk i::before{content:'';position:absolute;left:3px;bottom:9px;width:10px;height:8px;border:2px solid var(--c-mask);border-bottom:0;border-radius:5px 5px 0 0}
+.cc.lk i::after{content:'';position:absolute;left:1px;bottom:0;width:14px;height:10px;border-radius:2px;background:var(--c-mask)}
+.cc.lk span,.cc.lk small{color:var(--c-mask)}
 #try #task{flex-basis:100%;margin:0;padding:8px 12px;text-align:center}
-#try #task h3{margin:0 0 6px;font-size:13.5px}
+#try #task h3{margin:0 0 6px;font-size:15px}
 #try #guess{justify-content:center}
 #try #task .fb{margin:6px 0 0}
 #try>div:not(.g,.card),#try .grp{display:flex;align-items:center;gap:6px}
-#mathd{max-width:880px;font-size:13px;color:#8a8f98}
+#mathd{max-width:880px;font-size:14px;color:var(--dim)}
 #mathd summary{cursor:pointer;text-align:center}
 #mathb{padding:4px 0;font-size:16px;max-height:30vh;overflow:auto}
 #mathd p{margin:4px 0;text-align:center}
-.link{height:auto;padding:0;border:0;color:#8a8f98;font-size:12.5px;text-decoration:underline}
+.link{height:auto;padding:0;border:0;color:var(--dim);font-size:14px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
-@media (max-width:600px){#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
-#pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
+@media (max-width:600px){#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:14px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
+#pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid var(--edge);box-shadow:0 10px 40px rgba(0,0,0,.6);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
 #pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .still #pop{transition:none}
 #sr{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#pop h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--blue);letter-spacing:.02em}
+#pop h3{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--fg);letter-spacing:.02em}
 #pop .row{display:flex;justify-content:space-between;gap:18px;font-variant-numeric:tabular-nums;line-height:1.6}
 #pop .row b{font-weight:500;color:#fff}
-#pop button{height:26px;margin-top:8px;font-size:12px}
+#pop button{height:32px;margin-top:8px;font-size:14px}
 #pop .math{display:none;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font-size:1.05em;overflow-x:auto}
 #pop.showmath .math{display:block}
-#pop .note{color:rgba(255,255,255,.55);font-size:12px;margin-top:4px}
+#pop .note{color:var(--mute);font-size:14px;margin-top:4px}
 math{color:#fff}
 #pop math{margin:5px 0}
 body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd){display:none}
@@ -76,98 +76,95 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd){display:none}
 .panel h2{margin:4px 0 2px;font-size:20px;font-weight:600}
 .lead{margin:0 0 12px;color:rgba(236,236,236,.7);max-width:900px;line-height:1.45}
 #dock button[aria-pressed],.panel button[aria-pressed]{color:rgba(236,236,236,.7)}
-#dock button[aria-pressed=true],.panel button[aria-pressed=true]{color:var(--yellow);border-color:rgba(244,211,69,.7)}
+#dock button[aria-pressed=true],.panel button[aria-pressed=true]{color:var(--accent);border-color:#F4D345b3}
 :is(#mask,#scale)[aria-pressed=false]{text-decoration:line-through}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:14px}
 .ctl>div{display:flex;align-items:center;gap:6px}
-.lbl{color:#8a8f98;font-size:13px}
-#temp{width:130px;accent-color:var(--yellow)}
+.lbl{color:var(--dim);font-size:14px}
+#temp{width:130px;accent-color:var(--accent)}
 #tval{font-variant-numeric:tabular-nums;min-width:36px}
 #playp{--cs:clamp(28px,2.4vw,38px)}
 .pipe{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 4px}
 .st h4{margin:0 0 4px;height:26px;white-space:nowrap;font:italic 19px "STIX Two Math","Cambria Math",Georgia,serif}
-.st h4 small{margin-left:6px;font:12px system-ui,sans-serif;color:#8a8f98}
+.st h4 small{margin-left:6px;font:14px system-ui,sans-serif;color:var(--dim)}
 .qkv{display:flex;flex-wrap:wrap;gap:8px 12px}
-.arr{align-self:center;width:38px;padding-top:30px;text-align:center;color:#8a8f98;font-size:11px;line-height:1.25}
+.arr{align-self:center;width:48px;padding-top:30px;text-align:center;color:var(--dim);font-size:14px;line-height:1.25}
 .arr b{display:block;font:22px Georgia,serif;color:rgba(236,236,236,.5)}
 .g{display:grid;gap:3px;align-items:center;justify-items:center}
-.g i{width:var(--cs);height:var(--cs);display:grid;place-items:center;border-radius:6px;border:1px solid rgba(255,255,255,.08);font-style:normal;font-size:calc(var(--cs)*.3);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 0 2px #000;transition:background-color .15s,opacity .15s}
-.g .h{height:16px;font-size:11px;color:#8a8f98}
-.g .r{justify-self:end;padding-right:4px;font-size:12px}
-.g .sum{padding-left:4px;color:var(--yellow);font-size:11px;font-variant-numeric:tabular-nums}
-.g i.q{box-shadow:0 0 0 2px var(--yellow),0 0 10px rgba(244,211,69,.35)}
-.g .r.q{color:var(--yellow)}
+.g{--cw:max(var(--cs),54px)} /* cells at least as wide as a 2-decimal number at 14 px */
+.g i{width:var(--cw);height:var(--cs);display:grid;place-items:center;border-radius:7px;border:2px solid #ffffff40;box-sizing:border-box;font-style:normal;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;transition:background-color .15s,opacity .15s}
+.g .h{height:18px;font-size:14px;color:var(--dim)}
+.g .r{justify-self:end;padding-right:4px;font-size:14px}
+.g .sum{padding-left:4px;color:var(--c-w);font-size:14px;font-variant-numeric:tabular-nums}
+.g i.q{border-color:var(--c-q)} /* the followed token: query color */
+.g .r.q{color:var(--c-q)}
 .g i.off{opacity:.28}
-.g i.m{background:#000 !important;color:#8a8f98}
+.g i.m{background:#000 !important;color:var(--c-mask)}
 .g i[role=slider]{cursor:ns-resize;touch-action:none}
 .g i[role=slider]:hover{border-color:rgba(255,255,255,.5)}
 .g i[role=slider]:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .g i.sel{cursor:pointer}
-#dock select,.panel select{height:calc(var(--cs) - 4px);background:#14181e;color:var(--fg);border:1px solid rgba(255,255,255,.2);border-radius:6px;font:13px system-ui,sans-serif}
-#dock select:focus-visible,.panel select:focus-visible{outline:2px solid var(--blue)}
+#dock select,.panel select{height:calc(var(--cs) - 4px);background:#14181e;color:var(--fg);border:1px solid rgba(255,255,255,.2);border-radius:6px;font:14px system-ui,sans-serif}
+#dock select:focus-visible,.panel select:focus-visible{outline:2px solid var(--accent)}
 .top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:12px;max-width:1100px;margin:8px 0 12px;align-items:start}
 .top2 #task{margin:0}
 .card{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
-.card h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--yellow)}
-.bars>div{display:grid;grid-template-columns:44px 1fr 48px;align-items:center;gap:8px;height:21px;font-size:13px}
+.card h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--fg)}
+.bars>div{display:grid;grid-template-columns:44px 1fr 60px;align-items:center;gap:8px;height:22px;font-size:14px}
 .bars>div span:first-child{text-align:right}
 .bars .tr{height:12px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
 .bars .tr{position:relative}
-.bars .tr b{display:block;height:100%;background:var(--yellow);transition:width .15s}
+.bars .tr b{display:block;height:100%;background:var(--c-w);transition:width .15s}
 .bars .tr .was{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#fff;opacity:.85}
 .bars .tr .was[hidden]{display:none}
-.bars .win{color:var(--yellow);font-weight:600}
-.bars .mk{color:#6a6f78}
-.facts{margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.55;color:rgba(236,236,236,.85)}
+.bars .win{color:var(--c-w);font-weight:600}
+.bars .mk{color:var(--c-mask)}
+.facts{margin:6px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.55;color:rgba(236,236,236,.85)}
 .facts b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
 .meter{display:inline-block;vertical-align:middle;width:90px;height:8px;margin:0 6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
-.meter b{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));transition:width .15s}
+.meter b{display:block;height:100%;background:var(--c-w);transition:width .15s}
 #chal{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
-#chal li{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);font-size:13.5px;line-height:1.45;transition:border-color .2s,box-shadow .2s}
-#chal li.ok{border-color:var(--teal);box-shadow:0 0 16px rgba(92,208,179,.2)}
+#chal li{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);font-size:14px;line-height:1.45;transition:border-color .2s,box-shadow .2s}
+#chal li.ok{border-color:var(--go)}
 #chal .t{font-weight:600}
-#chal .st8{display:inline-block;margin:6px 0 2px;padding:1px 9px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.07);color:#8a8f98}
-#chal li.ok .st8{background:rgba(92,208,179,.18);color:var(--teal)}
+#chal .st8{display:inline-block;margin:6px 0 2px;padding:1px 9px;border-radius:999px;font-size:14px;background:rgba(255,255,255,.07);color:var(--dim)}
+#chal li.ok .st8{background:#5CD0B32e;color:var(--go)}
 #chal .why{display:none;margin-top:6px;color:rgba(236,236,236,.85)}
 #chal li.done .why{display:block}
-#chal details{margin-top:4px;color:#8a8f98;font-size:12.5px}
+#chal details{margin-top:4px;color:var(--dim);font-size:14px}
 #chal summary{cursor:pointer}
 /* takeaways */
 #takep .wrap,#playp .wrap{max-width:1400px;margin:0 auto}
-.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 18px;padding:0;list-style:none;counter-reset:k}
-.ideas li{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);line-height:1.45;font-size:14px}
-.ideas li::before{counter-increment:k;content:counter(k);font-weight:700;color:var(--blue)}
-.vis{display:flex;align-items:center;justify-content:center;gap:6px;min-height:84px;flex-wrap:wrap;font:italic 15px Georgia,serif;color:#8a8f98}
-.vis .g{--cs:18px;gap:2px}
-.vis .g i{border-radius:3px;border:0}
-.vis .col{display:flex;flex-direction:column;align-items:center;gap:3px;font:12px system-ui,sans-serif}
-.vbars{display:flex;align-items:flex-end;gap:3px;height:64px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.2)}
-.vbars b{width:16px;border-radius:3px 3px 0 0;background:var(--yellow)}
+/* takeaways (STYLE.md 8): "Takeaways" 19/800 white, numbered cards with keyword colors, then a .qz quiz with 44 px buttons */
+#takep h2:first-child{font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin:8px 0 18px;padding:0;list-style:none;counter-reset:k}
+.ideas li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
+.ideas li::before{counter-increment:k;content:counter(k);font:800 17px/1.45 system-ui,sans-serif;color:var(--accent)}
 .ideas p{margin:0}
-.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.quiz fieldset{margin:0;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035)}
-.quiz legend{float:left;width:100%;margin-bottom:8px;padding:0;font-weight:600;line-height:1.4}
-.quiz legend+label{clear:both}
-.quiz label{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:8px;cursor:pointer;line-height:1.35}
-.quiz label:hover{background:rgba(255,255,255,.05)}
-.quiz input{accent-color:var(--blue);margin-top:3px}
-.quiz label.right{background:rgba(92,208,179,.14)}
-.quiz label.wrong{background:rgba(252,98,85,.14)}
-.fb{min-height:1.4em;margin:6px 4px 0;font-size:13.5px;line-height:1.45}
-.fb.right{color:var(--teal)}.fb.wrong{color:#ff9a90}
+.qz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px;font:500 15px/1.35 system-ui,sans-serif}
+.qz>span:first-child{flex-basis:100%;font-weight:600;color:var(--fg)}
+.qz button{height:auto;min-height:44px;min-width:56px;padding:6px 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;color:#F2F2F2;font:700 16px/1.25 system-ui,sans-serif;text-align:left;cursor:pointer}
+.qz button:hover{background:#ffffff2e;box-shadow:0 2px 0 #ffffff26}
+.qz button:active{transform:translateY(1px);box-shadow:none}
+.qz button[aria-pressed=true]{background:#ffffff40}
+.qz button.right{color:var(--go)}.qz button.wrong{color:#ff9a90}
+.qz button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.qz .fb{flex-basis:100%;margin:2px 0 0}
+.fb{min-height:1.4em;margin:6px 4px 0;font-size:14px;line-height:1.45}
+.fb.right{color:var(--go)}.fb.wrong{color:#ff9a90}
 .nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .nav a,.nav button{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);text-decoration:none;font-size:14px}
-.nav a:hover,.nav a:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
-.nav .nexttopic{color:#fff;border-color:var(--teal)}
-.nav .upnext{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px dashed rgba(255,255,255,.2);border-radius:999px;color:#8a8f98;font-size:14px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--accent);outline:none}
+.nav .nexttopic{color:#fff;border-color:var(--go)}
+.nav .upnext{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px dashed rgba(255,255,255,.2);border-radius:999px;color:var(--dim);font-size:14px}
 .nav button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;border-color:rgba(255,255,255,.2)}
 h2.sec{margin:20px 0 10px;font-size:16px}
 #task{max-width:900px;margin:8px 0 12px}
 #guess{display:flex;flex-wrap:wrap;gap:6px}
 #task .fb{margin:8px 0 0}
 /* the selected row's weights and output stay in view while you edit below */
-#strip{--cs:40px;position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 -20px 10px;padding:6px 20px 8px;background:rgba(11,13,16,.96);border-bottom:1px solid rgba(255,255,255,.14);font-size:13px}
-#strip>span{color:var(--yellow)}
+#strip{--cs:40px;position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 -20px 10px;padding:6px 20px 8px;background:rgba(11,13,16,.96);border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+#strip>span{color:var(--c-q)}
 @media (max-width:900px){.top2{grid-template-columns:1fr}}
 @media (max-width:600px){
   .panel{padding:4px 12px 40px}
@@ -192,7 +189,7 @@ body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y pinch-zoom;padding:2
 body.ph>#mathd{position:fixed;left:8px;z-index:2}
 body.embed #mathd{display:none}
 body.ph #try{width:100%;gap:4px 8px;padding:4px 8px}
-body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .vis .col,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
+body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
 body.ph #try .g .h,body.ph .g .h{height:18px}
 body.ph #try .grp:has(> .gd){display:none}
 body.ph .cmp{gap:4px}
@@ -208,14 +205,14 @@ body.ph .stp{display:inline-flex;gap:6px}
 body.ph .stp button{width:52px;font-size:22px;line-height:1}
 body.ph input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:none}
 body.ph input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
-body.ph input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--yellow);border:0}
+body.ph input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--accent);border:0}
 body.ph input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
-body.ph input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--yellow);border:0}
+body.ph input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:0}
 body.ph #temp{width:150px}
 body.ph #mathd{font-size:14px}
 body.ph #mathd summary{display:flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);white-space:nowrap;list-style:none}
 body.ph #mathd summary::-webkit-details-marker{display:none}
-body.ph .sheet,body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid rgba(88,196,221,.4);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+body.ph .sheet,body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid var(--edge);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
 body.ph #mathb{max-height:none;overflow:visible}
 body.ph #mathb p{text-align:left;font-size:15px;color:rgba(236,236,236,.85)}
 body.ph .close{display:block;margin:0 0 4px auto;font-size:14px}
@@ -231,7 +228,7 @@ body.ph .panel{padding:4px 12px 40px}
 body.ph #playp{--cs:44px}
 body.ph:not(.side) :is(.pipe,.qkv){flex-direction:column;align-items:flex-start;gap:4px}
 body.ph .st h4{display:flex;align-items:center;gap:6px;height:44px;margin:0}
-body.ph .fold{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;font:16px system-ui,sans-serif;color:#8a8f98}
+body.ph .fold{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;font:16px system-ui,sans-serif;color:var(--dim)}
 body.ph:not(.side) .st{min-width:min(100%,320px)}
 body.ph .st.shut>:not(h4){display:none}
 body.ph .st.shut .fold{transform:rotate(-90deg)}
@@ -241,7 +238,7 @@ body.ph .st .stp{margin-top:6px}
 body.ph #strip{--cs:36px;top:-4px;margin:0 -12px 10px;padding:6px 12px 8px}
 body.ph .ctl{gap:8px 14px}
 body.ph .ctl>div{flex-wrap:wrap}
-body.ph #chal summary,body.ph .quiz label{display:flex;align-items:center;min-height:44px}
+body.ph #chal summary{display:flex;align-items:center;min-height:44px}
 body.ph .nav a,body.ph .nav .upnext{height:44px}
 @media (prefers-reduced-motion:reduce){:is(.panel,#dock) *{transition:none !important}}
 </style>
@@ -268,37 +265,18 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 </div></section>
 <section id="takep" class="panel" aria-label="Takeaways" tabindex="-1" hidden><div class="wrap">
   <h2>Takeaways</h2>
-  <p class="lead">Why: each token looks at itself and earlier tokens and mixes in what they pass on, so its numbers carry context. Five ideas; pictures use the original sentence.</p>
   <ol class="ideas">
-    <li><div class="vis" data-vis="qkv"></div><p class="say">Each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).</p></li>
-    <li><div class="vis" data-vis="scores"></div><p class="say"><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: large when they point the same way, and grows with their lengths.</p></li>
-    <li><div class="vis" data-vis="softmax"></div><p class="say">Softmax: each row becomes <b class="k-w">weights</b> that sum to <span class="num">1</span>. Masked future keys get exactly <span class="num">0</span>.</p></li>
-    <li><div class="vis" data-vis="mix"></div><p class="say">Output <b class="k-out">z</b> = weighted average of the <b class="k-v">values</b>.</p></li>
-    <li><div class="vis" data-vis="sharp"></div><p class="say">Bigger score gaps give sharper weights: low τ sharper, high τ flatter. ÷√dₖ keeps typical gaps from growing with the number of features, dₖ. <small class="soon">Bars: “sat” on The, cat, sat.</small></p></li>
+    <li><p class="say">Each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).</p></li>
+    <li><p class="say"><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: large when they point the same way, and grows with their lengths.</p></li>
+    <li><p class="say">Softmax: each row becomes <b class="k-w">weights</b> that sum to <span class="num">1</span>. Masked future keys get exactly <span class="num">0</span>.</p></li>
+    <li><p class="say">Output <b class="k-out">z</b> = weighted average of the <b class="k-v">values</b>.</p></li>
+    <li><p class="say">Bigger <b class="k-w">score</b> gaps give sharper <b class="k-w">weights</b>: low τ sharper, high τ flatter. ÷√dₖ keeps typical gaps from growing with the number of features, dₖ.</p></li>
   </ol>
   <h2 class="sec">Check yourself</h2>
-  <div class="quiz">
-    <fieldset><legend>1. In a causal model, which keys can “sat” (3rd token of “The cat sat on the”) attend to?</legend>
-      <label><input type="radio" name="q1" data-why="No. “on” and “the” come later; the mask sets their weights to 0.">All five tokens</label>
-      <label><input type="radio" name="q1" data-ok data-why="Yes. A token sees itself and every earlier token, never a later one.">“The”, “cat” and “sat”</label>
-      <label><input type="radio" name="q1" data-why="No. The mask hides only the future; earlier tokens stay visible.">Only “sat” itself</label>
-    </fieldset>
-    <fieldset><legend>2. Why divide the scores by √dₖ?</legend>
-      <label><input type="radio" name="q2" data-why="No. Softmax already makes every row sum to 1.">So each row of weights sums to 1</label>
-      <label><input type="radio" name="q2" data-ok data-why="Yes. With more features, dot products typically spread like √dₖ (for independent features of variance 1). Dividing keeps their typical size near 1, so softmax is less likely to put almost all weight on one key, where learning nearly stops.">So typical scores do not grow with the number of features dₖ, and one key is less likely to take almost all the weight</label>
-      <label><input type="radio" name="q2" data-why="No. The mask hides the future; scaling changes every score by the same factor.">To hide future tokens</label>
-    </fieldset>
-    <fieldset><legend>3. A row of weights is (0.1, 0.6, 0.3). What is the token’s output z?</legend>
-      <label><input type="radio" name="q3" data-why="No. That would be a hard choice. Attention mixes all values, by weight.">The value of the key with weight 0.6</label>
-      <label><input type="radio" name="q3" data-why="No. A plain average ignores the weights; here v₂ counts 6× more than v₁.">The plain average of the three values</label>
-      <label><input type="radio" name="q3" data-ok data-why="Yes. z is a weighted sum of value vectors: z = Σ aⱼ vⱼ.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</label>
-    </fieldset>
-    <fieldset><legend>4. You lower τ from 1 to 0.3. What happens to the bars of “sat”?</legend>
-      <label><input type="radio" name="q4" data-ok data-why="Yes. Dividing by a small τ widens the score gaps, so the best match (“cat”) takes more and the rest shrink. The bars still sum to 100%.">The tallest bar grows, the others shrink</label>
-      <label><input type="radio" name="q4" data-why="No. The bars always sum to 100%, so they cannot all grow.">All bars grow</label>
-      <label><input type="radio" name="q4" data-why="No. This τ is attention temperature: it changes how “sat” shares its attention, not which word the model picks next.">Nothing: τ only changes the next-word choice</label>
-    </fieldset>
-  </div>
+  <div class="qz"><span>1. In a causal model, which keys can “sat” (3rd token of “The cat sat on the”) attend to?</span><button aria-pressed="false" data-why="No. “on” and “the” come later; the mask sets their weights to 0.">All five tokens</button><button data-ok aria-pressed="false" data-why="Yes. A token sees itself and every earlier token, never a later one.">“The”, “cat” and “sat”</button><button aria-pressed="false" data-why="No. The mask hides only the future; earlier tokens stay visible.">Only “sat” itself</button><span class="fb" aria-live="polite"></span></div>
+  <div class="qz"><span>2. Why divide the scores by √dₖ?</span><button aria-pressed="false" data-why="No. Softmax already makes every row sum to 1.">So each row of weights sums to 1</button><button data-ok aria-pressed="false" data-why="Yes. With more features, dot products typically spread like √dₖ (for independent features of variance 1). Dividing keeps their typical size near 1, so softmax is less likely to put almost all weight on one key, where learning nearly stops.">So typical scores do not grow with the number of features dₖ, and one key is less likely to take almost all the weight</button><button aria-pressed="false" data-why="No. The mask hides the future; scaling changes every score by the same factor.">To hide future tokens</button><span class="fb" aria-live="polite"></span></div>
+  <div class="qz"><span>3. A row of weights is (0.1, 0.6, 0.3). What is the token’s output z?</span><button aria-pressed="false" data-why="No. That would be a hard choice. Attention mixes all values, by weight.">The value of the key with weight 0.6</button><button aria-pressed="false" data-why="No. A plain average ignores the weights; here v₂ counts 6× more than v₁.">The plain average of the three values</button><button data-ok aria-pressed="false" data-why="Yes. z is a weighted sum of value vectors: z = Σ aⱼ vⱼ.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</button><span class="fb" aria-live="polite"></span></div>
+  <div class="qz"><span>4. You lower τ from 1 to 0.3. What happens to the bars of “sat”?</span><button data-ok aria-pressed="false" data-why="Yes. Dividing by a small τ widens the score gaps, so the best match (“cat”) takes more and the rest shrink. The bars still sum to 100%.">The tallest bar grows, the others shrink</button><button aria-pressed="false" data-why="No. The bars always sum to 100%, so they cannot all grow.">All bars grow</button><button aria-pressed="false" data-why="No. This τ is attention temperature: it changes how “sat” shares its attention, not which word the model picks next.">Nothing: τ only changes the next-word choice</button><span class="fb" aria-live="polite"></span></div>
   <h2 class="sec">Why it matters in a transformer</h2>
   <ul class="say">
     <li>Each token mixes context through its own row of <b class="k-w">weights</b>; all rows run in parallel, in one matrix product.</li>
@@ -323,11 +301,11 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
-const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
+const { pos: BLUE, neg: RED, w: YELLOW, q: TEAL, v: ORANGE, k: PURPLE, fg: WHITE, mute: GREY, bg: BG } = INK.C; // draw.js colors, one meaning each (STYLE.md 2)
 const QP = new URLSearchParams(location.search), EMBED = QP.has('embed'); document.body.classList.toggle('embed', EMBED); // ?embed&q=<token>: the tour's Focus view
 const RMQ = matchMedia('(prefers-reduced-motion: reduce)'); let still = RMQ.matches; // reduced motion: no autoplay, each step shows its end state
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const ease = INK.ease;
 const lin = (t, a, b) => clamp((t - a) / (b - a));
 const seg = (t, a, b) => ease(lin(t, a, b));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -335,8 +313,8 @@ const fmt = (v, d = 2) => (v < 0 && +Math.abs(v).toFixed(d) ? '−' : '') + Math
 const fmtP = (v, d = 2) => v < 0 ? `(${fmt(v, d)})` : fmt(v, d);
 const exact1 = r => r.every(v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9); // shown with 1 decimal without rounding
 const pct = v => Math.round(v * 100) + '%';
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
-const sc = v => v >= 0 ? BLUE : RED;
+const rgba = INK.rgba;
+const sc = INK.sign;
 
 // ---------- the computation: one snapshot drives every number on screen ----------
 // Toy values, hand-picked so the pattern is visible. d_model = 4, d_k = 3, one causal head.
@@ -384,6 +362,7 @@ const TERM = j => 63 + j * 6 / NT(); // weighted-sum term j for the followed que
 const zTerms = t => range(NT()).filter(k => t >= TERM(k) + 1.3).length; // terms of the followed row that have arrived
 const zAt = i => 69.5 + [0, 1, 0, 2, 3][i] * .7;
 const FLASH = [['Z', 77.6], ['S', 78.4], ['Q', 79], ['K', 79.6], ['S', 80.2], ['S', 80.8], ['S', 81.4], ['V', 82]];
+const swap = (t, at) => clamp(Math.min(...at.map(a => Math.abs(t - a))) / .2); // a number that changes at times at: fades out before, back in after
 const bump = (t, a, d) => Math.sin(Math.PI * lin(t, a, a + d));
 
 // ---------- blocks and layouts ----------
@@ -408,17 +387,18 @@ function layouts(pt, ph) { // block → [x, y, transposed, label side] in cell u
 const dims = (b, tr) => { const [r, c] = BLK[b], w = b === 'tokL' || b === 'tokV' ? 1.5 : b === 'sums' ? 1.4 : c; return tr ? { w: r, h: c } : { w, h: r }; };
 
 // ---------- layout ----------
-let VW, VH, H, SX, TB, dpr, portrait, vignette, FIT, PHONE; // SX: stage width (less than VW when the dock sits at the side)
+let VW, VH, H, SX, TB, dpr, portrait, vignette, FIT, PHONE, NUMW = 56; // SX: stage width (less than VW when the dock sits at the side)
 function fit(L) { // unit layout → screen positions, scaled to the stage
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [b, [x, y, tr]] of Object.entries(L.b)) { const d = dims(b, tr); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + d.w); y1 = Math.max(y1, y + d.h); }
   const top = TB + (L.top ? (portrait || PHONE ? 80 : 86) : (PHONE ? 50 : portrait ? 44 : 26)), bot = H - 6;
-  if (x0 > x1) return { u: 40, b: {}, ops: [], top };
+  if (x0 > x1) return { u: 40, w: 40, b: {}, ops: [], top };
   x0 -= .5; x1 += .5; y0 -= 1.1; y1 += 1.2;
   const u = Math.min(70, (SX - 20) / (x1 - x0), (bot - top) / (y1 - y0));
-  const ox = SX / 2 - u * (x0 + x1) / 2, oy = PHONE ? top - u * y0 : (top + bot) / 2 - u * (y0 + y1) / 2, b = {}; // phones: top-aligned, the caption follows right below
-  for (const [k, [x, y, tr = 0, lab]] of Object.entries(L.b)) b[k] = { x: ox + u * x, y: oy + u * y, u, tr, lab };
-  return { u, b, top, ops: (L.ops || []).map(([s, x, y]) => [s, ox + u * x, oy + u * y]) };
+  const w = PHONE ? u : Math.max(u, Math.min(NUMW / .9, 70, (SX - 20) / (x1 - x0))); // laptops: cells as wide as a 2-decimal number at 14 px (they may be wider than tall)
+  const ox = SX / 2 - w * (x0 + x1) / 2, oy = PHONE ? top - u * y0 : (top + bot) / 2 - u * (y0 + y1) / 2, b = {}; // phones: top-aligned, the caption follows right below
+  for (const [k, [x, y, tr = 0, lab]] of Object.entries(L.b)) b[k] = { x: ox + w * x, y: oy + u * y, u, w, tr, lab };
+  return { u, w, b, top, ops: (L.ops || []).map(([s, x, y]) => [s, ox + w * x, oy + u * y]) };
 }
 function layout() {
   dpr = devicePixelRatio || 1; VW = innerWidth; VH = innerHeight;
@@ -431,6 +411,7 @@ function layout() {
   $('mathd').style.top = PHONE ? TB + 2 + 'px' : '';
   document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
   portrait = PHONE ? SX < H : VW < VH;
+  ctx.font = INK.font(INK.T.numTight, 700); NUMW = ctx.measureText('−0.00').width + 10;
   const L = layouts(portrait, PHONE); FIT = {};
   if (PHONE) { const L2 = layouts(!portrait, PHONE); for (const k in L) { const a = fit(L[k]), b = fit(L2[k]); FIT[k] = b.u > a.u * 1.05 ? b : a; } } // phones: whichever arrangement gives bigger cells
   else for (const k in L) FIT[k] = fit(L[k]);
@@ -455,13 +436,13 @@ function scene(t) {
   const n = Math.max(0, KF.findLastIndex(k => t >= k[0])), B = FIT[KF[n][1]], A = n ? FIT[KF[n - 1][1]] : B, k = n ? seg(t, KF[n][0], KF[n][0] + 1.3) : 1, st = {};
   for (const name in BLK) {
     const a = A.b[name], b = B.b[name]; let s;
-    if (a && b) s = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), u: lerp(a.u, b.u, k), tr: lerp(a.tr, b.tr, k), al: 1, lab: k < .5 ? a.lab : b.lab };
+    if (a && b) s = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), u: lerp(a.u, b.u, k), w: lerp(a.w, b.w, k), tr: lerp(a.tr, b.tr, k), al: 1, lab: k < .5 ? a.lab : b.lab };
     else if (a) s = { ...a, al: 1 - k }; else if (b) s = { ...b, al: k }; else continue;
     s.al *= extraA(name, t); if (s.al > .001) st[name] = s;
   }
   return { st, k, A, B };
 }
-const cellXY = (s, i, j) => ({ x: s.x + s.u * lerp(j, i, s.tr), y: s.y + s.u * lerp(i, j, s.tr) });
+const cellXY = (s, i, j) => ({ x: s.x + s.w * lerp(j, i, s.tr), y: s.y + s.u * lerp(i, j, s.tr) }); // s.w: column pitch, s.u: row pitch
 
 // what a cell shows at time t (a = how far it has appeared)
 function content(b, i, j, t) {
@@ -474,56 +455,65 @@ function content(b, i, j, t) {
   if (b === 'sums') return { a: seg(t, rAt(i) + .9, rAt(i) + 1.3) };
   if (i !== QI) return { a: seg(t, zAt(i), zAt(i) + .4), v: R.Z[i][j] };
   const n = zTerms(t);
-  return { a: n ? seg(t, TERM(0) + 1.3, TERM(0) + 1.6) : 0, v: n === NT() ? R.Z[i][j] : range(n).reduce((s, k) => s + R.A[i][k] * R.V[k][j], 0), pulse: n ? 1 - lin(t, TERM(n - 1) + 1.3, TERM(n - 1) + 1.8) : 0 };
+  return { a: n ? seg(t, TERM(0) + 1.3, TERM(0) + 1.6) : 0, v: n === NT() ? R.Z[i][j] : range(n).reduce((s, k) => s + R.A[i][k] * R.V[k][j], 0), na: swap(t, range(NT()).map(k => TERM(k) + 1.3)) };
 }
 
 // ---------- drawing helpers ----------
 function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur * dpr; }
 function noGlow() { ctx.shadowBlur = 0; }
-function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+const rrect = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
+const subPx = f => Math.max(INK.T.sub, f * .65); // subscripts: never below 14 px
 const mathFont = f => `italic ${f}px "STIX Two Math","Cambria Math","Latin Modern Math",Georgia,serif`;
 const uiFont = f => `${f}px system-ui,sans-serif`;
-const fz = (v, a, b) => clamp(v, PHONE ? Math.max(a, 12) : a, PHONE ? Math.max(b, 12) : b); // canvas text size; phones never below 12px
-function num(str, cx, cy, s, color = WHITE) {
-  if (s < 17) return;
-  ctx.font = uiFont(fz(s * .3, 8, 19)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (PHONE && ctx.measureText(str).width > s * .96) str = str.replace('−', '-'); // tight phone cells: the narrower minus
-  if (PHONE && ctx.measureText(str).width > s * .96) ctx.letterSpacing = '-1px'; // then tighter letters (browsers without canvas letterSpacing skip this)
-  if (PHONE && ctx.measureText(str).width > s * .96) return ctx.letterSpacing = '0px'; // still too small to read: color only, tap for the value
-  ctx.fillStyle = color; glow('#000', 3); ctx.fillText(str, cx, cy + 1); noGlow(); ctx.letterSpacing = '0px';
+const fz = (v, a, b) => clamp(v, Math.max(a, 14), Math.max(b, 14)); // canvas text size: never below 14 px (STYLE.md 3)
+// cells: draw.js INK.cell look (radius 7, 2 px outline, fill by sign); number white 700, 15 px (14 in narrow cells), never smaller:
+// a cell too narrow for its number shows color only (tap for the value)
+function numStr(str, w) { // the string that fits a w-wide cell at 15/14 px, or null
+  ctx.font = INK.font(w >= 54 ? INK.T.num : INK.T.numTight, 700);
+  if (ctx.measureText(str).width > w - 4) str = str.replace('−', '-'); // tight cells: the narrower minus
+  return ctx.measureText(str).width <= w - 2 ? str : null;
 }
-const cellStr = (v, s) => PHONE ? (ctx.font = uiFont(fz(s * .3, 8, 19)), fmt(v, ctx.measureText('−0.00').width < s * .92 ? 2 : 1)) : fmt(v, s < 26 ? 1 : 2); // phones: 2 decimals wherever any value fits, so a matrix stays uniform
-function frame(x, y, s) { ctx.fillStyle = 'rgba(255,255,255,.045)'; rrect(x, y, s, s, s * .14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); }
-const valFill = v => rgba(sc(v), .1 + .62 * clamp(Math.abs(v) / VMAX)), probFill = p => rgba(YELLOW, .06 + .8 * p); // shared with Play/Takeaways
-function valCell(x, y, s, v, numbers = true) {
-  ctx.fillStyle = valFill(v); rrect(x, y, s, s, s * .14); ctx.fill();
-  if (numbers) num(cellStr(v, s), x + s / 2, y + s / 2, s);
+const fitN = (str, w) => numStr(str, w) != null;
+function num(str, cx, cy, w, color = WHITE) {
+  str = numStr(str, w); if (str == null) return;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, cx, cy);
 }
-function probCell(x, y, s, p) { ctx.fillStyle = probFill(p); rrect(x, y, s, s, s * .14); ctx.fill(); }
-function scoreCell(x, y, s, i, j, t, nums = true) {
+const cellStr = (v, w) => (ctx.font = INK.font(INK.T.numTight, 700), fmt(v, ctx.measureText('−0.00').width <= w - 4 ? 2 : 1)); // 2 decimals wherever any value fits, so a matrix stays uniform
+function frame(x, y, w, h) { ctx.fillStyle = 'rgba(255,255,255,.045)'; rrect(x, y, w, h, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); }
+const valFill = v => rgba(sc(v), .18 + .4 * clamp(Math.abs(v) / VMAX)), probFill = p => rgba(YELLOW, .06 + .8 * p); // valFill = INK.cell fill; shared with Play/Takeaways
+function valCell(x, y, w, h, v, numbers = true, outline) { // (x, y, w, h): the drawn square; INK.cell takes the slot around it
+  const ga = ctx.globalAlpha; INK.cell(ctx, x - 2, y - 2, w + 4, h + 4, v, { nums: false, alpha: ga, outline, vmax: VMAX }); ctx.globalAlpha = ga;
+  if (numbers) num(cellStr(v, w), x + w / 2, y + h / 2, w);
+}
+function probCell(x, y, w, h, p) { ctx.fillStyle = probFill(p); rrect(x, y, w, h, 7); ctx.fill(); ctx.strokeStyle = rgba(WHITE, .25); ctx.lineWidth = 2; ctx.stroke(); }
+function scoreCell(x, y, w, h, i, j, t, nums = true) {
   const v = lerp(R.S[i][j], R.Sc[i][j], seg(t, 39, 41)), masked = PS.mask && j > i, mk = masked ? seg(t, mAt(i, j), mAt(i, j) + .8) : 0;
   const kr = seg(t, rAt(i), rAt(i) + 1), p = R.A[i][j], shown = (t >= 40 ? R.Sc : R.S)[i][j];
-  if (mk) { ctx.fillStyle = rgba('#000000', .6 * mk); rrect(x, y, s, s, s * .14); ctx.fill(); }
-  const bh = lerp(Math.abs(v) / SMAX * (1 - mk), p, kr) * s * .84, bx = x + s * .12, by = y + s * .92 - bh, bw = s * .76;
+  nums &&= fitN(cellStr(shown, w), w);
+  frame(x, y, w, h); ctx.strokeStyle = rgba(WHITE, .25 * (1 - mk)); ctx.lineWidth = 2; ctx.stroke();
+  if (mk) { ctx.fillStyle = rgba('#000000', .6 * mk); rrect(x, y, w, h, 7); ctx.fill(); }
+  const bh = lerp(Math.abs(v) / SMAX * (1 - mk), p, kr) * h * (nums ? .22 : .8), bx = x + w * .12, by = y + h * (nums ? .94 : .9) - bh, bw = w * .76; // with a number: a low strip under it
   if (bh > .5) {
     ctx.fillStyle = rgba(sc(v), .62 * (1 - kr)); rrect(bx, by, bw, bh, Math.min(3, bh / 2)); ctx.fill();
     ctx.fillStyle = rgba(YELLOW, .7 * kr); rrect(bx, by, bw, bh, Math.min(3, bh / 2)); ctx.fill();
   }
   const a0 = ctx.globalAlpha, fr = i === frow(); // the followed row's weights read as the % of the bars beside it
   if (!nums) return;
-  if (!masked) num(kr >= .5 ? fr ? pct(p) : cellStr(p, s) : cellStr(shown, s), x + s / 2, y + s / 2, s);
+  // a number never changes while its bar moves: the old one fades out first (≤ .25 s), the new one fades in after the move
+  const out = (k, str, col) => { if (k > 0) { ctx.globalAlpha = a0 * k; num(str, x + w / 2, y + h / 2, w, col); } };
+  const sw = 1 - lin(t, 38.75, 39) + lin(t, 41, 41.25), sm = 1 - lin(t, rAt(i) - .25, rAt(i)); // raw → scaled (bars shrink 39–41); score → weight (bars morph rAt…rAt + 1)
+  if (!masked) { if (kr >= 1) out(lin(t, rAt(i) + 1, rAt(i) + 1.25), fr ? pct(p) : cellStr(p, w)); else out(Math.min(sw, sm), cellStr(shown, w)); }
   else { // each text fades fully out before the next fades in: never two numbers in one cell
-    const out = (k, str, col) => { if (k > 0) { ctx.globalAlpha = a0 * k; num(str, x + s / 2, y + s / 2, s, col); } };
-    out(clamp(1 - 2 * mk), cellStr(shown, s)); out(clamp(2 * mk - 1) * clamp(1 - 2 * kr), '−∞', GREY); out(clamp(2 * kr - 1), fr ? '0%' : '0', GREY);
-    ctx.globalAlpha = a0;
+    out(clamp(1 - 2 * mk) * sw, cellStr(shown, w)); out(clamp(2 * mk - 1) * sm, '−∞', GREY); if (kr >= 1) out(lin(t, rAt(i) + 1, rAt(i) + 1.25), fr ? '0%' : '0', GREY);
   }
+  ctx.globalAlpha = a0;
 }
 function sym(parts, x, y, f, align = 'center') { // parts: [text, sub] drawn in math font; returns width
   ctx.textBaseline = 'alphabetic'; ctx.font = mathFont(f); const w0 = ctx.measureText(parts[0]).width;
-  ctx.font = mathFont(f * .65); const w1 = parts[1] ? ctx.measureText(parts[1]).width : 0, w = w0 + w1;
+  ctx.font = mathFont(subPx(f)); const w1 = parts[1] ? ctx.measureText(parts[1]).width : 0, w = w0 + w1;
   const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   ctx.textAlign = 'left'; ctx.font = mathFont(f); ctx.fillText(parts[0], x0, y);
-  if (parts[1]) { ctx.font = mathFont(f * .65); ctx.fillText(parts[1], x0 + w0, y + f * .22); }
+  if (parts[1]) { ctx.font = mathFont(subPx(f)); ctx.fillText(parts[1], x0 + w0, y + f * .22); }
   return w;
 }
 const PLAIN = { X: ['starting vectors, before Q, K, V', 'token vectors', 'tokens'], W: ['learned recipe', 'recipe'], Q: ['queries: what each seeks', 'seeks'], K: ['keys: what each offers', 'offers'], V: ['values: what each passes on', 'passes on'], Z: ['outputs: new rows with context', 'outputs'] };
@@ -533,7 +523,7 @@ function plainWords(b, t, tr) { // the plain-English name of a block; S: the sta
   const sc = PS.scale ? 'scaled scores' : 'raw scores';
   return t < 37.5 ? ['raw scores', ''] : t < 44 ? [sc, ''] : t < 51 ? [PS.mask ? 'masked scores' : sc, ''] : ['weights: shares, not next-word odds', 'weights', ''];
 }
-function plainAt(p, x, y, col, font, align = 'left') { ctx.font = font; ctx.fillStyle = rgba(col, .8); ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(p, x, y); }
+function plainAt(p, x, y, col, font, align = 'left') { ctx.font = font; ctx.fillStyle = GREY; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(p, x, y); } // plain-English sublabel: 14/500 grey, as INK.label
 function sLabel(t) {
   const s = 'QKᵀ' + (PS.scale ? '/√dₖ' : ''), m = s + (PS.mask ? ' + M' : '');
   return t < 37.5 ? 'QKᵀ' : t < 44 ? s : t < 51 ? m : t < 61 ? `A = softmax(${PS.temp === 1 ? m : `(${m})/τ`})` : 'A';
@@ -544,52 +534,56 @@ function render(t) {
   const sn = scene(t), { st } = sn;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH);
-  { const s1 = STEPS[step].id === 'tokens', lab = s1 ? PHONE ? 'new toy numbers' : 'new toy numbers: the tour used others' : 'toy numbers'; // same label, place and size as the other lessons; step 1 marks the reset from the tour
-    ctx.font = '500 14px system-ui,sans-serif'; ctx.fillStyle = s1 ? WHITE : GREY; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(lab, SX - 12, TB + 16); TOYW = Math.max(92, ctx.measureText(lab).width + 8); }
+  { const lab = 'toy numbers'; // as draw.js toyLabel(): 14 px grey, 12 px from the stage's right edge, 16 px below its top (the canvas here also spans the top bar and the side dock)
+    ctx.font = INK.font(14, 500); ctx.fillStyle = INK.C.mute; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(lab, SX - 12, TB + 16); TOYW = Math.max(92, ctx.measureText(lab).width + 8); }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SX, H); ctx.clip();
 
   // operator glyphs between blocks
   ctx.fillStyle = GREY; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ops = (F, a) => { if (a > 0) for (const [s, x, y] of F.ops) { ctx.globalAlpha = a * (F === FIT.L2 ? 1 - seg(t, 20.2, 20.5) : 1); ctx.font = mathFont(F.u * .5); ctx.fillText(s, x, y); } };
+  const ops = (F, a) => { if (a > 0) for (const [s, x, y] of F.ops) { ctx.globalAlpha = a * (F === FIT.L2 ? 1 - seg(t, 20.2, 20.5) : 1); ctx.font = mathFont(Math.max(14, F.u * .5)); ctx.fillText(s, x, y); } };
   if (sn.A !== sn.B) ops(sn.A, 1 - sn.k); ops(sn.B, sn.k); ctx.globalAlpha = 1;
 
   for (const [b, s] of Object.entries(st)) {
     if (b === 'side') continue; // drawn by drawSide
-    const [r, c] = BLK[b], cs = s.u * .9, pad = s.u * .05, fl = Math.max(0, ...FLASH.filter(f => f[0] === b).map(f => bump(t, f[1], 1.2)));
+    const [r, c] = BLK[b], cw = s.w * .9, ch = s.u * .9, blockFits = fitN('−0.0', cw), fl = Math.max(0, ...FLASH.filter(f => f[0] === b).map(f => bump(t, f[1], 1.2)));
     for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
-      const p = cellXY(s, i, j), x = p.x + pad, y = p.y + pad, ct = content(b, i, j, t), dm = ((b === 'X' || b === 'tokL') && i !== QI || b === 'WQ' && j ? 1 - .75 * qFocus(t) : 1) * ('QKV'.includes(b) && i !== QI ? qkvRows(t) : 1);
+      const p = cellXY(s, i, j), x = p.x + s.w * .05, y = p.y + s.u * .05, ct = content(b, i, j, t), dm = ((b === 'X' || b === 'tokL') && i !== QI || b === 'WQ' && j ? 1 - .75 * qFocus(t) : 1) * ('QKV'.includes(b) && i !== QI ? qkvRows(t) : 1);
       if (b.startsWith('tok')) {
         ctx.globalAlpha = s.al * ct.a * (b === 'tokL' ? dm : 1); ctx.fillStyle = WHITE; ctx.font = uiFont(fz(s.u * .34, 10, 20)); ctx.textBaseline = 'middle';
-        if (b !== 'tokT') { ctx.textAlign = 'right'; ctx.fillText(TOK[i], s.x + s.u * 1.4 - (1 - ct.a) * 12, p.y + s.u / 2); }
-        else { ctx.textAlign = 'center'; ctx.fillText(TOK[j], p.x + s.u / 2, p.y + s.u * .55); }
+        if (b !== 'tokT') { ctx.textAlign = 'right'; ctx.fillText(TOK[i], s.x + s.w * 1.4 - (1 - ct.a) * 12, p.y + s.u / 2); }
+        else { ctx.textAlign = 'center'; ctx.fillText(TOK[j], p.x + s.w / 2, p.y + s.u * .55); }
         continue;
       }
       if (b === 'sums') {
         ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(s.u * .3, 8, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('Σ ' + (i === frow() ? pct(R.A[i].reduce((a, v) => a + v)) : fmt(R.A[i].reduce((a, v) => a + v))), x + (1 - ct.a) * 10, p.y + s.u / 2);
-        if (i === 0) { ctx.fillStyle = GREY; ctx.font = uiFont(fz(s.u * .24, 11, 13)); const l = ['row sums, from unrounded cells', 'unrounded'].find(l => ctx.measureText(l).width < SX - x - 6); if (l) ctx.fillText(l, x, p.y - s.u * .25); } // a rounded row may add up to 0.99
+        if (i === 0) { ctx.fillStyle = GREY; ctx.font = uiFont(fz(s.u * .24, 14, 14)); const l = ['row sums, from unrounded cells', 'unrounded'].find(l => ctx.measureText(l).width < SX - x - 6); if (l) ctx.fillText(l, x, p.y - s.u * .25); } // a rounded row may add up to 0.99
         continue;
       }
-      ctx.globalAlpha = s.al * dm; frame(x, y, cs);
+      ctx.globalAlpha = s.al * dm; frame(x, y, cw, ch);
       if (ct.a <= 0) continue;
-      ctx.save(); ctx.globalAlpha = s.al * ct.a * dm;
-      const k = (.7 + .3 * ct.a) * (1 + .18 * (ct.pulse || 0)); ctx.translate(x + cs / 2, y + cs / 2); ctx.scale(k, k); ctx.translate(-x - cs / 2, -y - cs / 2);
-      const nums = showNum(b, i, j, t, cs); b === 'S' ? scoreCell(x, y, cs, i, j, t, nums) : valCell(x, y, cs, ct.v, nums);
-      ctx.restore();
+      ctx.globalAlpha = s.al * ct.a * dm; // cells fade in, never grow
+      const nums = showNum(b, i, j, t, cw) && blockFits; // a matrix shows numbers in all its cells or in none
+      if (b === 'S') scoreCell(x, y, cw, ch, i, j, t, nums);
+      else { valCell(x, y, cw, ch, ct.v, nums && ct.na == null); if (nums && ct.na > 0) { ctx.globalAlpha *= ct.na; num(cellStr(ct.v, cw), x + cw / 2, y + ch / 2, cw); } }
+      ctx.globalAlpha = 1;
     }
     if (b.startsWith('tok') || b === 'sums') continue;
     // brackets and label
-    const d = dims(b), w = lerp(d.w, d.h, s.tr) * s.u, h = lerp(d.h, d.w, s.tr) * s.u, col = COL[b], e = s.u * .14, card = 'QKV'.includes(b) ? 1 - qkvRows(t) : 0; // card: beat 1 of Q, K, V, one row named q, k, v of the followed token
-    ctx.globalAlpha = s.al * (1 - card); ctx.strokeStyle = rgba(col, .55 + .45 * fl); ctx.lineWidth = 1.5 + 2 * fl; if (fl) glow(col, 18 * fl);
-    for (const [x0, dx] of [[s.x, e], [s.x + w, -e]]) { ctx.beginPath(); ctx.moveTo(x0 + dx, s.y - 2); ctx.lineTo(x0, s.y - 2); ctx.lineTo(x0, s.y + h + 2); ctx.lineTo(x0 + dx, s.y + h + 2); ctx.stroke(); }
-    noGlow();
-    ctx.fillStyle = col; const f = clamp(s.u * .42, 13, 26);
+    const d = dims(b), w = lerp(d.w, d.h, s.tr) * s.w, h = lerp(d.h, d.w, s.tr) * s.u, col = COL[b], card = 'QKV'.includes(b) ? 1 - qkvRows(t) : 0; // card: beat 1 of Q, K, V, one row named q, k, v of the followed token
+    INK.bracket(ctx, s.x, s.y, w, h, col, { alpha: s.al * (1 - card) });
+    if (fl > .02) { // the final formula names this matrix: its bracket flashes once
+      ctx.globalAlpha = s.al * (1 - card) * fl; ctx.strokeStyle = col; ctx.lineWidth = 3.5; glow(col, 18);
+      for (const [x0, dx] of [[s.x, 7], [s.x + w, -7]]) { ctx.beginPath(); ctx.moveTo(x0 + dx, s.y - 2); ctx.lineTo(x0, s.y - 2); ctx.lineTo(x0, s.y + h + 2); ctx.lineTo(x0 + dx, s.y + h + 2); ctx.stroke(); }
+      noGlow();
+    }
+    ctx.fillStyle = col; const f = clamp(s.u * .42, INK.T.label, 26);
     const side = s.lab || (b === 'S' ? 'below' : b === 'K' && s.tr > .5 ? 'left' : 'above');
     const parts = b === 'S' ? [sLabel(t)] : b[0] === 'W' ? ['W', b[1]] : b === 'K' && s.tr > .5 ? ['Kᵀ'] : card > .5 ? [b.toLowerCase(), TOK[QI]] : [b];
     ctx.globalAlpha = s.al; ctx.save(); ctx.translate(0, QI * s.u * card);
-    const fs = f * (b === 'S' && side === 'below' ? .8 : 1), pw = plainWords(b, t, s.tr > .5);
-    const pf = uiFont(fz(f * .55, 11, 15)), pick = room => (ctx.font = pf, pw.find(p => ctx.measureText(p).width <= room)); // plain-English name beside the symbol, if it fits
-    if (side === 'below') { const sw = sym(parts, s.x + w / 2, s.y + h + f * 1.25, fs), p = pick(w / 2 - sw / 2 + s.u * 1.6); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y + h + f * 1.25 - fs * .3, col, pf); }
+    const fs = Math.max(14, f * (b === 'S' && side === 'below' ? .8 : 1)), pw = plainWords(b, t, s.tr > .5);
+    const pf = INK.font(INK.T.sub, 500), pick = room => (ctx.font = pf, pw.find(p => ctx.measureText(p).width <= room)); // plain-English name beside the symbol, if it fits
+    if (side === 'below') { const sw = sym(parts, s.x + w / 2, s.y + h + f * 1.25, fs), p = pick(w / 2 - sw / 2 + s.w * 1.6); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y + h + f * 1.25 - fs * .3, col, pf); }
     else if (side === 'left') { sym(parts, s.x - s.u * .3, s.y + h / 2 + f * .3, f, 'right'); const p = pick(s.u * 1.4); if (p) { plainAt(p, s.x - s.u * .3, s.y + h / 2 + f * 1.2, col, pf, 'right'); } }
     else { const sw = sym(parts, s.x + w / 2, s.y - f * .5, f), p = pick(w / 2 - sw / 2 + s.u * .25); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y - f * .5 - f * .3, col, pf); }
     ctx.restore();
@@ -604,7 +598,7 @@ function render(t) {
   drawEq(t);
   if (sel && cv.matches(':focus-visible')) {
     const h = hits(t).find(h => h.b === sel.b && h.i === sel.i && h.j === sel.j);
-    if (h) { ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); rrect(h.x - 2, h.y - 2, h.s + 4, h.s + 4, 6); ctx.stroke(); ctx.setLineDash([]); }
+    if (h) { ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); rrect(h.x - 2, h.y - 2, h.w + 4, h.s + 4, 9); ctx.stroke(); ctx.setLineDash([]); }
   }
 }
 
@@ -621,7 +615,7 @@ function box(s, i0, j0, i1, j1, a, col = YELLOW) { // outline around cells (i0,j
   if (!s || a <= 0) return;
   const p = cellXY(s, i0, j0), q = cellXY(s, i1, j1), x = Math.min(p.x, q.x), y = Math.min(p.y, q.y);
   ctx.globalAlpha = a * s.al; ctx.strokeStyle = col; ctx.lineWidth = 2.5; glow(col, 14);
-  rrect(x - 1, y - 1, Math.abs(q.x - p.x) + s.u + 2, Math.abs(q.y - p.y) + s.u + 2, s.u * .18); ctx.stroke(); noGlow(); ctx.globalAlpha = 1;
+  rrect(x - 1, y - 1, Math.abs(q.x - p.x) + (s.w ?? s.u) + 2, Math.abs(q.y - p.y) + s.u + 2, 9); ctx.stroke(); noGlow(); ctx.globalAlpha = 1;
 }
 function drawHighlights(t, st) {
   const cur = SW.find(w => t >= w[3] && t < w[3] + w[4]);
@@ -632,7 +626,7 @@ function drawHighlights(t, st) {
   if (t >= 10 && t < 11.2 && st.X && st.WQ) { // the four pairs, one at a time, in step with the worked line above
     const k = Math.floor((t - 10) / .3), a = st.WQ.al, A = cellXY(st.X, QI, k), B = cellXY(st.WQ, k, 0), u = st.X.u, v = st.WQ.u;
     box(st.X, QI, k, QI, k, a, WHITE); box(st.WQ, k, 0, k, 0, a, WHITE);
-    ctx.globalAlpha = a * .7; ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(A.x + u / 2, A.y + u); ctx.lineTo(B.x, B.y + v / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a * .7; ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(A.x + st.X.w / 2, A.y + u); ctx.lineTo(B.x, B.y + v / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
   if (t >= 26 && t < 32.5) { // query "sat" against each key
     const j = Math.floor((t - 26) / 1.3), a = 1 - lin(t, 32.2, 32.5);
@@ -645,41 +639,41 @@ function drawHighlights(t, st) {
   const id = STEPS[step].id; // settled: frame the followed token's rows that this step's control changes
   if (PS.mask && st.tokT && st.S && t >= 44.5 && t < 61) { // the mask on the sentence: later words locked for the followed row, a line after it
     const r = STEPS[step].row?.() ?? QI, a = seg(t, 44.5, 45.5) * st.tokT.al, u = st.S.u;
-    ctx.globalAlpha = a; for (let j = r + 1; j < 5; j++) { const p = cellXY(st.tokT, 0, j); lock(p.x + u / 2, p.y - u * .12, u * .3); }
+    ctx.globalAlpha = a; for (let j = r + 1; j < 5; j++) { const p = cellXY(st.tokT, 0, j); lock(p.x + st.tokT.w / 2, p.y - u * .12, u * .3); }
     const p = cellXY(st.S, r, r + 1); if (r < 4) { ctx.strokeStyle = GREY; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(p.x, p.y - 3); ctx.lineTo(p.x, p.y + u + 3); ctx.stroke(); ctx.setLineDash([]); } ctx.globalAlpha = 1;
   }
   if (t >= span()[1] - 1e-6) {
-    if (id === 'qkv') { box(st.X, QI, 0, QI, 3, 1); for (const m of 'QKV') box(st[m], QI, 0, QI, 2, 1); }
-    if (id === 'scores') box(st.Q, QI, 0, QI, 2, 1);
+    if (id === 'qkv') { box(st.X, QI, 0, QI, 3, 1, TEAL); for (const m of 'QKV') box(st[m], QI, 0, QI, 2, 1, TEAL); } // the token we follow: query color
+    if (id === 'scores') box(st.Q, QI, 0, QI, 2, 1, TEAL);
     if (['scores', 'scale', 'mask', 'softmax', 'mix'].includes(id)) { const r = STEPS[step].row?.() ?? QI; box(st.S, r, 0, r, 4, 1); }
     if (id === 'mix') box(st.Z, QI, 0, QI, 2, 1);
   }
 }
 function drawSide(t, st) { // laptops: the stage's side panel. Scale and Mask: the followed row's weights under both settings of the switch. Softmax: one row's total, built
   const s = st.side; if (!s || t < 37.5 || t >= 61.5) return;
-  const u = s.u, x0 = s.x, y0 = s.y, fs = fz(u * .36, 12, 17), txt = (str, x, y, col, al = 'center', bl = 'middle', f = fs, w = 400) => { ctx.font = `${w} ${f}px system-ui,sans-serif`; ctx.fillStyle = col; ctx.textAlign = al; ctx.textBaseline = bl; ctx.fillText(str, x, y); };
+  const u = s.u, uw = s.w, x0 = s.x, y0 = s.y, fs = fz(u * .36, 12, 17), txt = (str, x, y, col, al = 'center', bl = 'middle', f = fs, w = 400) => { ctx.font = `${w} ${f}px system-ui,sans-serif`; ctx.fillStyle = col; ctx.textAlign = al; ctx.textBaseline = bl; ctx.fillText(str, x, y); };
   if (t < 51) {
     const isMask = t >= 44, r = isMask ? 2 : rowM(), a = s.al * seg(t, isMask ? 47.8 : 41.3, isMask ? 48.3 : 41.8); if (a <= 0) return;
     const V = isMask ? [[{ mask: true }, 'mask on'], [{ mask: false }, 'mask off']] : [[{ scale: true }, '÷ √3 on'], [{ scale: false }, '÷ √3 off']];
-    ctx.globalAlpha = a; txt(`weights of “${TOK[r]}”` + (isMask ? '' : PS.mask ? ', after the mask' : ', mask off'), x0, y0 - u * .35, YELLOW, 'left', 'middle', fs, 600);
+    ctx.globalAlpha = a; txt(`weights of “${TOK[r]}”` + (isMask ? '' : PS.mask ? ', after the mask' : ', mask off'), x0, y0 - u * .35, WHITE, 'left', 'middle', fs, 600); // in-canvas titles are white
     txt(isMask ? 'preview of step 6 (softmax)' : 'preview of steps 5–6', x0, y0 + u * .15, GREY, 'left');
-    const gw = 4 * u, slot = .74 * u, base = y0 + 4.1 * u, hmax = 2.3 * u;
+    const gw = 4 * uw, slot = .74 * uw, base = y0 + 4.1 * u, hmax = 2.3 * u;
     V.forEach(([o, lab], g) => {
-      const w = attention(W.WQ, W.WK, W.WV, X, { ...PS, ...o }).A[r], on = Object.entries(o).every(([k, v]) => PS[k] === v), gx = x0 + g * (gw + .4 * u);
+      const w = attention(W.WQ, W.WK, W.WV, X, { ...PS, ...o }).A[r], on = Object.entries(o).every(([k, v]) => PS[k] === v), gx = x0 + g * (gw + .4 * uw);
       ctx.globalAlpha = a * (on ? 1 : .5); ctx.strokeStyle = on ? rgba(YELLOW, .8) : 'rgba(255,255,255,.25)'; ctx.lineWidth = on ? 2 : 1; rrect(gx, y0 + .55 * u, gw, 4.4 * u, u * .18); ctx.stroke();
       txt(lab, gx + gw / 2, y0 + .95 * u, on ? YELLOW : GREY, 'center', 'middle', fs, 600);
       for (let j = 0; j < 5; j++) {
-        const cx = gx + .3 * u + slot * (j + .5), lk = (o.mask ?? PS.mask) && j > r, h = lk ? 0 : w[j] * hmax;
+        const cx = gx + .3 * uw + slot * (j + .5), lk = (o.mask ?? PS.mask) && j > r, h = lk ? 0 : w[j] * hmax;
         ctx.fillStyle = 'rgba(255,255,255,.07)'; rrect(cx - slot * .32, base - hmax, slot * .64, hmax, 3); ctx.fill();
         if (h > .5) { ctx.fillStyle = rgba(YELLOW, j === argmax(w) ? .95 : .6); rrect(cx - slot * .32, base - h, slot * .64, h, 3); ctx.fill(); }
-        if (lk) lock(cx, base - u * .35, u * .4); else txt(pct(w[j]), cx, base - h - 4, WHITE, 'center', 'bottom', fs * .85, 600);
-        txt(TOK[j], cx, base + 5, lk ? GREY : WHITE, 'center', 'top', fs * .85);
+        if (lk) lock(cx, base - u * .35, u * .4); else txt(pct(w[j]), cx, base - h - 4, WHITE, 'center', 'bottom', Math.max(14, fs * .85), 600);
+        txt(TOK[j], cx, base + 5, lk ? GREY : WHITE, 'center', 'top', Math.max(14, fs * .85));
       }
     });
   } else { // softmax: exp of each allowed score, the pieces stack into one total, each piece's share of it
     const r = rowM(), tau = PS.temp, ks = range(visN(r)), xs = ks.map(j => R.Sc[r][j] / tau), ex = xs.map(Math.exp), den = ex.reduce((a, b) => a + b), b = argmax(ex);
-    const a = s.al * (1 - seg(t, 61, 61.5)), Wb = 6.6 * u, bx0 = x0 + 1.6 * u, lh = Math.min(.8 * u, 3.4 * u / ks.length), sy = y0 + 4.5 * u, p2 = seg(t, 52.4, 53.1), p3 = seg(t, 53.1, 53.6);
-    ctx.globalAlpha = a; txt(`softmax of “${TOK[r]}”: share = e^score ÷ total`, x0, y0 - u * 1.1, YELLOW, 'left', 'middle', fs, 600);
+    const a = s.al * (1 - seg(t, 61, 61.5)), Wb = 6.6 * uw, bx0 = x0 + 1.6 * uw, lh = Math.min(.8 * u, 3.4 * u / ks.length), sy = y0 + 4.5 * u, p2 = seg(t, 52.4, 53.1), p3 = seg(t, 53.1, 53.6);
+    ctx.globalAlpha = a; txt(`softmax of “${TOK[r]}”: share = e^score ÷ total`, x0, y0 - u * 1.1, WHITE, 'left', 'middle', fs, 600);
     let acc = 0;
     ks.forEach((j, k) => {
       const p1 = seg(t, 51.3 + .3 * k, 51.7 + .3 * k); if (p1 <= 0) return;
@@ -687,8 +681,8 @@ function drawSide(t, st) { // laptops: the stage's side panel. Scale and Mask: t
       ctx.globalAlpha = a * p1; ctx.fillStyle = rgba(YELLOW, k === b ? .95 : k % 2 ? .45 : .65); rrect(x, y, L * p1, bh, 3); ctx.fill();
       if (p2 > 0) { ctx.strokeStyle = BG; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + bh); ctx.stroke(); }
       ctx.globalAlpha = a * p1 * (1 - p2); txt(TOK[j], bx0 - 8, ly + bh / 2, WHITE, 'right'); txt(`e^${fmt(xs[k])} ≈ ${fmt(ex[k])}`, bx0 + L + 8, ly + bh / 2, GREY, 'left');
-      ctx.globalAlpha = a * p2; txt(TOK[j], x + L / 2, sy + bh + 4, WHITE, 'center', 'top', fs * .85);
-      ctx.globalAlpha = a * p3; if (L > fs * 1.6) txt(pct(ex[k] / den), x + L / 2, sy + bh / 2, '#111', 'center', 'middle', fs * .9, 700);
+      ctx.globalAlpha = a * p2; txt(TOK[j], x + L / 2, sy + bh + 4, WHITE, 'center', 'top', Math.max(14, fs * .85));
+      ctx.globalAlpha = a * p3; if (L > fs * 1.6) txt(pct(ex[k] / den), x + L / 2, sy + bh / 2, '#111', 'center', 'middle', Math.max(14, fs * .9), 700);
     });
     ctx.globalAlpha = a * p2; txt(`total = ${fmt(den)} = 100%`, bx0 + Wb, sy - 6, WHITE, 'right', 'bottom');
     const sh = ks.map(k => Math.round(ex[k] / den * 100)), add = sh.reduce((a, b) => a + b);
@@ -700,17 +694,16 @@ function drawGhosts(t, st) { // value rows fly into the output, scaled by their 
   if (!st.V || !st.Z) return;
   for (let j = 0; j < NT(); j++) {
     const g = lin(t, TERM(j) + .3, TERM(j) + 1.3); if (g <= 0 || g >= 1) continue;
-    const e = ease(g), w = R.A[QI][j], cs = st.V.u * .9 * (1 - .25 * Math.sin(Math.PI * g));
+    const e = ease(g), w = R.A[QI][j], sh = .9 * (1 - .25 * Math.sin(Math.PI * g)), cw = st.V.w * sh, ch = st.V.u * sh;
     ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * g) * 3);
     let p0;
     for (let k = 0; k < 3; k++) {
-      const a = cellXY(st.V, j, k), b = cellXY(st.Z, QI, k), x = lerp(a.x, b.x, e) + st.V.u * .05, y = lerp(a.y, b.y, e) + st.V.u * .05 - Math.sin(Math.PI * g) * st.V.u * .6;
+      const a = cellXY(st.V, j, k), b = cellXY(st.Z, QI, k), x = lerp(a.x, b.x, e) + st.V.w * .05, y = lerp(a.y, b.y, e) + st.V.u * .05 - Math.sin(Math.PI * g) * st.V.u * .6;
       if (!k) p0 = { x, y };
-      valCell(x, y, cs, w * R.V[j][k], !PHONE || cs >= 30);
-      ctx.strokeStyle = rgba(YELLOW, .8); ctx.lineWidth = 1.5; rrect(x, y, cs, cs, cs * .14); ctx.stroke();
+      valCell(x, y, cw, ch, w * R.V[j][k], true, rgba(YELLOW, .8));
     }
     ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(st.V.u * .32, 11, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-    glow('#000', 4); ctx.fillText(`+ ${fmt(w)} × “${TOK[j]}”`, p0.x, p0.y - 4); noGlow();
+    ctx.fillText(`+ ${fmt(w)} × “${TOK[j]}”`, p0.x, p0.y - 4);
     ctx.globalAlpha = 1;
   }
 }
@@ -725,9 +718,9 @@ function lock(x, y, s, col = GREY) { // padlock: shackle + body, centered at x, 
 }
 function whyGeom() {
   const s = FIT.L1.b.tokL, u = s.u, f = fz(u * .34, 10, 20); ctx.font = uiFont(f);
-  const w = TOK.map(x => ctx.measureText(x).width + u * .5), gap = Math.min(u * .35, (SX - 24 - w.reduce((a, b) => a + b)) / 4);
+  ctx.font = INK.font(INK.T.chip); const w = TOK.map(x => ctx.measureText(x).width + 24), gap = Math.min(u * .35, (SX - 24 - w.reduce((a, b) => a + b)) / 4);
   let x = SX / 2 - (w.reduce((a, b) => a + b) + 4 * gap) / 2; const cx = w.map(v => { const c = x + v / 2; x += v + gap; return c; });
-  return { s, u, f, w, cx, y: s.y + 1.5 * u, h: u * .7, vy: s.y + 2.4 * u, ty: s.y + 3.75 * u, cs: Math.min(u * .9, 58) };
+  return { s, u, f, w, cx, y: s.y + 1.5 * u, h: 36, vy: s.y + 2.4 * u, ty: s.y + 3.75 * u, cs: Math.min(u * .9, 58) };
 }
 function drawWhy(t) {
   if (t >= WHY.land) return;
@@ -748,31 +741,35 @@ function drawWhy(t) {
   // the sentence: one chip per token; the followed one ringed; later ones locked (the causal mask)
   for (let i = 0; i < 5; i++) {
     const ap = seg(t, S0 + .12 * i, S0 + .4 + .12 * i); if (ap <= 0) continue;
-    const s = g.s, tx = s.x + s.u * 1.4, ty = s.y + s.u * (i + .5); ctx.font = uiFont(f); const tw = ctx.measureText(TOK[i]).width;
-    const x = lerp(cx[i], tx - tw / 2, mv), yy = lerp(y, ty, mv), w = lerp(g.w[i], tw + 4, mv), dim = vis(i) ? 1 : 1 - .55 * seg(t, S0 + 3, S0 + 3.4);
-    ctx.globalAlpha = ap * (1 - mv); ctx.fillStyle = 'rgba(255,255,255,.07)'; rrect(x - w / 2, yy - h / 2, w, h, h * .3); ctx.fill();
-    if (i === QI) { const r = seg(t, S0 + .8, S0 + 1.2) * (1 - mv); ctx.globalAlpha = r; ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; glow(TEAL, 12); rrect(x - w / 2, yy - h / 2, w, h, h * .3); ctx.stroke(); noGlow(); }
-    ctx.globalAlpha = ap * lerp(dim, 1, mv); ctx.fillStyle = i === QI && mv < .5 ? TEAL : WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(TOK[i], x, yy);
+    const s = g.s, tx = s.x + s.w * 1.4, ty = s.y + s.u * (i + .5), fp = lerp(INK.T.chip, f, mv), cf = mv < .5 ? INK.font(fp) : uiFont(fp); ctx.font = uiFont(f); const tw = ctx.measureText(TOK[i]).width;
+    const x = lerp(cx[i], tx - tw / 2, mv), yy = lerp(y, ty, mv), w = lerp(g.w[i], tw + 4, mv), lk = vis(i) ? 0 : seg(t, S0 + 3, S0 + 3.4), dim = 1 - .55 * lk;
+    // INK.chip look: 36 tall, radius 10, white .05 fill, 1 px white .2; the followed token: query fill .18, 2 px query outline; later (masked): dashed
+    ctx.globalAlpha = ap * (1 - mv); rrect(x - w / 2, yy - h / 2, w, h, 10); ctx.fillStyle = '#ffffff0d'; ctx.fill();
+    if (lk) ctx.setLineDash([4, 4]); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    if (i === QI) { const r = seg(t, S0 + .8, S0 + 1.2) * (1 - mv); ctx.globalAlpha = r; rrect(x - w / 2, yy - h / 2, w, h, 10); ctx.fillStyle = rgba(TEAL, .18); ctx.fill(); ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.globalAlpha = ap * lerp(dim, 1, mv); ctx.font = cf; ctx.fillStyle = i === QI && mv < .5 ? TEAL : lk && mv < .5 ? GREY : WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(TOK[i], x, yy);
     if (!vis(i)) { ctx.globalAlpha = seg(t, S0 + 3, S0 + 3.4) * out; lock(x, y - h / 2 - u * .32, u * .36); }
   }
   // each word it can see passes on one number (its value); weighted copies fly into one new number for the followed token
   const vp = range(5).filter(vis);
-  vp.forEach((j, k) => { const p = seg(t, WHY.look + .2 + .15 * k, WHY.look + .6 + .15 * k) * out; if (p > 0) { ctx.globalAlpha = p; valCell(cx[j] - cs / 2, g.vy, cs, R.V[j][0]); } });
+  vp.forEach((j, k) => { const p = seg(t, WHY.look + .2 + .15 * k, WHY.look + .6 + .15 * k) * out; if (p > 0) { ctx.globalAlpha = p; valCell(cx[j] - cs / 2, g.vy, cs, cs, R.V[j][0]); } });
   { const p = seg(t, WHY.look + .5, WHY.look + .9) * out; if (p > 0) { ctx.globalAlpha = p; ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .26, 12, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const x = cx[vp.at(-1)] + cs / 2 + 10, l = ['what each token passes on (value, feature 1)', 'what each passes on', 'passed on'].find(l => ctx.measureText(l).width < SX - x - 8); if (l) ctx.fillText(l, x, g.vy + cs / 2); } }
   const tA = seg(t, WHY.look + .9, WHY.look + 1.3) * out, got = vp.filter((_, k) => t >= arrive(k)).length, zs = vp.slice(0, got).reduce((s, j) => s + a[j] * R.V[j][0], 0);
   if (tA > 0) {
-    const x = cx[QI] - cs / 2; ctx.globalAlpha = tA; frame(x, g.ty, cs); if (got) valCell(x, g.ty, cs, got === vp.length ? R.Z[QI][0] : zs);
-    ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; rrect(x - 2, g.ty - 2, cs + 4, cs + 4, cs * .18); ctx.stroke();
+    const x = cx[QI] - cs / 2, zv = got === vp.length ? R.Z[QI][0] : zs, na = swap(t, vp.map((_, k) => arrive(k))); // the sum so far changes as each copy lands: fade out, then in
+    ctx.globalAlpha = tA; frame(x, g.ty, cs, cs); ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.stroke();
+    if (got) { valCell(x, g.ty, cs, cs, zv, false, YELLOW); ctx.globalAlpha = tA * na; num(cellStr(zv, cs), x + cs / 2, g.ty + cs / 2, cs); ctx.globalAlpha = tA; }
     ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .26, 12, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const sf = got < vp.length ? ' so far' : '', l = [`first output number of “${TOK[QI]}”${sf} (a number, not a %)`, `first output number of “${TOK[QI]}”${sf}`, 'first output number' + sf, 'output' + sf].find(l => ctx.measureText(l).width < SX - x - cs - 16); if (l) ctx.fillText(l, x + cs + 10, g.ty + cs / 2);
   }
   vp.forEach((j, k) => {
     const q = lin(t, T0 + fly * k, arrive(k)); if (q <= 0 || q >= 1) return;
     // the copy shrinks to its share on the way: number v, then share × v
     const e = ease(q), k2 = seg(q, .15, .55), x = lerp(cx[j], cx[QI], e) - cs / 2, yy = lerp(g.vy, g.ty, e), c = cs * lerp(1, .6 + .4 * a[j], k2);
-    ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * q) * 3); valCell(x + (cs - c) / 2, yy + (cs - c) / 2, c, k2 < .5 ? R.V[j][0] : a[j] * R.V[j][0], c >= 30);
-    ctx.strokeStyle = rgba(YELLOW, .8); ctx.lineWidth = 1.5; rrect(x + (cs - c) / 2, yy + (cs - c) / 2, c, c, c * .14); ctx.stroke();
+    const fa = Math.min(1, Math.sin(Math.PI * q) * 3), vv = k2 < .5 ? R.V[j][0] : a[j] * R.V[j][0]; // number v, then share × v: the old one fades out before the new one fades in
+    ctx.globalAlpha = fa; valCell(x + (cs - c) / 2, yy + (cs - c) / 2, c, c, vv, false, rgba(YELLOW, .8));
+    ctx.globalAlpha = fa * clamp(Math.abs(k2 - .5) * 5); num(cellStr(vv, c), x + cs / 2, yy + cs / 2, c); ctx.globalAlpha = fa;
     ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(u * .3, 12, 18)); const lb = '×' + fmt(a[j]), lw = ctx.measureText(lb).width, left = x + (cs - c) / 2 - 5 - lw > 4; // the share, left of the copy (right of it near the screen edge)
-    ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle'; glow('#000', 4); ctx.fillText(lb, left ? x + (cs - c) / 2 - 5 : x + (cs + c) / 2 + 5, yy + cs / 2); noGlow();
+    ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lb, left ? x + (cs - c) / 2 - 5 : x + (cs + c) / 2 + 5, yy + cs / 2);
   });
   const fe = seg(t, arrive(vp.length - 1), arrive(vp.length - 1) + .4) * out;
   if (fe > 0) { // the whole sum, with the shares and numbers you saw
@@ -836,11 +833,11 @@ function drawEq(t) {
   for (const ln of eqLines(t)) {
     let fs = (ln.big ? 30 : 21) * (portrait || PHONE ? .7 : 1);
     if (ln.big && !portrait && !PHONE) y = TB + 26;
-    const measure = () => ln.parts.reduce((s, p) => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return s + w; }, 0);
-    const maxW = SX - (PHONE ? 20 : 40) - 2 * TOYW, pw = p => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return w; };
+    const measure = () => ln.parts.reduce((s, p) => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(subPx(fs)); w += ctx.measureText(p.sub).width; } return s + w; }, 0);
+    const maxW = SX - (PHONE ? 20 : 40) - 2 * TOYW, pw = p => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(subPx(fs)); w += ctx.measureText(p.sub).width; } return w; };
     let tw = measure();
-    if (tw > maxW) { fs = Math.max(PHONE ? 12 : 0, fs * maxW / tw); tw = measure(); }
-    const rows = [[]]; let rw = 0; // phones: wrap at part boundaries rather than shrink below 12px
+    if (tw > maxW) { fs = Math.max(14, fs * maxW / tw); tw = measure(); }
+    const rows = [[]]; let rw = 0; // wrap at part boundaries rather than shrink below 14 px
     for (const p of ln.parts) { const w = pw(p); if (rw + w > maxW && rows.at(-1).length) { rows.push([]); rw = 0; } rows.at(-1).push(p); rw += w; }
     for (const r of rows) {
       let x = SX / 2 - r.reduce((s, p) => s + pw(p), 0) / 2;
@@ -864,26 +861,26 @@ let HH = []; // multi-head cells drawn in the last frame, so they can be clicked
 function drawHeads(t) {
   HH = []; const al = seg(t, 83.2, 84.2), DIM = .15, both = PS.head === 2 ? 1 : DIM; if (al <= 0) return; // Try it: show head 1, head 2 or both
   const { top, u, cy } = headGeom(), pt = portrait, cs = u * .9, cx = SX / 2, catX = cx - 7 * u;
-  const grid = (x, y, r, c, f, b) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { frame(x + j * u, y + i * u, cs); f(x + j * u, y + i * u, i, j); if (b && ctx.globalAlpha > .5) HH.push({ b, i, j, x: x + j * u, y: y + i * u, s: cs }); } };
+  const grid = (x, y, r, c, f, b) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { frame(x + j * u, y + i * u, cs, cs); f(x + j * u, y + i * u, i, j); if (b && ctx.globalAlpha > .5) HH.push({ b, i, j, x: x + j * u, y: y + i * u, s: cs, w: cs }); } };
   const head = (h, x, y) => {
     const a = al * seg(t, 83.2 + .5 * h, 84.2 + .5 * h) * (PS.head === 2 || PS.head === h ? 1 : DIM), Rh = h ? R2 : R;
-    ctx.globalAlpha = a; ctx.fillStyle = h ? PURPLE : YELLOW; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.globalAlpha = a; ctx.fillStyle = INK.C.heads[h]; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const b = argmax(Rh.A[QI]), gy = y + (1 - a) * 20, f = fz(u * .3, 9, 13);
     ctx.fillText(PHONE ? `head ${h + 1} → “${TOK[b]}” ${pct(Rh.A[QI][b])}` : `${pt ? `head ${h + 1}` : h ? 'head 2 · own weights' : 'head 1 · yours'}: “${TOK[QI]}” → “${TOK[b]}” ${pct(Rh.A[QI][b])}`, x, y - u * .35);
-    grid(x, gy, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, Rh.A[i][j]), 'A' + (h + 1));
+    grid(x, gy, 5, 5, (gx, gy, i, j) => probCell(gx, gy, cs, cs, Rh.A[i][j]), 'A' + (h + 1));
     ctx.font = uiFont(f); ctx.fillStyle = GREY; ctx.textBaseline = 'middle'; // token labels: queries left, keys below
     const zig = PHONE && !TOK.every(w => ctx.measureText(w).width < u - 2) ? f * 1.15 : 0; // phones: key labels on two staggered rows when one row would collide
-    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .2 + k % 2 * zig); }
-    box({ x, y: gy, u, tr: 0, al: 1 }, QI, b, QI, b, a, h ? PURPLE : YELLOW); ctx.globalAlpha = a; // the followed query's strongest key
+    for (let k = 0; k < 5; k++) { ctx.textAlign = 'right'; ctx.fillText(TOK[k], x - 6, gy + k * u + cs / 2); ctx.textAlign = 'center'; ctx.fillText(TOK[k], x + k * u + cs / 2, gy + 5 * u + f * .7 + k % 2 * zig); }
+    box({ x, y: gy, u, w: u, tr: 0, al: 1 }, QI, b, QI, b, a, INK.C.heads[h]); ctx.globalAlpha = a; // the followed query's strongest key
     if (pt) return { x: catX + 3 * h * u, y: cy };
-    grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, Rh.Z[i][j], false), 'Z' + (h + 1));
+    grid(x + 5.6 * u, y + (1 - a) * 20, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, cs, Rh.Z[i][j], false), 'Z' + (h + 1));
     return { x: x + 5.6 * u, y };
   };
   const z = pt ? [head(0, cx - 5.6 * u, top + u), head(1, cx + 1.4 * u, top + u)] : [head(0, cx - 9.6 * u, top + u), head(1, cx + 1 * u, top + u)], k = seg(t, 85.9, 87.2);
   if (k > 0) { // both head outputs slide together into one 5×6 block
     for (let h = 0; h < 2; h++) {
       const x = lerp(z[h].x, catX + h * 3 * u, k), y = lerp(z[h].y, cy, k);
-      ctx.globalAlpha = al * both * (pt ? k : 1); grid(x, y, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, (h ? R2 : R).Z[i][j], false), k > .99 && 'C' + (h + 1));
+      ctx.globalAlpha = al * both * (pt ? k : 1); grid(x, y, 5, 3, (gx, gy, i, j) => valCell(gx, gy, cs, cs, (h ? R2 : R).Z[i][j], false), k > .99 && 'C' + (h + 1));
     }
     ctx.globalAlpha = al * k * both; ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.fillText('concat (5 × 6)', catX, cy - u * .35);
   }
@@ -893,7 +890,7 @@ function drawHeads(t) {
     sym(['× W', 'O'], catX + 7.5 * u, cy + 2.8 * u, clamp(u * .6, 14, 24));
     ctx.font = mathFont(clamp(u * .6, 14, 24)); ctx.fillText('=', catX + 9.1 * u, cy + 2.5 * u);
     ctx.font = uiFont(fz(u * .36, 10, 13)); ctx.textAlign = 'center'; ctx.fillText('(6 × 4)', catX + 7.5 * u, cy + 3.6 * u);
-    grid(catX + 10 * u, cy, 5, 4, (gx, gy, i, j) => valCell(gx, gy, cs, OUT[i][j], false), 'O');
+    grid(catX + 10 * u, cy, 5, 4, (gx, gy, i, j) => valCell(gx, gy, cs, cs, OUT[i][j], false), 'O');
     ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .42, 11, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(pt ? '5 × 4, like X' : '5 × 4, same shape as X', catX + 10 * u, cy - u * .35);
   }
   ctx.globalAlpha = 1;
@@ -948,7 +945,7 @@ function hits(t) {
   for (const [b, s] of Object.entries(scene(t).st)) {
     if (s.al < .5 || b.startsWith('tok') || b === 'side') continue;
     const [r, c] = BLK[b];
-    for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) if (content(b, i, j, t).a > .5) { const p = cellXY(s, i, j); out.push({ b, i, j, x: p.x, y: p.y, s: s.u }); }
+    for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) if (content(b, i, j, t).a > .5) { const p = cellXY(s, i, j); out.push({ b, i, j, x: p.x, y: p.y, s: s.u, w: s.w }); } // s: row pitch, w: column pitch
   }
   return out.concat(HH);
 }
@@ -967,7 +964,7 @@ if (!EMBED) cv.addEventListener('keydown', e => { // arrows move a selection rin
     sel = { b: nx.b, i: nx.i, j: nx.j };
     $('sr').textContent = `${NAME[nx.b]}, row ${nx.i + 1}, column ${nx.j + 1}. Press Enter for details.`;
     dirty = true;
-  } else if (e.key === 'Enter' && cur) { e.preventDefault(); setPlaying(false); showPop(sel, cur.x + cur.s / 2, cur.y + cur.s / 2, true); }
+  } else if (e.key === 'Enter' && cur) { e.preventDefault(); setPlaying(false); showPop(sel, cur.x + cur.w / 2, cur.y + cur.s / 2, true); }
 });
 cv.onfocus = cv.onblur = () => dirty = true;
 
@@ -1048,8 +1045,8 @@ function showPop(h, sx, sy, focus) {
   if (btn) btn.onclick = () => { showMath = !showMath; pop.classList.toggle('showmath', showMath); btn.textContent = (showMath ? 'Hide' : 'Show') + ' math'; place(); };
 }
 const hitAt = (e, pad = 0) => { // touch: the nearest cell within a finger's width
-  const c = h => Math.hypot(e.clientX - h.x - h.s / 2, e.clientY - h.y - h.s / 2);
-  return hits(t).filter(h => e.clientX >= h.x - pad && e.clientX < h.x + h.s + pad && e.clientY >= h.y - pad && e.clientY < h.y + h.s + pad).sort((a, b) => c(a) - c(b))[0];
+  const c = h => Math.hypot(e.clientX - h.x - h.w / 2, e.clientY - h.y - h.s / 2);
+  return hits(t).filter(h => e.clientX >= h.x - pad && e.clientX < h.x + h.w + pad && e.clientY >= h.y - pad && e.clientY < h.y + h.s + pad).sort((a, b) => c(a) - c(b))[0];
 };
 if (!EMBED) cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(e) ? 'pointer' : 'default'; }); // pointer only over inspectable cells
 function tapCell(e) {
@@ -1078,7 +1075,7 @@ if (EMBED) { cv.tabIndex = -1; cv.setAttribute('role', 'img'); cv.setAttribute('
 else { swipe(cv, tapCell); swipe($('cap')); }
 window.openPop = (b, i, j, math) => { // screenshot hook
   showMath = !!math; const h = hits(t).find(h => h.b === b && h.i === i && h.j === j);
-  if (h) showPop(h, h.x + h.s / 2, h.y + h.s / 2);
+  if (h) showPop(h, h.x + h.w / 2, h.y + h.s / 2);
 };
 
 // ---------- PLAY: one state → attention() → every view, recomputed on each change ----------
@@ -1089,7 +1086,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const fmtN = v => fmt(v, Math.abs(v) >= 9.95 ? 1 : 2);
 function mkGrid(r, c, { cols = [], rows, sums, head = true } = {}) { // one matrix as HTML cells, plus header row, row labels, Σ column
   const g = el('div', 'g'), o = { g, c: [], rl: [], cl: [], s: [] };
-  g.style.gridTemplateColumns = `${rows ? 'auto ' : ''}repeat(${c}, var(--cs))${sums ? ' auto' : ''}`;
+  g.style.gridTemplateColumns = `${rows ? 'auto ' : ''}repeat(${c}, var(--cw))${sums ? ' auto' : ''}`;
   if (head) { if (rows) g.append(el('span')); for (let j = 0; j < c; j++) o.cl.push(g.appendChild(el('span', 'h', cols[j] ?? ''))); if (sums) g.append(el('span', 'h sum', 'Σ')); }
   for (let i = 0; i < r; i++) {
     if (rows) o.rl.push(g.appendChild(rows(i)));
@@ -1227,21 +1224,10 @@ function update() {
 }
 window.play = { get: () => JSON.parse(JSON.stringify({ ...PS, R: PR, solved: CHAL.map(c => c.ok()) })), set: o => { Object.assign(PS, o); update(); } }; // test hooks
 
-// ---------- TAKEAWAYS: tiny static pictures from the same computation ----------
-function mini(M, f, opt) { const G = mkGrid(M.length, M[0].length, { head: false, ...opt }); G.c.forEach((r, i) => r.forEach((e, j) => e.style.background = M[i][j] === null ? '#000' : f(M[i][j]))); return G; }
-const col = (label, color, ...kids) => { const d = el('div', 'col'), s = el('span', '', label); s.style.color = color; d.append(s, ...kids); return d; };
-const op = s => el('span', '', s);
-const VIS = {
-  qkv: () => [col(`x “${TOK[QI]}”`, WHITE, mini([X[QI]], valFill).g), op('→'), col('', GREY, ...[['q', TEAL, 'Q'], ['k', PURPLE, 'K'], ['v', ORANGE, 'V']].map(([l, c, m]) => col(l, c, mini([R[m][QI]], valFill).g)))],
-  scores: () => [col('QKᵀ: 5 queries × 5 keys', YELLOW, mini(R.S, valFill).g)],
-  softmax: () => { const G = mini(R.A.map((r, i) => r.map((v, j) => j <= i ? v : null)), probFill, { sums: true }); G.s.forEach(s => s.textContent = '1'); return [col('A: rows sum to 1, future = 0', YELLOW, G.g)]; },
-  mix: () => [col('a “sat”', YELLOW, mini([R.A[QI].slice(0, 3)], probFill).g), op('·'), col('V', ORANGE, mini(R.V.slice(0, 3), valFill).g), op('='), col('z “sat”', WHITE, mini([R.Z[QI]], valFill).g)],
-  sharp: () => [.3, 1, 3].map(tp => { const b = el('div', 'vbars'); for (const p of attention(W.WQ, W.WK, W.WV, X, { temp: tp }).A[QI].slice(0, 3)) b.appendChild(el('b')).style.height = pct(p); return col(`τ = ${tp}`, tp === 1 ? WHITE : GREY, b, el('span', '', ['sharp', 'default', 'flat'][[.3, 1, 3].indexOf(tp)])); }),
-};
-document.querySelectorAll('[data-vis]').forEach(d => d.append(...VIS[d.dataset.vis]()));
-document.querySelectorAll('.quiz fieldset').forEach(f => {
-  const fb = f.appendChild(el('p', 'fb')); fb.setAttribute('aria-live', 'polite');
-  f.onchange = e => { const ok = e.target.hasAttribute('data-ok'); f.querySelectorAll('label').forEach(l => l.className = ''); e.target.parentElement.className = fb.className = ok ? 'right' : 'wrong'; fb.classList.add('fb'); fb.textContent = e.target.dataset.why; };
+// ---------- TAKEAWAYS: quiz, one tap per answer ----------
+document.querySelectorAll('.qz').forEach(q => {
+  const bs = [...q.querySelectorAll('button')], fb = q.querySelector('.fb');
+  bs.forEach(b => b.onclick = () => { const ok = b.hasAttribute('data-ok'); bs.forEach(x => { x.className = ''; x.setAttribute('aria-pressed', x === b); }); b.className = fb.className = ok ? 'right' : 'wrong'; fb.classList.add('fb'); fb.textContent = b.dataset.why; });
 });
 
 // ---------- steps: each = its scene time range + a caption + ONE "Try it" control + optional math, deep-linkable as #step-<id> ----------
@@ -1259,7 +1245,7 @@ const STEPS = [
       return i < 0 ? `To compute that, each ${K('tok', 'token')} (word or word piece) becomes a vector: a row of ${NUM(4)} numbers, ${K('pos', 'blue')} +, ${K('neg', 'red')} −.` : `You swapped in ${K('tok', tok(i))}: new token, new row of numbers.`; },
     ctl: () => ['Swap a word', [...GX.rl]],
     math: () => M(`${mi('X')}${mo('∈')}${sup(mi('ℝ'), '<mn>5</mn><mo>×</mo><mn>4</mn>')}`) + para('Row i of X is the embedding of token i: d<sub>model</sub> = 4 toy numbers, picked by hand (this lesson starts from them directly). Real models learn hundreds of dimensions.') +
-      para('The first two beats preview the whole lesson with its real numbers: the shares are the attention weights a (step 6), each word’s number is dimension 1 of its value v (step 2), and the new number is z = Σ a·v (step 7).') },
+      para('Toy numbers: new ones, not the numbers of the tour.') + para('The first two beats preview the whole lesson with its real numbers: the shares are the attention weights a (step 6), each word’s number is dimension 1 of its value v (step 2), and the new number is z = Σ a·v (step 7).') },
   { id: 'qkv', name: 'Q, K, V', ch: [8, QKV_T.end], beats: [12.8],
     cap: () => !bx() && !edited(QI) ? `${K('q', qt())} gets a ${K('q', 'query')} (what it seeks), ${K('k', 'key')} (offers), ${K('v', 'value')} (passes on). First query number: ${NUM(fmt(R.Q[QI][0]), 'q')}.` : edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
       : `The same three recipes make a ${K('q', 'query')}, ${K('k', 'key')} and ${K('v', 'value')} for every token.`,
