@@ -1,32 +1,34 @@
 // The learning path, in order. Single source of truth for the home page, the top bar,
 // previous/next links and the "you'll see this later" hooks inside lessons.
 // When a lesson ships, set its href: every card, nav link and hook on the site updates.
-// Chapters in order; the first is the base transformer (GPT-2 style), the rest are upgrades on top.
+// Chapters in order; the first is the base transformer (GPT-2 style), the rest go beyond it.
 const CHAPTERS = [
-  { id: 'base',      title: 'The base transformer',        blurb: 'One complete GPT-2-style model, piece by piece.' },
-  { id: 'positions', title: 'Positions',                   blurb: 'A better way to tell the model the word order.' },
-  { id: 'speed',     title: 'Faster, lighter attention',   blurb: 'Generate faster and fit longer texts in memory.' },
-  { id: 'scale',     title: 'Bigger models, same compute', blurb: 'More parameters without more work per token.' },
+  { id: 'base',      title: 'The base transformer',              blurb: 'One complete GPT-2-style model, piece by piece.' },
+  { id: 'positions', title: 'How models track token order',      blurb: 'A newer way to give attention the word order.' },
+  { id: 'speed',     title: 'Faster, lighter attention',         blurb: 'Start with the KV cache, then shrink it and cut memory traffic.' },
+  { id: 'scale',     title: 'More capacity with sparse experts', blurb: 'More parameters, while each token uses only a few of them.' },
 ];
-// Topics in recommended order (chapter by chapter). size: 'big' (the tour), 'deep' (core lesson) or 'short' (one narrow idea);
-// mins = rough reading time of a shipped lesson; year = when the idea appeared; fix = [base model limit, upgrade].
+// Topics in recommended order (chapter by chapter). size: 'big' (overview), 'deep' (core lesson) or 'short' (focused lesson);
+// year = paper the idea comes from; fix = [base model limit, upgrade], labelled by fixLabels when it is not an upgrade.
 const TOPICS = [
-  { id: 'tour',       chapter: 'base', size: 'big',   mins: 20, title: 'The whole model: a tour',            blurb: 'Follow one sentence through a tiny GPT, from tokens to the next token.', href: 'map.html' },
-  { id: 'tokens',     chapter: 'base', size: 'short',           title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors, with a learned vector for each position.' },
-  { id: 'attention',  chapter: 'base', size: 'deep',  mins: 15, title: 'Self-attention',                     blurb: 'How each token weighs itself and earlier tokens, and mixes them in.', href: 'lessons/attention.html' },
-  { id: 'multihead',  chapter: 'base', size: 'deep',  mins: 8,  title: 'Multi-head attention',               blurb: 'Several attention patterns in parallel, then combined.', href: 'lessons/multihead.html' },
-  { id: 'block',      chapter: 'base', size: 'deep',            title: 'Feed-forward, residuals, LayerNorm', blurb: 'The rest of a transformer block, and why the residual stream matters.' },
-  { id: 'generation', chapter: 'base', size: 'short',           title: 'Generating text',                    blurb: 'Greedy decoding, sampling and temperature, one token at a time.' },
-  { id: 'training',   chapter: 'base', size: 'deep',            title: 'Training: loss and backprop',        blurb: 'How the weights learn from next-token prediction.' },
-  { id: 'position',   chapter: 'positions', size: 'short', mins: 6, year: '2021', title: 'RoPE: rotary positions', blurb: 'Word order through rotation instead of added position vectors.', href: 'lessons/rope.html',
+  { id: 'tour',       chapter: 'base', size: 'big',   title: 'The whole model: a tour',            blurb: 'Follow one sentence through a tiny GPT, from tokens to the next token.', href: 'map.html' },
+  { id: 'tokens',     chapter: 'base', size: 'short', title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors, with a learned vector for each position.' },
+  { id: 'attention',  chapter: 'base', size: 'deep',  title: 'Self-attention',                     blurb: 'How each token weighs itself and earlier tokens, and mixes them in.', href: 'lessons/attention.html' },
+  { id: 'multihead',  chapter: 'base', size: 'deep',  title: 'Multi-head attention',               blurb: 'Several attention patterns in parallel, then combined.', href: 'lessons/multihead.html' },
+  { id: 'block',      chapter: 'base', size: 'deep',  title: 'Feed-forward, residuals, LayerNorm', blurb: 'The rest of a transformer block, and why the residual stream matters.' },
+  { id: 'generation', chapter: 'base', size: 'short', title: 'Generating text',                    blurb: 'Greedy decoding, sampling and temperature, one token at a time.' },
+  { id: 'training',   chapter: 'base', size: 'deep',  title: 'Training: loss and backprop',        blurb: 'How the weights learn from next-token prediction.' },
+  { id: 'position',   chapter: 'positions', size: 'short', year: '2021 · RoFormer', title: 'RoPE: rotary positions', blurb: 'Word order through rotation instead of added position vectors.', href: 'lessons/rope.html',
     fix: ['adds one learned vector per position, up to a fixed length', 'rotate queries and keys, so attention sees relative offsets'] },
-  { id: 'kv-cache',   chapter: 'speed', size: 'short', mins: 6, title: 'KV cache',                     blurb: 'Faster generation: reuse past keys and values.', href: 'lessons/kv-cache.html',
-    fix: ['without a cache, each new token recomputes every past key and value', 'compute each once and keep it in a cache'] },
-  { id: 'gqa-mla',    chapter: 'speed', size: 'short', mins: 6, year: '2019–2024', title: 'GQA, MQA and MLA', blurb: 'A smaller KV cache: shared heads and compressed latents.', href: 'lessons/gqa.html',
-    fix: ['every head caches its own keys and values', 'heads share them (GQA, MQA) or cache one small latent (MLA)'] },
+  { id: 'kv-cache',   chapter: 'speed', size: 'short', title: 'KV cache', blurb: 'Generation reuses past keys and values. GPT-2 already did this; the next lessons shrink the cache.', href: 'lessons/kv-cache.html',
+    fix: ['each new token recomputes every past key and value', 'compute each once and keep it in a cache'], fixLabels: ['Without caching:', 'With caching:'] },
+  { id: 'gqa-mla',    chapter: 'speed', size: 'short', year: 'MQA 2019 · GQA 2023', title: 'GQA and MQA', blurb: 'A smaller KV cache: query heads share keys and values.', href: 'lessons/gqa.html',
+    fix: ['every head caches its own keys and values', 'groups of heads share one set (GQA), or all heads share one (MQA)'] },
+  { id: 'mla',        chapter: 'speed', size: 'short', year: '2024 · DeepSeek-V2', title: 'MLA: multi-head latent attention', blurb: 'A smaller KV cache: one compressed latent per token.',
+    fix: ['cache still grows with heads × head size', 'cache one small compressed latent per token'] },
   { id: 'flash',      chapter: 'speed', size: 'short', year: '2022', title: 'FlashAttention',                blurb: 'The same attention, with less memory traffic.',
     fix: ['writes the full score matrix to slow GPU memory', 'process tiles on-chip, never writing the full score matrix'] },
-  { id: 'moe',        chapter: 'scale', size: 'short', year: '2017', title: 'Mixture of Experts',            blurb: 'More capacity for the same compute per token.',
+  { id: 'moe',        chapter: 'scale', size: 'short', year: '2017 · sparse MoE layer', title: 'Mixture of Experts', blurb: 'More capacity for the same compute per token, plus a router to train.',
     fix: ['more parameters means more compute for every token', 'many feed-forward experts; a router sends each token to a few'] },
 ];
 
