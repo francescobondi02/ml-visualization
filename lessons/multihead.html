@@ -24,18 +24,19 @@ a{cursor:pointer}
 #take ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;counter-reset:k}
 #take.wide ol{grid-template-columns:1fr 1fr}
 #take li{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
-#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:#F4D345}
-#take .quiz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:500 15px/1.35 system-ui,sans-serif}
-#take .quiz button{min-height:44px;min-width:56px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
-#take .quiz button:not([class]){color:#F2F2F2}
-#take .quiz button:hover{background:#ffffff2e}
-#take .quiz button:active{transform:translateY(1px);box-shadow:none}
-#take .quiz button[aria-pressed=true]{background:#ffffff40}
-#take .quiz button:focus-visible{outline:3px solid #F4D345;outline-offset:2px}
+#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:var(--accent)}
+#take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
+#take .qz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:500 15px/1.35 system-ui,sans-serif}
+#take .qz button{min-height:44px;min-width:56px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
+#take .qz button:not([class]){color:#F2F2F2}
+#take .qz button:hover{background:#ffffff2e}
+#take .qz button:active{transform:translateY(1px);box-shadow:none}
+#take .qz button[aria-pressed=true]{background:#ffffff40}
+#take .qz button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #app sub{font-size:14px;line-height:0}
 .nw{white-space:nowrap}
-.k-h1{color:#FF79B4}.k-h2{color:#83C167}
 #minis{display:grid;gap:4px}
+#minis[hidden]{display:none}
 #minis .mb{display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif}
 #minis .mb>b{flex:none;white-space:nowrap}
 #minis .bar{display:flex;flex:1;max-width:420px;height:24px;gap:1px}
@@ -49,14 +50,14 @@ a{cursor:pointer}
   <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
   <canvas id="stage" class="zone" aria-label="Animated picture for this step. Swipe for next or previous beat."></canvas>
   <div id="hot" class="zone"></div>
-  <section id="take" class="zone" aria-label="Takeaways"><ol>
+  <section id="take" class="zone" aria-label="Takeaways"><h2>Takeaways</h2><ol>
     <li><span>One head: one set of <b class="k-w">weights</b> (100%), one mix.</span></li>
-    <li><span><b class="k-h1">Heads</b> split the width: <b class="k-h2">own columns</b> of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, same total.</span></li>
+    <li><span><b class="k-h1">Head 1</b> and <b class="k-h2">head 2</b> split the width: own columns of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, same total.</span></li>
     <li><span>Head outputs join side by side; then <b class="k-out">W<sub>O</sub></b> mixes them.</span></li>
     <li><span>Same Q/K/V numbers and score multiplications; one softmax per head.</span></li>
-  </ol><div class="quiz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span id="qres" aria-live="polite"></span></div>
-  <div id="minis"></div>
-  <div class="quiz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span id="qres2" aria-live="polite"></span></div></section>
+  </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span id="qres" aria-live="polite"></span></div>
+  <div id="minis" hidden></div>
+  <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span id="qres2" aria-live="polite"></span></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -66,8 +67,7 @@ a{cursor:pointer}
 <script>
 'use strict';
 // ---------- palette and toy numbers ----------
-const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', WHITE = '#ECECEC', GREY = '#8a929c', BG = '#0b0d10', H1 = '#FF79B4', H2 = '#83C167';
-const HC = [H1, H2];
+const { C } = INK, HC = C.heads, [H1, H2] = HC; // shared palette (draw.js, STYLE.md section 2)
 // Same sentence and inputs as lessons/attention.html.
 const TOK = ['The', 'cat', 'sat', 'on', 'the'], QI = 4, X0 = [[0.1, -0.2, 1.0, 0.3], [1.0, 0.1, -0.1, 0.5], [0.2, 1.0, 0.0, -0.4], [-0.3, 0.4, 0.2, 0.8], [0.1, -0.1, 0.9, -0.6]];
 const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, a, k) => s + a * B[k][j], 0)));
@@ -91,10 +91,8 @@ const Z1 = HEADS[0].Z[QI], Z2 = HEADS[1].Z[QI], C4 = CAT[QI], O4 = OUT[QI];
 // ---------- helpers ----------
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lin = (t, a, b) => clamp((t - a) / (b - a));
-const ease = t => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
-const fmt = v => { const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); };
+const { ease, rgba } = INK, fmt = v => INK.fmt(v);
 const fp = v => Math.round(v * 100) < 0 ? `(${fmt(v)})` : fmt(v);
 const pct = v => Math.round(v * 100) + '%';
 const r2 = v => Math.round(v * 100) / 100;
@@ -142,24 +140,23 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   render();
 }
 
-// ---------- drawing primitives; every text box is recorded (client px) for the checker ----------
+// ---------- drawing primitives (shapes from draw.js); every text box is recorded (client px) for the checker ----------
 let texts = [], hits = [];
 ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); }; // INK (draw.js) text boxes, same records as text()
-const font = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+const font = INK.font, rr = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
+// INK.text plus a subscript (x_the, W_Q) and an optional background patch
 function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '', bg = false, kind = 'label' } = {}) {
   if (alpha < .05) return 0;
   ctx.font = font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .72);
   ctx.font = font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
   const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   ctx.globalAlpha = alpha;
-  if (bg) { rr(x0 - 4, y - h / 2, w + 8, h, 6); ctx.fillStyle = BG; ctx.fill(); }
+  if (bg) { rr(x0 - 4, y - h / 2, w + 8, h, 6); ctx.fillStyle = C.bg; ctx.fill(); }
   ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.font = font(px, weight); ctx.fillText(str, x0, y);
   if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .32); }
   ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = S;
-  texts.push({ s: str + subStr, kind, x: r.left + OX + x0 * k, y: r.top + OY + (y - h / 2) * k, w: w * k, h: h * k, px: Math.min(px, subStr ? sp : px) * k });
+  ctx.rec(str + subStr, [x0, y - h / 2, w, h], Math.min(px, subStr ? sp : px), kind);
   return w;
 }
 // a vector as a row of cells (INK.cell, draw.js), numbers inside when there is room; outline per cell (lane colors)
@@ -196,9 +193,9 @@ function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
   }
   const put = []; // nudge a label outward until it clears the ones already placed
   for (let [s, x, ly] of lab) {
-    ctx.font = font(15, 800); const w2 = ctx.measureText(s).width / 2 + 6;
+    ctx.font = font(15, 700); const w2 = ctx.measureText(s).width / 2 + 6;
     while (put.some(([px, py, pw]) => Math.abs(px - x) < pw + w2 && Math.abs(py - ly) < 20)) ly -= dir * 4;
-    put.push([x, ly, w2]); text(s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 800 });
+    put.push([x, ly, w2]); text(s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 700 });
   }
 }
 function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0) {
@@ -206,10 +203,10 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
   w.forEach((v, j) => {
     if (v <= 0) return; // masked (later) words take no room
     const x = lerp(xs[j] - v * bw / 2, bx + acc * bw, u), yy = lerp(y0, by, u), sw = v * bw;
-    ctx.globalAlpha = lin(t, 0, .15); rr(x + 1, yy - 13, Math.max(2, sw - 2), 26, 5); ctx.fillStyle = rgba(color, .3 + .6 * Math.min(1, v / .4)); ctx.fill();
+    INK.bar(ctx, x + 1, yy, Math.max(2, sw - 2), rgba(color, .3 + .6 * Math.min(1, v / .4)), { alpha: lin(t, 0, .15) });
     ctx.font = font(14, 700); const full = `${TOK[j]} ${pct(v)}`, la = lin(u, .8, 1);
-    if (leaders && ctx.measureText(full).width + 8 < sw) text(full, x + sw / 2, yy, 14, '#111', { alpha: la, weight: 700 });
-    else if (ctx.measureText(TOK[j]).width + 8 < sw && !leaders) text(TOK[j], x + sw / 2, yy, 14, '#111', { alpha: la, weight: 700 });
+    if (leaders && ctx.measureText(full).width + 8 < sw) text(full, x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
+    else if (ctx.measureText(TOK[j]).width + 8 < sw && !leaders) text(TOK[j], x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
     else if (leaders && v >= minLead) out.push([full, x + sw / 2, yy]);
     acc += v;
   });
@@ -221,15 +218,14 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
     const ly = yy + d * 32; ctx.globalAlpha = la; ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yy + d * 13); ctx.lineTo(lx[i], ly - d * 9); ctx.stroke(); ctx.globalAlpha = 1;
     text(s, lx[i], ly, 14, color, { alpha: la, weight: 700 });
   });
-  brace(bx, bx + bw, by + (below ? 22 : -22), '100%', color, lin(t, .75, 1), '', below);
+  brace(bx - 3, by - 13, bw + 6, 26, '100%', color, lin(t, .75, 1), below, color);
 }
-function brace(x0, x1, y, label, color, alpha, sub, below = false) {
+// [ ] (INK.bracket) around the box x, y, w, h; its label above it, or below it
+function brace(x, y, w, h, label, color, alpha, below = false, lc = C.fg) {
   if (alpha < .05) return;
-  const d = below ? 1 : -1; ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x0, y - d * 6); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - d * 6); ctx.stroke(); ctx.globalAlpha = 1;
-  text(label, (x0 + x1) / 2, y + d * 14, 15, color, { alpha, subStr: sub });
+  INK.bracket(ctx, x, y, w, h, color, { alpha });
+  text(label, x + w / 2, below ? y + h + 16 : y - 16, INK.T.label, lc, { alpha, weight: 700 });
 }
-function arrowDown(x, y0, y1, a = .5) { ctx.globalAlpha = a; ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.moveTo(x - 6, y1 - 7); ctx.lineTo(x, y1); ctx.lineTo(x + 6, y1 - 7); ctx.stroke(); ctx.globalAlpha = 1; }
 
 // ---------- the lesson: steps of beats. draw(Bt) gets Bt(i) = progress of beat i (1 once passed, 0 before) ----------
 let userQ = null; // step 2 "try it": the token the learner tapped
@@ -248,11 +244,11 @@ const STEPS = [
     { say: () => `Laid end to end, the ${B('k-w', 'weights')} fill one bar: 100%. One head gives one mix.`, f: () => `More for one word means less for the others. (The attention lesson's query was “sat”.)` },
   ], draw(Bt) {
     const y = SH * .5, { xs, sp } = tokens(y), maxH = Math.min(y - 70, 150), by = y + 84;
-    arcs(xs, y, ONE, YELLOW, 1, maxH, ease(lin(Bt(0), .1, .7)));
+    arcs(xs, y, ONE, C.w, 1, maxH, ease(lin(Bt(0), .1, .7)));
     if (Bt(1) <= 0) return;
-    bar100(xs, y + 30, by, sp * 5 - 16, ONE, YELLOW, Bt(1), true, true);
+    bar100(xs, y + 30, by, sp * 5 - 16, ONE, C.w, Bt(1), true, true);
     const shown = ONE.reduce((s, v) => s + Math.round(v * 100), 0);
-    if (shown !== 100) text(`labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, GREY, { alpha: lin(Bt(1), .8, 1), weight: 500 });
+    if (shown !== 100) text(`labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, C.mute, { alpha: lin(Bt(1), .8, 1), weight: 500 });
   } },
   { id: 'patterns', name: 'Two patterns', beats: [
     { say: () => `${B('k-h1', 'Head 1')} compares the ${B('k-q', 'query')} of “the” with each word's ${B('k-k', 'key')}. Most goes to “cat”.`, f: () => `“cat”: q·k = ${dotEq(SC[0].qh, 'k-q', SC[0].kh, 'k-k', SC[0].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[0].d / Math.SQRT2)}` },
@@ -263,8 +259,8 @@ const STEPS = [
   ], draw(Bt) {
     const walk = beat === 3, q = curQ(), y = SH * .5, { xs, sp } = tokens(y, { q, tap: walk, glow: walk && userQ == null ? 2 : -1 }), maxH = Math.min(y - 70, 140);
     const pl = lin(Bt(0), 0, .2) * (1 - lin(Bt(1), 0, .15)), cw = sp - 8; // plain-English labels for the new terms, gone when head 2 arrives
-    text('query: what “the” looks for', xs[4] + cw / 2, y + 38, 14, TEAL, { align: 'right', alpha: pl, weight: 600 });
-    text('keys: what each word offers', xs[0] - cw / 2, y + 62, 14, '#B189FF', { align: 'left', alpha: pl, weight: 600 });
+    INK.label(ctx, 'query', 'what “the” looks for', xs[4] + cw / 2, y + 36, C.q, { align: 'right', alpha: pl });
+    INK.label(ctx, 'keys', 'what each word offers', xs[0] - cw / 2, y + 36, C.k, { align: 'left', alpha: pl });
     const fade = 1 - ease(lin(Bt(2), .05, .4)); // beat 3: the arcs drop into two 100% bars, which stay for "try it"
     arcs(xs, y, HEADS[0].A[QI], H1, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade);
     arcs(xs, y, HEADS[1].A[QI], H2, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade);
@@ -272,9 +268,9 @@ const STEPS = [
       bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], H1, t, false, true, .06);
       bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], H2, t, true, true, .06); }
     const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
-    text(Bt(1) > 0 ? 'head 1' : 'head 1 of 2', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
-    text('head 2', hx, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
-    if (walk && userQ == null) text('guess, then tap “sat”', SW / 2, 40, 15, TEAL, { alpha: lin(Bt(3), 0, .4), weight: 700 });
+    INK.label(ctx, Bt(1) > 0 ? 'head 1' : 'head 1 of 2', '', hx, 16, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
+    INK.label(ctx, 'head 2', '', hx, SH - 16, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
+    if (walk && userQ == null) INK.label(ctx, 'guess, then tap “sat”', '', SW / 2, 40, C.q, { alpha: lin(Bt(3), 0, .4) });
   } },
   { id: 'split', name: 'Split the width', beats: [
     { say: () => `${THE} is a ${B('k-tok', 'vector')}: 4 numbers. Its ${B('k-q', 'query q = x × W<sub>Q</sub>')} is a new list of 4.`, f: () => `${B('k-q', 'q')}${sub('1')} = ${dotEq(X0[QI], 'k-tok', WQ.map(r => r[0]), 'k-q', Q[QI][0], 'k-q')}` },
@@ -284,42 +280,42 @@ const STEPS = [
     const ty = 46, cs = Math.min(58, (SW - 110) / 4.5, (SH - 190) / 3), cx = SW / 2, m = ease(lin(Bt(2), .05, .5)), fo = 1 - lin(Bt(2), 0, .3);
     const yx = 96 + cs / 2, yq0 = yx + cs + 44, yq = lerp(yq0, yx, m), ym = (yx + yq0) / 2; // beat 3: the split q (with k, v) slides up into x's place
     const { xs } = tokens(ty, { alpha: .9 * fo });
-    ctx.globalAlpha = .5 * fo; ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xs[QI], ty + 20); ctx.quadraticCurveTo(xs[QI], yx - cs / 2 - 8, cx + 2 * cs, yx - cs / 2 - 4); ctx.stroke(); ctx.globalAlpha = 1;
-    text('x', cx - 2 * cs - 14, yx, 18, WHITE, { align: 'right', subStr: 'the', alpha: fo });
+    INK.wire(ctx, xs[QI], ty + 20, cx + 2 * cs + 6, yx - cs / 2 - 2, { color: C.q, alpha: .5 * fo });
+    text('x', cx - 2 * cs - 14, yx, 16, C.fg, { align: 'right', subStr: 'the', alpha: fo, weight: 700 });
     cells(cx, yx, X0[QI], cs, { alpha: fo });
-    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yx - cs / 2 - 8, 'width 4', WHITE, lin(Bt(0), .1, .4) * fo);
+    brace(cx - 2 * cs - 4, yx - cs / 2, 4 * cs + 8, cs, 'width 4', C.fg, lin(Bt(0), .1, .4) * fo);
     const qa = lin(Bt(0), .3, .7), g = 26 * ease(lin(Bt(1), .1, .5)), x0 = cx - 2 * cs - g / 2, t1 = lin(Bt(1), .1, .5);
-    arrowDown(cx, yx + cs / 2 + 6, yq0 - cs / 2 - 6, .5 * qa * fo);
-    const wq = text('× W', cx + 12, ym, 16, TEAL, { align: 'left', subStr: 'Q', alpha: qa * fo });
-    text('new list of 4', cx + 20 + wq, ym, 14, GREY, { align: 'left', alpha: qa * fo, weight: 500 });
+    INK.wire(ctx, cx, yx + cs / 2 + 6, cx, yq0 - cs / 2 - 6, { alpha: .5 * qa * fo });
+    const wq = text('× W', cx + 12, ym, 16, C.q, { align: 'left', subStr: 'Q', alpha: qa * fo, weight: 700 });
+    text('new list of 4', cx + 20 + wq, ym, 14, C.mute, { align: 'left', alpha: qa * fo, weight: 500 });
     // W_Q as a small 4 × 4 grid; its columns take the head colors when q is cut
     const gs = Math.min(9, (yq0 - yx - cs - 8) / 4), gx = cx - 12 - 4 * gs, gy = ym - 2 * gs;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { ctx.globalAlpha = qa * fo; rr(gx + j * gs + .5, gy + i * gs + .5, gs - 1, gs - 1, 2);
-      ctx.fillStyle = rgba(TEAL, .45 * (1 - t1)); ctx.fill(); ctx.fillStyle = rgba(HC[j >> 1], .75 * t1); ctx.fill(); }
+      ctx.fillStyle = rgba(C.q, .45 * (1 - t1)); ctx.fill(); ctx.fillStyle = rgba(HC[j >> 1], .75 * t1); ctx.fill(); }
     ctx.globalAlpha = 1;
-    text('q', x0 - 14, yq, 18, TEAL, { align: 'right', subStr: 'the', alpha: qa });
-    cells(cx, yq, Q[QI], cs, { alpha: qa, gap: g, gapAt: 2, outline: Bt(1) > .1 ? [H1, H1, H2, H2] : TEAL });
-    // one "width 4" brace under q splits into two head braces
-    const yb = yq + cs / 2 + 8, s = lin(Bt(1), .45, .8);
-    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yb, 'width 4', TEAL, lin(Bt(0), .5, .9) * (1 - lin(Bt(1), .05, .3)), '', true);
-    brace(x0 + 3, x0 + 2 * cs - 3, yb, 'head 1', H1, s, '', true);
-    brace(x0 + 2 * cs + g + 3, x0 + 4 * cs + g - 3, yb, 'head 2', H2, s, '', true);
-    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yq - cs / 2 - 8, 'width 4', WHITE, lin(Bt(2), .35, .7));
+    text('q', x0 - 14, yq, 16, C.q, { align: 'right', subStr: 'the', alpha: qa, weight: 700 });
+    cells(cx, yq, Q[QI], cs, { alpha: qa, gap: g, gapAt: 2, outline: Bt(1) > .1 ? [H1, H1, H2, H2] : C.q });
+    // one "width 4" bracket around q splits into two head brackets
+    const yb = yq - cs / 2, s = lin(Bt(1), .45, .8);
+    brace(cx - 2 * cs - 4, yb, 4 * cs + 8, cs, 'width 4', C.q, lin(Bt(0), .5, .9) * (1 - lin(Bt(1), .05, .3)), true);
+    brace(x0 - 4, yb, 2 * cs + 8, cs, 'head 1', H1, s, true, H1);
+    brace(x0 + 2 * cs + g - 4, yb, 2 * cs + 8, cs, 'head 2', H2, s, true, H2);
+    if (Bt(2) > 0) text('width 4', cx, yq - cs / 2 - 16, INK.T.label, C.fg, { alpha: lin(Bt(2), .35, .7), weight: 700 });
     // keys and values of "the" split the same way; they travel with q and stay
     const c2 = 22, g2 = g * c2 / cs, kv = lin(Bt(1), .5, .9), yk = yq + cs / 2 + 47;
-    [['k', 'key', '#B189FF', K[QI], yk], ['v', 'value', '#FF862F', V[QI], yk + 26]].forEach(([n, word, col, v, yy]) => {
+    [['k', 'key', C.k, K[QI], yk], ['v', 'value', C.v, V[QI], yk + 26]].forEach(([n, word, col, v, yy]) => {
       cells(cx, yy, v, c2, { alpha: kv, gap: g2, gapAt: 2, outline: [H1, H1, H2, H2], nums: false });
-      text(n, cx - 2 * c2 - g2 / 2 - 10, yy, 16, col, { align: 'right', subStr: 'the', alpha: kv });
-      text(word, cx + 2 * c2 + g2 / 2 + 10, yy, 14, GREY, { align: 'left', alpha: kv, weight: 500 });
+      text(n, cx - 2 * c2 - g2 / 2 - 10, yy, 16, col, { align: 'right', subStr: 'the', alpha: kv, weight: 700 });
+      text(word, cx + 2 * c2 + g2 / 2 + 10, yy, 14, C.mute, { align: 'left', alpha: kv, weight: 500 });
     });
     if (Bt(2) <= 0) return;
     const n = 12, gg = 4, bw = SW - 40, w = (bw - gg * (n - 1)) / n, bh = 32, yG = yx + cs / 2 + 112;
     for (let i = 0; i < n; i++) {
       const x = 20 + i * (w + gg), a = lin(Bt(2), .5 + .025 * i, .65 + .025 * i); // the 12 heads appear one by one
-      ctx.globalAlpha = a; rr(x, yG - bh / 2, w, bh, 5); ctx.fillStyle = rgba(TEAL, .3); ctx.fill(); ctx.strokeStyle = rgba(TEAL, .8); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-      text(String(i + 1), x + w / 2, yG, 14, WHITE, { alpha: a, weight: 700 });
+      ctx.globalAlpha = a; rr(x, yG - bh / 2, w, bh, 5); ctx.fillStyle = rgba(C.q, .3); ctx.fill(); ctx.strokeStyle = rgba(C.q, .8); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+      text(String(i + 1), x + w / 2, yG, 14, C.fg, { alpha: a, weight: 700 });
     }
-    brace(20, 20 + bw, yG + bh / 2 + 8, 'real GPT-2 small: 768 = 12 heads × 64', TEAL, lin(Bt(2), .85, 1), '', true);
+    brace(16, yG - bh / 2, bw + 8, bh, 'real GPT-2 small: 768 = 12 heads × 64', C.q, lin(Bt(2), .85, 1), true);
   } },
   { id: 'mix', name: 'Mix per head', beats: [
     { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, dur: 3.5, f: () => `“cat”: ${B('k-h1', pct(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
@@ -333,28 +329,28 @@ const STEPS = [
       if (al < .02) return;
       const xl = cx - Wt / 2, xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
       const A = HEADS[h].A[QI], top = argmax(A), col = HC[h], rows = lin(sc, 0, .2) * al, sl = ease(lin(sc, .25, .75)), eqA = lin(sc, .8, .95) * al;
-      if (wide) text(`head ${h + 1}`, cx, 18, 16, col, { alpha: al, weight: 800 });
-      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => text(s, x, hy, 14, GREY, { alpha: al, weight: 600 }));
+      if (wide) INK.label(ctx, `head ${h + 1}`, '', cx, 18, col, { alpha: al });
+      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => text(s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
       for (let j = 0; j < 5; j++) {
         const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
         if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
-        text(TOK[j], xT, y, 15, j === top ? col : WHITE, { alpha: rows, weight: j === top ? 800 : 600 });
-        text(pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 800 });
-        text('×', xP + 31, y, 15, GREY, { alpha: rows });
+        text(TOK[j], xT, y, 15, j === top ? col : C.fg, { alpha: rows, weight: 700 });
+        text(pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 700 });
+        text('×', xP + 31, y, 15, C.mute, { alpha: rows });
         cells(xV, y, v, c, { alpha: rows, outline: col, ch });
         if (sl <= 0) continue;
         const keep = .75 + .25 * (1 - lin(ad, .1, .3)), fly = ease(lin(ad, .1, .6));
         cells(lerp(xV, xR, sl), y, v.map((x, k) => lerp(x, pr[k], sl)), c, { alpha: rows * keep, outline: col, nums: false, ch }); // only the shade morphs
-        text(mulEq(A[j], v, pr), xE, y, 15, GREY, { alpha: eqA });
-        pr.forEach((x, k) => text(fmt(x), xR + (k - .5) * c, y, 14, WHITE, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
+        text(mulEq(A[j], v, pr), xE, y, 15, C.mute, { alpha: eqA });
+        pr.forEach((x, k) => text(fmt(x), xR + (k - .5) * c, y, 14, C.fg, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
         if (fly > 0 && fly < 1) cells(xR, lerp(y, ys, fly), pr, c, { alpha: (1 - fly) * .9 * al, outline: col, nums: false, ch });
       }
       if (noZ) return;
       const la = lin(ad, .55, .85) * al;
       if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
       cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
-      text('z', xE - 2, ys, 18, col, { alpha: la, subStr: String(h + 1), align: 'right' });
-      text(`sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, GREY, { alpha: la, weight: 600 });
+      text('z', xE - 2, ys, 16, col, { alpha: la, subStr: String(h + 1), align: 'right', weight: 700 });
+      text(`sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, C.mute, { alpha: la, weight: 600 });
     };
     if (wide) { // laptop: head 1's table slides left and stays; head 2's fills in beside it
       table(0, lerp(SW / 2, SW / 2 - Wt / 2 - 25, ease(lin(b3, 0, .2))), Bt(0), Bt(1), 1);
@@ -368,11 +364,10 @@ const STEPS = [
     else if (b3 > 0) { shown = 1; table(0, SW / 2, 1, 1, 1 - lin(b3, 0, .12), true); al = lin(b3, .12, .24); table(1, SW / 2, lin(b3, .24, .6), lin(b3, .6, 1), al); }
     else table(0, SW / 2, Bt(0), Bt(1), 1);
     if (b3 > 0) { const o = 1 - shown, mv = tab ? 1 : ease(lin(b3, 0, .12)), zx = lerp(xR, xl + c + 20, mv);
-      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); text('z', zx - c - 8, ys, 18, HC[o], { subStr: String(o + 1), align: 'right', alpha: lin(mv, .7, 1) }); }
-    if (b3 >= 1) [0, 1].forEach(h => { const x = 10 + h * 84, on = h === shown;
-      ctx.globalAlpha = 1; rr(x, 4, 76, 36, 18); ctx.fillStyle = on ? rgba(HC[h], .25) : '#ffffff08'; ctx.fill(); ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? HC[h] : rgba(HC[h], .5); ctx.stroke();
-      text(`head ${h + 1}`, x + 38, 22, 15, HC[h], { weight: on ? 800 : 600 }); hits.push({ kind: 'tab', h, b: [x, 0, 76, 44] }); });
-    else text(`head ${shown + 1}`, 48, 22, 15, HC[shown], { weight: 800, alpha: al });
+      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); text('z', zx - c - 8, ys, 16, HC[o], { subStr: String(o + 1), align: 'right', alpha: lin(mv, .7, 1), weight: 700 }); }
+    if (b3 >= 1) [0, 1].forEach(h => { const x = 10 + h * 84; // tabs: INK chips, the shown head "on" in its color
+      INK.chip(ctx, `head ${h + 1}`, x + 38, 22, { w: 76, on: h === shown, color: HC[h] }); hits.push({ kind: 'tab', h, b: [x, 0, 76, 44] }); });
+    else INK.label(ctx, `head ${shown + 1}`, '', 48, 22, HC[shown], { alpha: al });
   } },
   { id: 'combine', name: 'Join and mix', beats: [
     { say: () => `Join ${B('k-h1', 'z₁')} and ${B('k-h2', 'z₂')} side by side: width 4 again. Joining only places them; nothing mixes.`, f: () => `concat = ${vec(C4, 'k-out')}` },
@@ -381,10 +376,10 @@ const STEPS = [
   ], draw(Bt) {
     const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
     cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2] });
-    text('z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { subStr: '1' }); text('z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { subStr: '2' });
+    text('z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { subStr: '1', weight: 700 }); text('z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { subStr: '2', weight: 700 });
     const ja = lin(Bt(0), .7, 1) * (1 - lin(Bt(1), 0, .2));
-    brace(cx - 2 * cs + 3, cx + 2 * cs - 3, yc + cs / 2 + 8, 'width 4', WHITE, ja, '', true);
-    text('just side by side: no mixing yet', cx, yc + cs / 2 + 46, 15, GREY, { alpha: ja, weight: 500 });
+    brace(cx - 2 * cs - 4, yc - cs / 2, 4 * cs + 8, cs, 'width 4', C.fg, ja, true);
+    text('just side by side: no mixing yet', cx, yc + cs / 2 + 40, 14, C.mute, { alpha: ja, weight: 500 });
     if (Bt(1) <= 0) return;
     const yo = SH - cs / 2 - 64, y0 = yc + cs / 2 + 6, y1 = yo - cs / 2 - 6, X = j => cx + (j - 1.5) * cs;
     const wire = (i, j, m, color, width, alpha) => { if (m <= 0) return; const yy = lerp(y0, y1, m);
@@ -392,20 +387,22 @@ const STEPS = [
       ctx.beginPath(); ctx.moveTo(X(i), y0); ctx.bezierCurveTo(X(i), lerp(y0, yy, .5), X(j), lerp(y0, yy, .5), lerp(X(i), X(j), m), yy); ctx.stroke(); ctx.globalAlpha = 1; };
     // beat 3: the same operation for out₂, out₃, out₄, one at a time, in muted wires (drawn first, under the labelled column)
     const ph = k => ease(lin(Bt(2), .15 + .25 * (k - 1), .35 + .25 * (k - 1)));
-    for (let k = 1; k < 4; k++) for (let i = 0; i < 4; i++) wire(i, k, ph(k), WHITE, 1 + 3 * Math.abs(WO[i][k]), .22);
+    for (let k = 1; k < 4; k++) for (let i = 0; i < 4; i++) wire(i, k, ph(k), C.fg, 1 + 3 * Math.abs(WO[i][k]), .22);
     // beat 2: four signed wires into out₁, each labelled with its W_O weight; they stay pinned
     const m1 = ease(lin(Bt(1), .05, .5)), wl = lin(Bt(1), .3, .5);
-    for (let i = 0; i < 4; i++) wire(i, 0, m1, WOUT1[i] >= 0 ? BLUE : RED, 1.5 + 6 * Math.abs(WOUT1[i]), .4 + .6 * Math.abs(WOUT1[i]));
-    for (let i = 0; i < 4; i++) text('×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 14, WOUT1[i] >= 0 ? BLUE : RED, { alpha: wl, bg: true, weight: 800 });
-    text('line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, GREY, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
-    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, YELLOW, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5) });
+    for (let i = 0; i < 4; i++) wire(i, 0, m1, INK.sign(WOUT1[i]), 1.5 + 6 * Math.abs(WOUT1[i]), .4 + .6 * Math.abs(WOUT1[i]));
+    for (let i = 0; i < 4; i++) text('×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 15, INK.sign(WOUT1[i]), { alpha: wl, bg: true, weight: 700 });
+    text('line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, C.mute, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
+    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, C.out, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5), weight: 700 });
     const a1 = lin(Bt(1), .5, .7);
-    cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: YELLOW });
-    text('out', lerp(X(0), cx, lin(Bt(2), .85, 1)), yo + cs / 2 + 16, 16, YELLOW, { subStr: Bt(2) > .85 ? 'the' : '1', alpha: a1 });
+    cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: C.out });
+    // label swap without motion: out₁ under its cell fades out, then out_the under the whole vector fades in
+    text('out', X(0), yo + cs / 2 + 16, 16, C.out, { subStr: '1', alpha: a1 * (1 - lin(Bt(2), .8, .87)), weight: 700 });
+    text('out', cx, yo + cs / 2 + 16, 16, C.out, { subStr: 'the', alpha: lin(Bt(2), .88, .95), weight: 700 });
     const f3 = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '(−' : '') + Math.abs(r).toFixed(3) + (r < 0 ? ')' : ''); }, sum = P1.reduce((a, v) => a + v, 0);
     const terms = `out₁ = ${P1.map(f3).join(' + ')}`, tot = `= ${f3(sum)} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, oa = { alpha: lin(Bt(1), .7, .9), weight: 600 };
-    if (SW >= 480) text(`${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, WHITE, oa);
-    else text(`out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, WHITE, oa); // narrow phones: compact
+    if (SW >= 480) text(`${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, C.fg, oa);
+    else text(`out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, C.fg, oa); // narrow phones: compact
   } },
   { id: 'cost', name: 'Cost', beats: [
     { say: () => `One head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each: 48 learned numbers.`, f: () => `3 × 4 × 4 = 48 Q/K/V weights. W${sub('O')} (also 4 × 4) is left out; it is the same size either way.` },
@@ -414,32 +411,33 @@ const STEPS = [
   ], draw(Bt) {
     const c = Math.min(26, (SW - 40) / 17, (SH - 270) / 4), gap = 2 * c, sq = 4 * c, x0 = SW / 2 - (3 * sq + 2 * gap) / 2, y0 = 56, sp = 6 * ease(lin(Bt(1), .1, .5)), many = ease(lin(Bt(2), .1, .7));
     const tint = ease(lin(Bt(1), .1, .5)), ly = y0 + sq + 32;
-    const box = (x, y, w, h, title, a) => { if (a < .05) return; ctx.globalAlpha = a; rr(x, y, w, h, 10); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; text(title, x + 12, y, 14, GREY, { align: 'left', alpha: a, bg: true, weight: 600 }); };
+    const box = (x, y, w, h, title, a) => { if (a < .05) return; ctx.globalAlpha = a; rr(x, y, w, h, 10); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; text(title, x + 12, y, 14, C.mute, { align: 'left', alpha: a, bg: true, weight: 500 }); };
     box(x0 - 12, y0 - 40, 3 * sq + 2 * gap + 24, ly - y0 + 80, 'real GPT-2 small, one block', lin(Bt(2), .5, .8));
-    [['W', 'Q', TEAL], ['W', 'K', '#B189FF'], ['W', 'V', '#FF862F']].forEach(([t, s, col], m) => {
+    [['W', 'Q', C.q], ['W', 'K', C.k], ['W', 'V', C.v]].forEach(([t, s, col], m) => {
       const x = x0 + m * (sq + gap);
-      text(t, x + sq / 2, y0 - 18, 17, col, { subStr: s });
+      text(t, x + sq / 2, y0 - 18, 16, col, { subStr: s, weight: 700 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
         const cx = x + j * c + (j >= 2 ? sp / 2 : -sp / 2) * (1 - many), cy = y0 + i * c;
-        rr(cx + 1, cy + 1, c - 2, c - 2, 3); ctx.fillStyle = rgba(tint ? HC[j >> 1] : WHITE, .4 + .25 * tint * (1 - many)); ctx.globalAlpha = 1 - many; ctx.fill();
+        rr(cx + 1, cy + 1, c - 2, c - 2, 3); ctx.fillStyle = rgba(tint ? HC[j >> 1] : C.fg, .4 + .25 * tint * (1 - many)); ctx.globalAlpha = 1 - many; ctx.fill();
       }
-      if (many > 0) for (let k = 0; k < 12; k++) { ctx.globalAlpha = many; ctx.fillStyle = rgba(TEAL, k % 2 ? .35 : .7); ctx.fillRect(x + k * sq / 12 + .5, y0 + 1, sq / 12 - 1, sq - 2); }
+      if (many > 0) for (let k = 0; k < 12; k++) { ctx.globalAlpha = many; ctx.fillStyle = rgba(col, k % 2 ? .35 : .7); ctx.fillRect(x + k * sq / 12 + .5, y0 + 1, sq / 12 - 1, sq - 2); }
       ctx.globalAlpha = 1;
     });
-    const gone = Bt(2) > .4 && Bt(2) < .6 ? 0 : 1;
-    text(Bt(2) > .5 ? '≈ 1.77 M Q/K/V weights per block' : '48 Q/K/V weights', SW / 2, ly, 18, WHITE, { alpha: gone });
-    text(Bt(2) > .5 ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each', SW / 2, ly + 26, 15, GREY, { alpha: gone });
+    // numbers change only by fading out, then in (never two at once)
+    const big = Bt(2) > .5, gone = big ? lin(Bt(2), .55, .7) : 1 - lin(Bt(2), .3, .45), g1 = Bt(1) > .3 ? lin(Bt(1), .3, .45) : 1 - lin(Bt(1), .15, .3);
+    text(big ? '≈ 1.77 M Q/K/V weights per block' : '48 Q/K/V weights', SW / 2, ly, 18, C.fg, { alpha: gone, weight: 700 });
+    text(big ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each', SW / 2, ly + 26, 14, C.mute, { alpha: gone * (big ? 1 : g1), weight: 500 });
     if (Bt(1) > .3 && Bt(2) < .4) { const x = x0 + 2 * c; text('1', x - c, y0 + sq + 10, 14, H1, { alpha: tint }); text('2', x + c, y0 + sq + 10, 14, H2, { alpha: tint }); }
     // toy count table in its own box: 1 head vs 2 heads; it stays while GPT-2 is shown
-    const ty = ly + 76, rs = SH < 400 ? 22 : 24, tx = SW / 2 - 165, c1 = SW / 2 + 60, c2 = SW / 2 + 128, a1 = lin(Bt(0), .5, .9), a2 = lin(Bt(1), .5, .9);
-    box(tx - 10, ty - 22, c2 + 40 - tx + 10, rs * 4 + 30, 'toy, 5 words: counts, not speed', a1);
-    text('1 head', c1, ty, 14, GREY, { alpha: a1 }); text('2 heads', c2, ty, 14, GREY, { alpha: a2 });
+    const ty = ly + 76, rs = SH < 400 ? 22 : 24, tx = SW / 2 - 172, c1 = SW / 2 + 66, c2 = SW / 2 + 134, a1 = lin(Bt(0), .5, .9), a2 = lin(Bt(1), .5, .9);
+    box(tx - 10, ty - 22, 2 * (SW / 2 - tx) + 20, rs * 4 + 30, 'toy, 5 words: counts, not speed', a1);
+    text('1 head', c1, ty, 14, C.mute, { alpha: a1, weight: 500 }); text('2 heads', c2, ty, 14, C.mute, { alpha: a2, weight: 500 });
     [['learned Q/K/V numbers', 48, 48], ['score multiplications', 100, 100], ['softmaxes per word', 1, 2]].forEach(([n, u, v], i) => {
       const y = ty + rs * (i + 1);
-      text(n, tx, y, 15, WHITE, { align: 'left', alpha: a1, weight: 600 }); text(String(u), c1, y, 16, WHITE, { alpha: a1, weight: 800 });
-      text(String(v), c2, y, 16, u === v ? WHITE : YELLOW, { alpha: a2, weight: 800 });
+      text(n, tx, y, 15, C.fg, { align: 'left', alpha: a1, weight: 600 }); text(String(u), c1, y, 16, C.fg, { alpha: a1, weight: 700 });
+      text(String(v), c2, y, 16, u === v ? C.fg : C.w, { alpha: a2, weight: 700 });
     });
-    text('multiplications: all 5 × 5 pairs, before the mask', tx, ty + rs * 4 - 4, 14, GREY, { align: 'left', alpha: a2, weight: 500 });
+    text('multiplications: all 5 × 5 pairs, before the mask', tx, ty + rs * 4 - 4, 14, C.mute, { align: 'left', alpha: a2, weight: 500 });
   } },
   { id: 'recap', name: 'Takeaways', beats: [
     { say: () => `Many heads, many patterns, one shared width.`, static: true, f: () => '' },
@@ -459,7 +457,7 @@ function render() {
   if (!L) return;
   const t = still() ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
   texts = []; hits = [];
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   STEPS[step].draw(Bt);
   if (STEPS[step].id !== 'recap') toyLabel(ctx, DPR, texts);
@@ -526,11 +524,11 @@ app.addEventListener('pointerup', e => {
 { const c = typeof chapterOf === 'function' && chapterOf('multihead');
   if (c) $('chap').textContent = c.title; else $('crumb').textContent = '›'; }
 
-// takeaways: the two heads' bars for "the", and two one-tap checks
+// takeaways: two one-tap checks; the two heads' bars for "the" show after the first answer
 $('minis').innerHTML = HEADS.map((H, h) => `<div class="mb" aria-label="head ${h + 1}: ${H.A[QI].map((v, j) => TOK[j] + ' ' + pct(v)).join(', ')}"><b class="k-h${h + 1}">head ${h + 1}</b><span class="bar" aria-hidden="true">${H.A[QI].map((v, j) =>
   `<i style="flex:${v};background:${rgba(HC[h], .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
 const press = e => e.currentTarget.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
-$('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; press(e); const on = HEADS.map(H => pct(H.A[QI][3]));
+$('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; press(e); $('minis').hidden = false; const on = HEADS.map(H => pct(H.A[QI][3]));
   $('qres').innerHTML = h === '1' ? `Yes: ${B('k-h2', 'head 2')} gave “on” ${on[1]}.` : `No: ${B('k-h1', 'head 1')} gave “on” only ${on[0]}; it favored “cat”.`; };
 $('quiz2').onclick = e => { const w = e.target.dataset?.w; if (w == null) return; press(e);
   $('qres2').textContent = w === '4' ? 'Yes: 2 + 2 side by side = 4, for 5 words or 500.' : 'No: joining places 2 + 2 side by side: 4, for any number of words.'; };
