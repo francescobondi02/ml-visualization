@@ -31,6 +31,19 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #try:empty{display:none}
 #try .pill{padding:2px 9px;border-radius:999px;background:rgba(244,211,69,.16);color:var(--yellow);font-size:12px;font-weight:600;letter-spacing:.03em}
 #try .g .h{height:14px}
+.cmp{display:inline-flex;gap:8px;align-items:flex-end}
+.cg{display:grid;grid-template-columns:repeat(5,30px);column-gap:3px;padding:2px 6px 3px;border-radius:8px;border:1px solid rgba(255,255,255,.12);opacity:.55}
+.cg.on{border-color:rgba(244,211,69,.75);opacity:1}
+.cg .ch{grid-column:1/-1;font-size:11.5px;color:#8a8f98;text-align:center;white-space:nowrap}
+.cg.on .ch{color:var(--yellow)}
+.cc{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-variant-numeric:tabular-nums}
+.cc small{font-size:10.5px;color:rgba(236,236,236,.8)}
+.cc i{position:relative;display:flex;align-items:flex-end;width:16px;height:30px;border-radius:3px;background:rgba(255,255,255,.07)}
+.cc i b{width:100%;border-radius:3px;background:var(--yellow);transition:height .2s}
+.cc.lk i{background:none}
+.cc.lk i::before{content:'';position:absolute;left:3px;bottom:9px;width:10px;height:8px;border:2px solid #8a8f98;border-bottom:0;border-radius:5px 5px 0 0}
+.cc.lk i::after{content:'';position:absolute;left:1px;bottom:0;width:14px;height:10px;border-radius:2px;background:#8a8f98}
+.cc.lk span,.cc.lk small{color:#6a6f78}
 #try #task{flex-basis:100%;margin:0;padding:8px 12px;text-align:center}
 #try #task h3{margin:0 0 6px;font-size:13.5px}
 #try #guess{justify-content:center}
@@ -65,6 +78,8 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd,#replay){display:none}
 #dock button[aria-pressed],.panel button[aria-pressed]{color:rgba(236,236,236,.7)}
 #dock button[aria-pressed=true],.panel button[aria-pressed=true]{color:var(--yellow);border-color:rgba(244,211,69,.7)}
 :is(#mask,#scale)[aria-pressed=false]{text-decoration:line-through}
+.shell #nav #replay.beat{background:#F4D34524;color:var(--yellow);white-space:nowrap}
+body.ph #nav #replay.beat{font-size:15px}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:14px}
 .ctl>div{display:flex;align-items:center;gap:6px}
 .lbl{color:#8a8f98;font-size:13px}
@@ -98,7 +113,10 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd,#replay){display:none}
 .bars>div{display:grid;grid-template-columns:44px 1fr 48px;align-items:center;gap:8px;height:24px;font-size:13px}
 .bars>div span:first-child{text-align:right}
 .bars .tr{height:12px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.bars .tr{position:relative}
 .bars .tr b{display:block;height:100%;background:var(--yellow);transition:width .15s}
+.bars .tr .was{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#fff;opacity:.85}
+.bars .tr .was[hidden]{display:none}
 .bars .win{color:var(--yellow);font-weight:600}
 .bars .mk{color:#6a6f78}
 .facts{margin:10px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.7;color:rgba(236,236,236,.85)}
@@ -117,10 +135,10 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd,#replay){display:none}
 #chal summary{cursor:pointer}
 /* takeaways */
 #takep .wrap,#playp .wrap{max-width:1400px;margin:0 auto}
-.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:0 0 22px;padding:0;list-style:none;counter-reset:k}
-.ideas li{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);line-height:1.45;font-size:14px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 18px;padding:0;list-style:none;counter-reset:k}
+.ideas li{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);line-height:1.45;font-size:14px}
 .ideas li::before{counter-increment:k;content:counter(k);font-weight:700;color:var(--blue)}
-.vis{display:flex;align-items:center;justify-content:center;gap:6px;min-height:110px;flex-wrap:wrap;font:italic 15px Georgia,serif;color:#8a8f98}
+.vis{display:flex;align-items:center;justify-content:center;gap:6px;min-height:84px;flex-wrap:wrap;font:italic 15px Georgia,serif;color:#8a8f98}
 .vis .g{--cs:18px;gap:2px}
 .vis .g i{border-radius:3px;border:0}
 .vis .col{display:flex;flex-direction:column;align-items:center;gap:3px;font:12px system-ui,sans-serif}
@@ -176,6 +194,11 @@ body.embed #mathd{display:none}
 body.ph #try{width:100%;gap:4px 8px;padding:4px 8px}
 body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .vis .col,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
 body.ph #try .g .h,body.ph .g .h{height:18px}
+body.ph #try .grp:has(> .gd){display:none}
+body.ph .cg{grid-template-columns:repeat(5,28px);padding:2px 4px 3px}
+body.ph #try .grp:has(> .cmp)>.lbl,body.ph #try label[for=temp]{display:none}
+body.ph .cg .ch,body.ph .cc span{font-size:14px}
+body.ph .cc small{display:none}
 body.ph .g i{font-size:14px}
 body.ph .g i.cur{outline:2px solid #fff;outline-offset:1px}
 body.ph :is(#dock,.panel) select{height:44px;font-size:15px}
@@ -227,12 +250,12 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 <section id="playp" class="panel" aria-label="Free play" tabindex="-1" hidden><div class="wrap">
   <h2>Free play: break it, fix it, see why</h2>
   <div class="card" id="task"><h3>Predict: which weights change when you turn the mask off?</h3>
-    <div id="guess" role="group" aria-label="Your guess"><button aria-pressed="false">None</button><button aria-pressed="false">Only later columns</button><button aria-pressed="false">Whole rows, earlier columns too</button></div>
+    <div id="guess" role="group" aria-label="Your guess"><button aria-pressed="false">None</button><button aria-pressed="false">Only later columns</button><button aria-pressed="false">Rows with a later word: earlier columns too</button></div>
     <p class="fb" id="tmsg" aria-live="polite"></p></div>
   <div class="ctl">
     <div><span class="lbl" id="qlbl">Query</span><span id="qpick" role="group" aria-labelledby="qlbl"></span></div>
     <div><button id="mask" aria-pressed="true">Causal mask</button><button id="scale" aria-pressed="true">÷ √dₖ</button></div>
-    <div><label class="lbl" for="temp">Temperature τ</label><input id="temp" type="range" min="0.1" max="3" step="0.05" value="1"><span id="tval"></span></div>
+    <div><label class="lbl" for="temp">Attention temperature τ</label><span class="lbl">sharper</span><input id="temp" aria-label="Attention temperature τ" type="range" min="0.1" max="3" step="0.05" value="1"><span class="lbl">flatter</span><span id="tval"></span></div>
     <div><button id="reset">Reset</button></div>
   </div>
   <div id="strip"><span></span></div>
@@ -245,13 +268,13 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 </div></section>
 <section id="takep" class="panel" aria-label="Takeaways" tabindex="-1" hidden><div class="wrap">
   <h2>Takeaways</h2>
-  <p class="lead">Five ideas. Pictures use the original sentence.</p>
+  <p class="lead">Why: each token looks back at earlier tokens and mixes in what they pass on, so its numbers carry context. Five ideas; pictures use the original sentence.</p>
   <ol class="ideas">
     <li><div class="vis" data-vis="qkv"></div><p class="say">Each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).</p></li>
     <li><div class="vis" data-vis="scores"></div><p class="say"><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: large when they point the same way, and grows with their lengths.</p></li>
     <li><div class="vis" data-vis="softmax"></div><p class="say">Softmax: each row becomes <b class="k-w">weights</b> that sum to <span class="num">1</span>. Masked future keys get exactly <span class="num">0</span>.</p></li>
     <li><div class="vis" data-vis="mix"></div><p class="say">Output <b class="k-out">z</b> = weighted average of the <b class="k-v">values</b>.</p></li>
-    <li><div class="vis" data-vis="sharp"></div><p class="say">Score gaps set sharpness: low τ sharper, high τ flatter. ÷√dₖ reduces the risk that softmax saturates. <small class="soon">Bars: “sat” on The, cat, sat.</small></p></li>
+    <li><div class="vis" data-vis="sharp"></div><p class="say">Bigger score gaps give sharper weights: low τ sharper, high τ flatter. ÷√dₖ stops gaps growing with vector length. <small class="soon">Bars: “sat” on The, cat, sat.</small></p></li>
   </ol>
   <h2 class="sec">Check yourself</h2>
   <div class="quiz">
@@ -262,7 +285,7 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
     </fieldset>
     <fieldset><legend>2. Why divide the scores by √dₖ?</legend>
       <label><input type="radio" name="q2" data-why="No. Softmax already makes every row sum to 1.">So each row of weights sums to 1</label>
-      <label><input type="radio" name="q2" data-ok data-why="Yes. With independent unit-variance parts, q·k spreads like √dₖ. Dividing brings scores near 1 and reduces the risk of saturation (tiny gradients).">To keep scores near unit scale, so softmax is less likely to saturate</label>
+      <label><input type="radio" name="q2" data-ok data-why="Yes. Longer vectors give bigger dot products (they spread like √dₖ). Dividing keeps scores near 1, so softmax does not put almost all weight on one key, where learning nearly stops.">So scores do not grow with vector length and one key does not take almost all the weight</label>
       <label><input type="radio" name="q2" data-why="No. The mask hides the future; scaling changes every score by the same factor.">To hide future tokens</label>
     </fieldset>
     <fieldset><legend>3. A row of weights is (0.1, 0.6, 0.3). What is the token’s output z?</legend>
@@ -270,12 +293,17 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
       <label><input type="radio" name="q3" data-why="No. A plain average ignores the weights; here v₂ counts 6× more than v₁.">The plain average of the three values</label>
       <label><input type="radio" name="q3" data-ok data-why="Yes. z is a weighted sum of value vectors: z = Σ aⱼ vⱼ.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</label>
     </fieldset>
+    <fieldset><legend>4. You lower τ from 1 to 0.3. What happens to the bars of “sat”?</legend>
+      <label><input type="radio" name="q4" data-ok data-why="Yes. Dividing by a small τ widens the score gaps, so the best match (“cat”) takes more and the rest shrink. The bars still sum to 100%.">The tallest bar grows, the others shrink</label>
+      <label><input type="radio" name="q4" data-why="No. The bars always sum to 100%, so they cannot all grow.">All bars grow</label>
+      <label><input type="radio" name="q4" data-why="No. This τ is attention temperature: it changes how “sat” shares its attention, not which word the model picks next.">Nothing: τ only changes the next-word choice</label>
+    </fieldset>
   </div>
   <h2 class="sec">Why it matters in a transformer</h2>
   <ul class="say">
     <li>Each token mixes context through its own row of <b class="k-w">weights</b>; all rows run in parallel, in one matrix product.</li>
     <li>The causal mask lets each token see only itself and earlier tokens, as next-token prediction requires.</li>
-    <li>Scores ignore where tokens sit: word order comes from <span data-topic="position">Positional encoding and RoPE</span>.</li>
+    <li>A plain dot product has no position index: word order must enter through the vectors themselves, see <span data-topic="position">Positional encoding and RoPE</span>. (The causal mask uses position only to hide later tokens.)</li>
     <li>Generation reuses past <b class="k-k">keys</b> and <b class="k-v">values</b>: the <span data-topic="kv-cache">KV cache</span>.</li>
   </ul>
   <nav class="nav" id="tnav" aria-label="Lesson navigation"><a href="../map.html#attention">Where this sits in the model</a><a href="#step-play">Back to Free play</a></nav>
@@ -290,6 +318,7 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
   <button id="reset0" class="link" hidden>Reset to the original sentence</button>
 </div>
 <script src="../topics.js"></script>
+<script src="../shell.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -334,16 +363,19 @@ let TOK = TOK0, X = X0, QI = 2, R = attention(W.WQ, W.WK, W.WV), R2, CAT, OUT, S
 
 // ---------- timeline: each lesson step plays its own time range of one scene ----------
 // chapter 2: each output cell of Q, K, V is one sweep step [matrix, row, col, start, duration]
-const SW = [];
-for (const m of 'QKV') for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
-  const n = i * 3 + j;
-  SW.push(m === 'Q' ? (n ? [m, i, j, 12.8 + (n - 1) * .19, .19] : [m, i, j, 9.8, 3]) : [m, i, j, (m === 'K' ? 16.1 : 20.1) + n * .2, .2]);
+let SW = [];
+function buildSW() { // Q starts with the followed token's row: its first cell is the slow worked example
+  SW = []; const rows = [QI, ...range(5).filter(i => i !== QI)];
+  for (const m of 'QKV') rows.forEach((i, r) => { for (let j = 0; j < 3; j++) {
+    const n = m === 'Q' ? r * 3 + j : i * 3 + j;
+    SW.push(m === 'Q' ? (n ? [m, i, j, 12.8 + (n - 1) * .19, .19] : [m, i, j, 9.8, 3]) : [m, i, j, (m === 'K' ? 16.1 : 20.1) + n * .2, .2]);
+  } });
 }
-const swAt = (m, i, j) => SW[{ Q: 0, K: 15, V: 30 }[m] + i * 3 + j];
+const swAt = (m, i, j) => SW.find(w => w[0] === m && w[1] === i && w[2] === j);
 const qkvIn = (m, i, j, t) => { const [, , , at, d] = swAt(m, i, j); return seg(t, at + .5 * d, at + .5 * d + .3); };
 const sAt = (i, j) => i === QI ? 26.8 + j * 1.3 : 33 + (i + j) * .22; // score reveal
 const mAt = (i, j) => 45 + (j - i - 1) * .6; // mask
-const rAt = i => 52 + i * 1.3; // row softmax
+const rAt = i => { const r = rowM(); return i === r ? 52 : 55 + range(5).filter(k => k !== r).indexOf(i) * .9; }; // row softmax: the followed row first, then the rest
 const range = n => [...Array(n).keys()], NT = () => visN(QI); // value terms in the followed row: the keys it can see
 const TERM = j => 63 + j * 6 / NT(); // weighted-sum term j for the followed query
 const zTerms = t => range(NT()).filter(k => t >= TERM(k) + 1.3).length; // terms of the followed row that have arrived
@@ -415,7 +447,7 @@ function visBottom() { // lowest point of every layout this step shows, plus roo
 // where every block is at time t: tween between layout keyframes
 const extraA = (b, t) => b === 'WQ' ? seg(t, 9, 9.6) * (1 - seg(t, 15.2, 15.6)) : b === 'WK' ? seg(t, 15.5, 16) * (1 - seg(t, 19.2, 19.6)) : b === 'WV' ? seg(t, 19.5, 20) * (1 - seg(t, 23.3, 23.65)) : b === 'X' ? seg(t, 1.2, 2) : 1;
 function scene(t) {
-  const n = KF.findLastIndex(k => t >= k[0]), B = FIT[KF[n][1]], A = n ? FIT[KF[n - 1][1]] : B, k = n ? seg(t, KF[n][0], KF[n][0] + 1.3) : 1, st = {};
+  const n = Math.max(0, KF.findLastIndex(k => t >= k[0])), B = FIT[KF[n][1]], A = n ? FIT[KF[n - 1][1]] : B, k = n ? seg(t, KF[n][0], KF[n][0] + 1.3) : 1, st = {};
   for (const name in BLK) {
     const a = A.b[name], b = B.b[name]; let s;
     if (a && b) s = { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), u: lerp(a.u, b.u, k), tr: lerp(a.tr, b.tr, k), al: 1, lab: k < .5 ? a.lab : b.lab };
@@ -428,7 +460,7 @@ const cellXY = (s, i, j) => ({ x: s.x + s.u * lerp(j, i, s.tr), y: s.y + s.u * l
 
 // what a cell shows at time t (a = how far it has appeared)
 function content(b, i, j, t) {
-  if (b === 'tokL') return { a: seg(t, .3 + .25 * i, .9 + .25 * i) };
+  if (b === 'tokL') return { a: t >= WHY.land ? 1 : 0 }; // the sentence chips of the first beats land here
   if (b === 'tokT') return { a: 1 };
   if (b === 'X') return { a: seg(t, 1.6 + i * .5 + j * .12, 2.1 + i * .5 + j * .12), v: X[i][j] };
   if (b[0] === 'W') return { a: 1, v: W[b][i][j] };
@@ -489,6 +521,14 @@ function sym(parts, x, y, f, align = 'center') { // parts: [text, sub] drawn in 
   if (parts[1]) { ctx.font = mathFont(f * .65); ctx.fillText(parts[1], x0 + w0, y + f * .22); }
   return w;
 }
+const PLAIN = { X: ['token vectors', 'tokens'], W: ['learned recipe', 'recipe'], Q: ['queries: what each seeks', 'seeks'], K: ['keys: what each offers', 'offers'], V: ['values: what each passes on', 'passes on'], Z: ['outputs: new rows with context', 'outputs'] };
+function plainWords(b, t, tr) { // the plain-English name of a block; S: the stage its numbers are in
+  if (b === 'K' && tr) return ['keys', ''];
+  if (b !== 'S') return [...PLAIN[b[0]], ''];
+  const sc = PS.scale ? 'scaled scores' : 'raw scores';
+  return t < 37.5 ? ['raw scores', ''] : t < 44 ? [sc, ''] : t < 51 ? [PS.mask ? 'masked scores' : sc, ''] : ['weights: shares, not next-word odds', 'weights', ''];
+}
+function plainAt(p, x, y, col, font, align = 'left') { ctx.font = font; ctx.fillStyle = rgba(col, .8); ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(p, x, y); }
 function sLabel(t) {
   const s = 'QKᵀ' + (PS.scale ? '/√dₖ' : ''), m = s + (PS.mask ? ' + M' : '');
   return t < 37.5 ? 'QKᵀ' : t < 44 ? s : t < 51 ? m : t < 61 ? `A = softmax(${PS.temp === 1 ? m : `(${m})/τ`})` : 'A';
@@ -519,7 +559,9 @@ function render(t) {
       }
       if (b === 'sums') {
         ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(s.u * .3, 8, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('Σ ' + fmt(R.A[i].reduce((a, v) => a + v)), x + (1 - ct.a) * 10, p.y + s.u / 2); continue;
+        ctx.fillText('Σ ' + fmt(R.A[i].reduce((a, v) => a + v)), x + (1 - ct.a) * 10, p.y + s.u / 2);
+        if (i === 0) { ctx.fillStyle = GREY; ctx.font = uiFont(fz(s.u * .24, 11, 13)); const l = ['row sums, from unrounded cells', 'unrounded'].find(l => ctx.measureText(l).width < SX - x - 6); if (l) ctx.fillText(l, x, p.y - s.u * .25); } // a rounded row may add up to 0.99
+        continue;
       }
       ctx.globalAlpha = s.al; frame(x, y, cs);
       if (ct.a <= 0) continue;
@@ -537,13 +579,16 @@ function render(t) {
     ctx.fillStyle = col; const f = clamp(s.u * .42, 13, 26);
     const side = s.lab || (b === 'S' ? 'below' : b === 'K' && s.tr > .5 ? 'left' : 'above');
     const parts = b === 'S' ? [sLabel(t)] : b[0] === 'W' ? ['W', b[1]] : b === 'K' && s.tr > .5 ? ['Kᵀ'] : [b];
-    if (side === 'below') sym(parts, s.x + w / 2, s.y + h + f * 1.25, f * (b === 'S' ? .8 : 1));
-    else if (side === 'left') sym(parts, s.x - s.u * .3, s.y + h / 2 + f * .3, f, 'right');
-    else sym(parts, s.x + w / 2, s.y - f * .5, f);
+    const fs = f * (b === 'S' && side === 'below' ? .8 : 1), pw = plainWords(b, t, s.tr > .5);
+    const pf = uiFont(fz(f * .55, 11, 15)), pick = room => (ctx.font = pf, pw.find(p => ctx.measureText(p).width <= room)); // plain-English name beside the symbol, if it fits
+    if (side === 'below') { const sw = sym(parts, s.x + w / 2, s.y + h + f * 1.25, fs), p = pick(w / 2 - sw / 2 + s.u * 1.6); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y + h + f * 1.25 - fs * .3, col, pf); }
+    else if (side === 'left') { sym(parts, s.x - s.u * .3, s.y + h / 2 + f * .3, f, 'right'); const p = pick(s.u * 1.4); if (p) { plainAt(p, s.x - s.u * .3, s.y + h / 2 + f * 1.2, col, pf, 'right'); } }
+    else { const sw = sym(parts, s.x + w / 2, s.y - f * .5, f), p = pick(w / 2 - sw / 2 + s.u * .25); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y - f * .5 - f * .3, col, pf); }
   }
   ctx.globalAlpha = 1;
   drawHighlights(t, st);
   drawGhosts(t, st);
+  drawWhy(t);
   ctx.restore();
   drawHeads(t);
   drawEq(t);
@@ -582,6 +627,11 @@ function drawHighlights(t, st) {
     const j = Math.floor((t - 63) / (6 / NT())); if (t >= 63 && j < NT()) box(st.V, j, 0, j, 2, a);
   }
   const id = STEPS[step].id; // settled: frame the followed token's rows that this step's control changes
+  if (PS.mask && st.tokT && st.S && t >= 44.5 && t < 61) { // the mask on the sentence: later words locked for the followed row, a line after it
+    const r = STEPS[step].row?.() ?? QI, a = seg(t, 44.5, 45.5) * st.tokT.al, u = st.S.u;
+    ctx.globalAlpha = a; for (let j = r + 1; j < 5; j++) { const p = cellXY(st.tokT, 0, j); lock(p.x + u / 2, p.y - u * .12, u * .3); }
+    const p = cellXY(st.S, r, r + 1); if (r < 4) { ctx.strokeStyle = GREY; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(p.x, p.y - 3); ctx.lineTo(p.x, p.y + u + 3); ctx.stroke(); ctx.setLineDash([]); } ctx.globalAlpha = 1;
+  }
   if (t >= span()[1] - 1e-6) {
     if (id === 'qkv') { box(st.X, QI, 0, QI, 3, 1); for (const m of 'QKV') box(st[m], QI, 0, QI, 2, 1); }
     if (id === 'scores') box(st.Q, QI, 0, QI, 2, 1);
@@ -603,9 +653,78 @@ function drawGhosts(t, st) { // value rows fly into the output, scaled by their 
       ctx.strokeStyle = rgba(YELLOW, .8); ctx.lineWidth = 1.5; rrect(x, y, cs, cs, cs * .14); ctx.stroke();
     }
     ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(st.V.u * .32, 11, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-    glow('#000', 4); ctx.fillText('×' + fmt(w), p0.x, p0.y - 4); noGlow();
+    glow('#000', 4); ctx.fillText(`×${fmt(w)} “${TOK[j]}”`, p0.x, p0.y - 4); noGlow();
     ctx.globalAlpha = 1;
   }
+}
+
+// ---------- first beats (before any matrix): why attention? The followed token looks back, then mixes in a new number ----------
+const WHY = { start: -12, look: -6.5, mix: -.8, land: .4 };
+const okEq = (terms, res) => fmt(terms.reduce((s, [a, b]) => s + +a.toFixed(2) * +b.toFixed(2), 0)) === fmt(res) ? ' = ' : ' ≈ '; // "≈" when the rounded terms do not add up to the shown result
+function lock(x, y, s, col = GREY) { // padlock: shackle + body, centered at x, y
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.5, s * .14);
+  ctx.beginPath(); ctx.arc(x, y - s * .12, s * .26, Math.PI, 0); ctx.stroke();
+  rrect(x - s * .38, y - s * .12, s * .76, s * .56, s * .1); ctx.fill();
+}
+function whyGeom() {
+  const s = FIT.L1.b.tokL, u = s.u, f = fz(u * .34, 10, 20); ctx.font = uiFont(f);
+  const w = TOK.map(x => ctx.measureText(x).width + u * .5), gap = Math.min(u * .35, (SX - 24 - w.reduce((a, b) => a + b)) / 4);
+  let x = SX / 2 - (w.reduce((a, b) => a + b) + 4 * gap) / 2; const cx = w.map(v => { const c = x + v / 2; x += v + gap; return c; });
+  return { s, u, f, w, cx, y: s.y + 1.5 * u, h: u * .7, vy: s.y + 2.4 * u, ty: s.y + 3.75 * u, cs: Math.min(u * .9, 58) };
+}
+function drawWhy(t) {
+  if (t >= WHY.land) return;
+  const g = whyGeom(), { u, f, cx, y, h, cs } = g, n = NT(), vis = j => j < n, a = R.A[QI], out = 1 - seg(t, WHY.mix, WHY.mix + .5), mv = seg(t, WHY.mix, WHY.land);
+  const fly = Math.min(1.1, 3.6 / n), T0 = WHY.look + 1.3, arrive = k => T0 + fly * k + 1;
+  // arcs: how much the followed token uses each word it can see (its attention weights)
+  range(5).filter(vis).forEach((j, k) => {
+    const p = seg(t, -10.6 + .45 * k, -9.8 + .45 * k) * out; if (p <= 0) return;
+    const x0 = cx[QI], x1 = cx[j], yt = y - h / 2 - 3, self = j === QI, lift = self ? u * .9 : Math.abs(x1 - x0) * .32 + u * .35;
+    const P = s => self ? { x: x0 + Math.sin(s * 2 * Math.PI) * u * .45, y: yt - Math.sin(s * Math.PI) * lift } : { x: lerp(x0, x1, s), y: yt - 4 * s * (1 - s) * lift };
+    ctx.globalAlpha = p; ctx.strokeStyle = rgba(YELLOW, .85); ctx.lineWidth = 1.5 + 10 * a[j]; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let q = 0; q <= 24; q++) { const o = P(q / 24 * p); q ? ctx.lineTo(o.x, o.y) : ctx.moveTo(o.x, o.y); } ctx.stroke(); ctx.lineCap = 'butt';
+    const e = seg(t, -9.9 + .45 * k, -9.5 + .45 * k) * out; // its share, under the word it goes to
+    ctx.globalAlpha = e; ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(u * .3, 12, 18)); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(pct(a[j]), x1, y + h / 2 + 5);
+  });
+  // the sentence: one chip per token; the followed one ringed; later ones locked (the causal mask)
+  for (let i = 0; i < 5; i++) {
+    const ap = seg(t, -12 + .12 * i, -11.6 + .12 * i); if (ap <= 0) continue;
+    const s = g.s, tx = s.x + s.u * 1.4, ty = s.y + s.u * (i + .5); ctx.font = uiFont(f); const tw = ctx.measureText(TOK[i]).width;
+    const x = lerp(cx[i], tx - tw / 2, mv), yy = lerp(y, ty, mv), w = lerp(g.w[i], tw + 4, mv), dim = vis(i) ? 1 : 1 - .55 * seg(t, -9, -8.6);
+    ctx.globalAlpha = ap * (1 - mv); ctx.fillStyle = 'rgba(255,255,255,.07)'; rrect(x - w / 2, yy - h / 2, w, h, h * .3); ctx.fill();
+    if (i === QI) { const r = seg(t, -11.2, -10.8) * (1 - mv); ctx.globalAlpha = r; ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; glow(TEAL, 12); rrect(x - w / 2, yy - h / 2, w, h, h * .3); ctx.stroke(); noGlow(); }
+    ctx.globalAlpha = ap * lerp(dim, 1, mv); ctx.fillStyle = i === QI && mv < .5 ? TEAL : WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(TOK[i], x, yy);
+    if (!vis(i)) { ctx.globalAlpha = seg(t, -9, -8.6) * out; lock(x, y - h / 2 - u * .32, u * .36); }
+  }
+  // each word it can see passes on one number (its value); weighted copies fly into one new number for the followed token
+  const vp = range(5).filter(vis);
+  vp.forEach((j, k) => { const p = seg(t, WHY.look + .2 + .15 * k, WHY.look + .6 + .15 * k) * out; if (p > 0) { ctx.globalAlpha = p; valCell(cx[j] - cs / 2, g.vy, cs, R.V[j][0]); } });
+  { const p = seg(t, WHY.look + .5, WHY.look + .9) * out; if (p > 0) { ctx.globalAlpha = p; ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .26, 12, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const x = cx[vp.at(-1)] + cs / 2 + 10, l = ['the number each word passes on', 'passed on'].find(l => ctx.measureText(l).width < SX - x - 8); if (l) ctx.fillText(l, x, g.vy + cs / 2); } }
+  const tA = seg(t, WHY.look + .9, WHY.look + 1.3) * out, got = vp.filter((_, k) => t >= arrive(k)).length, zs = vp.slice(0, got).reduce((s, j) => s + a[j] * R.V[j][0], 0);
+  if (tA > 0) {
+    const x = cx[QI] - cs / 2; ctx.globalAlpha = tA; frame(x, g.ty, cs); if (got) valCell(x, g.ty, cs, got === vp.length ? R.Z[QI][0] : zs);
+    ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; rrect(x - 2, g.ty - 2, cs + 4, cs + 4, cs * .18); ctx.stroke();
+    ctx.fillStyle = GREY; ctx.font = uiFont(fz(u * .26, 12, 15)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const l = [`new number for “${TOK[QI]}”`, 'new number'].find(l => ctx.measureText(l).width < SX - x - cs - 16); if (l) ctx.fillText(l, x + cs + 10, g.ty + cs / 2);
+  }
+  vp.forEach((j, k) => {
+    const q = lin(t, T0 + fly * k, arrive(k)); if (q <= 0 || q >= 1) return;
+    // the copy shrinks to its share on the way: number v, then share × v
+    const e = ease(q), k2 = seg(q, .15, .55), x = lerp(cx[j], cx[QI], e) - cs / 2, yy = lerp(g.vy, g.ty, e), c = cs * lerp(1, .6 + .4 * a[j], k2);
+    ctx.globalAlpha = Math.min(1, Math.sin(Math.PI * q) * 3); valCell(x + (cs - c) / 2, yy + (cs - c) / 2, c, k2 < .5 ? R.V[j][0] : a[j] * R.V[j][0], c >= 30);
+    ctx.strokeStyle = rgba(YELLOW, .8); ctx.lineWidth = 1.5; rrect(x + (cs - c) / 2, yy + (cs - c) / 2, c, c, c * .14); ctx.stroke();
+    ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(u * .3, 12, 18)); const lb = '×' + fmt(a[j]), lw = ctx.measureText(lb).width, left = x + (cs - c) / 2 - 5 - lw > 4; // the share, left of the copy (right of it near the screen edge)
+    ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle'; glow('#000', 4); ctx.fillText(lb, left ? x + (cs - c) / 2 - 5 : x + (cs + c) / 2 + 5, yy + cs / 2); noGlow();
+  });
+  const fe = seg(t, arrive(vp.length - 1), arrive(vp.length - 1) + .4) * out;
+  if (fe > 0) { // the whole sum, with the shares and numbers you saw
+    const terms = vp.map(j => [a[j], R.V[j][0]]), parts = terms.map(([p, v]) => fmt(p) + '×' + fmtP(v)), z = okEq(terms, R.Z[QI][0]) + fmt(R.Z[QI][0]);
+    let fs = fz(u * .24, 11, 18); ctx.font = uiFont(fs); const line = parts.join(' + ') + z;
+    const rows = ctx.measureText(line).width > SX - 24 ? [parts.slice(0, Math.ceil(parts.length / 2)).join(' + ') + ' +', parts.slice(Math.ceil(parts.length / 2)).join(' + ') + z] : [line];
+    ctx.globalAlpha = fe; ctx.fillStyle = WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    rows.forEach((r, k) => ctx.fillText(r, SX / 2, g.ty + cs + 12 + k * fs * 1.35));
+  }
+  ctx.globalAlpha = 1;
 }
 
 // equation strip above the stage: lines of [text, color, appear time, subscript]
@@ -614,30 +733,41 @@ function eqLines(t) {
   const L = [], add = (from, to, parts, big) => { if (t >= from && t < to) L.push({ a: seg(t, from, from + .35) * (1 - lin(t, to - .25, to)), parts, big }); };
   add(2, 7.6, [E('X', TEAL), E(': 5 tokens × d', GREY, -1, 'model'), E(' = 4 numbers each (toy values)', GREY)]);
   add(8.6, 9.8, [E('Q', TEAL), E(' = X W', GREY, -1, 'Q'), E('     K', PURPLE), E(' = X W', GREY, -1, 'K'), E('     V', ORANGE), E(' = X W', GREY, -1, 'V')]);
-  { // one worked dot product, held long enough to read; the rest of Q fills in fast
-    const at = 9.8, p = [E('q', TEAL, at, TOK[0] + ',1'), E(' = ', GREY, at)];
-    for (let k = 0; k < 4; k++) p.push(E((k ? ' + ' : '') + fmtP(X[0][k], 1) + '×' + fmtP(W.WQ[k][0], 1), WHITE, at + .2 + k * .3));
-    p.push(E(exact1(X[0]) ? ' = ' : ' ≈ ', GREY, at + 1.4), E(fmt(R.Q[0][0]), TEAL, at + 1.5));
-    add(at, at + 3, p);
-  }
+  // worked lines for the followed token: each plays while its cells fill, and the step ends on it (it stays while you read)
+  const pin = (from, end, parts) => add(from, end + .25, parts);
+  const qLine = at => { const p = [E('q', TEAL, at, TOK[QI] + ',1'), E(' = ', GREY, at)];
+    for (let k = 0; k < 4; k++) p.push(E((k ? ' + ' : '') + fmtP(X[QI][k], 1) + '×' + fmtP(W.WQ[k][0], 1), WHITE, at + .2 + k * .3));
+    return [...p, E(exact1(X[QI]) ? ' = ' : ' ≈ ', GREY, at + 1.4), E(fmt(R.Q[QI][0]), TEAL, at + 1.5)]; };
+  const sLine = (j, at) => { const p = [E('q', TEAL, at, TOK[QI]), E(' · ', GREY, at), E('k', PURPLE, at, TOK[j]), E(' = ', GREY, at)];
+    for (let d = 0; d < 3; d++) p.push(E((d ? ' + ' : '') + fmtP(R.Q[QI][d]) + '×' + fmtP(R.K[j][d]), WHITE, at + .15 + d * .1));
+    return [...p, E(okEq(range(3).map(d => [R.Q[QI][d], R.K[j][d]]), R.S[QI][j]), GREY, at + .7), E(fmt(R.S[QI][j]), YELLOW, at + .8)]; };
+  add(9.8, 12.8, qLine(9.8)); // one worked dot product, held long enough to read; the rest of Q fills in fast
   add(12.8, 15.5, [E('Q', TEAL), E(' = X W', GREY, -1, 'Q'), E(':  same recipe for every row', GREY)]);
   add(15.5, 19.5, [E('K', PURPLE), E(' = X W', GREY, -1, 'K'), E(':  keys', GREY)]);
   add(19.5, 23.3, [E('V', ORANGE), E(' = X W', GREY, -1, 'V'), E(':  values', GREY)]);
+  pin(23.3, 23.7, qLine(-1));
   add(24.6, 26, [E('s', YELLOW, -1, 'ij'), E(' = ', GREY), E('q', TEAL, -1, 'i'), E(' · ', GREY), E('k', PURPLE, -1, 'j')]);
-  for (let j = 0; j < 5; j++) {
-    const at = 26 + 1.3 * j, p = [E('q', TEAL, at, TOK[QI]), E(' · ', GREY, at), E('k', PURPLE, at, TOK[j]), E(' = ', GREY, at)];
-    for (let d = 0; d < 3; d++) p.push(E((d ? ' + ' : '') + fmtP(R.Q[QI][d]) + '×' + fmtP(R.K[j][d]), WHITE, at + .15 + d * .1));
-    p.push(E(' ≈ ', GREY, at + .7), E(fmt(R.S[QI][j]), YELLOW, at + .8));
-    add(at, at + 1.3, p);
-  }
-  add(32.6, 37.4, [E('S', YELLOW), E(' = ', GREY), E('Q', TEAL), E('K', PURPLE), E('ᵀ', PURPLE), E(':  every query against every key', GREY)]);
-  add(37.8, 43.9, PS.scale ? [E('S', YELLOW), E(' / √d', GREY, -1, 'k'), E(' = S / √3 ≈ 0.577 · S', GREY)] : [E('÷ √d', GREY, -1, 'k'), E(' is off: scores stay as they are', GREY)]);
-  add(44.4, 50.9, PS.mask ? [E('M', GREY, -1, 'ij'), E(' = 0  if j ≤ i,    −∞  if j > i (the future)', GREY)] : [E('Mask off: M = 0, every token sees every key', GREY)]);
-  add(51.4, 60.9, [E('a', YELLOW, -1, 'ij'), E(' = exp(s', GREY), E('', GREY, -1, 'ij'), E(PS.temp === 1 ? ') / Σ' : ' / τ) / Σ', GREY), E('', GREY, -1, PS.mask ? 'k≤i' : 'k'), E(' exp(s', GREY), E('', GREY, -1, 'ik'), E(PS.temp === 1 ? ')' : ' / τ)', GREY), E(PS.mask ? '  for j ≤ i' : '', GREY)]);
-  add(51.4, 60.9, [E('a', YELLOW, -1, 'ij'), E((PS.mask ? ' = 0  for j > i;   ' : ' > 0  for every key;   ') + (PS.temp === 1 ? '' : `τ = ${fmt(PS.temp)};   `) + 'each row sums to 1', GREY)]);
+  for (let j = 0; j < 5; j++) add(26 + 1.3 * j, 27.3 + 1.3 * j, sLine(j, 26 + 1.3 * j));
+  add(32.6, 34.6, [E('S', YELLOW), E(' = ', GREY), E('Q', TEAL), E('K', PURPLE), E('ᵀ', PURPLE), E(':  every query against every key', GREY)]);
+  pin(34.6, 36.5, sLine(argmax(R.S[QI]), -1));
+  { const r = rowM(), b = argmax(R.S[r]), raw = R.S[r][b];
+    add(37.8, 40.6, PS.scale ? [E('S', YELLOW), E(' / √d', GREY, -1, 'k'), E(' = S / √3 ≈ 0.577 · S', GREY)] : [E('÷ √d', GREY, -1, 'k'), E(' is off: scores stay as they are', GREY)]);
+    pin(40.6, 43, PS.scale ? [E('s', YELLOW, -1, `${TOK[r]},${TOK[b]}`), E(` = ${fmt(raw)} / √3`, WHITE), E(fmt(+fmt(raw) / Math.sqrt(DK)) === fmt(R.Sc[r][b]) ? ' = ' : ' ≈ ', GREY), E(fmt(R.Sc[r][b]), YELLOW), E('   raw → scaled', GREY)]
+      : [E('s', YELLOW, -1, `${TOK[r]},${TOK[b]}`), E(` = ${fmt(raw)}`, YELLOW), E('   ÷ √3 is off: raw scores', GREY)]); }
+  add(44.4, 47.4, PS.mask ? [E('M', GREY, -1, 'ij'), E(' = 0  if j ≤ i,    −∞  if j > i (the future)', GREY)] : [E('Mask off: M = 0, every token sees every key', GREY)]);
+  pin(47.4, 50, PS.mask ? [...range(5).filter(j => j > 2).flatMap((j, k) => [E((k ? ',   ' : '') + 's', YELLOW, -1, `${TOK[2]},${TOK[j]}`), E(' + M = −∞', WHITE)]), ...PHONE ? [] : [E('   later words locked', GREY)]]
+    : [E('Mask off: M = 0, every token sees every key', GREY)]);
+  { const r = rowM(), b = best(r), tau = PS.temp, ks = range(PS.mask ? r + 1 : 5), x = j => R.Sc[r][j] / tau, ex = ks.map(j => Math.exp(x(j))), den = ex.reduce((s, v) => s + v, 0);
+    const res = [E(fmt(+fmt(Math.exp(x(b))) / +fmt(den)) === fmt(R.A[r][b]) ? ' = ' : ' ≈ ', GREY), E(fmt(R.A[r][b]), YELLOW)], lhs = [...tau === 1 ? [] : [E(`τ = ${fmt(tau)}:  `, GREY)], E('a', YELLOW, -1, `${TOK[r]},${TOK[b]}`)];
+    if (PHONE) pin(51.4, 59.5, [...lhs, E(` = ${fmt(Math.exp(x(b)))} / (${ex.map(v => fmt(v)).join(' + ')})`, WHITE), ...res]); // phones: the exponentials already worked out, two lines at most
+    else {
+      pin(51.4, 59.5, [...lhs, E(` = exp(${fmt(x(b), 3)}) / (`, WHITE), E(ks.map(j => `exp(${fmt(x(j), 3)})`).join(' + ') + ')', WHITE), E(` ≈ ${fmt(Math.exp(x(b)))} / ${fmt(den)}`, WHITE), ...res]);
+    } }
   add(61.6, 63, [E('z', YELLOW, -1, 'i'), E(' = Σ', GREY), E('', GREY, -1, 'j'), E(' a', YELLOW, -1, 'ij'), E(' v', ORANGE, -1, 'j'), E(':  a weighted sum of values', GREY)]);
   add(63, 69.3, [E('z', YELLOW, 63, TOK[QI]), E(' = ', GREY, 63), ...range(NT()).flatMap(j => [E((j ? ' + ' : '') + fmt(R.A[QI][j]), YELLOW, TERM(j)), E('·v', ORANGE, TERM(j), TOK[j])])]);
-  add(69.3, 75.9, [E('Z', YELLOW), E(' = ', GREY), E('A', YELLOW), E(' V', ORANGE), E(':  all rows at once', GREY)]);
+  add(69.3, 71.6, [E('Z', YELLOW), E(' = ', GREY), E('A', YELLOW), E(' V', ORANGE), E(':  all rows at once', GREY)]);
+  { const tm = range(NT()).map(j => [R.A[QI][j], R.V[j][0]]);
+    pin(71.6, 74.5, [E('z', YELLOW, -1, TOK[QI] + ',1'), E(' = ', GREY), ...tm.flatMap(([a, v], j) => [E((j ? ' + ' : '') + fmt(a), YELLOW), E('×' + fmtP(v), ORANGE)]), E(okEq(tm, R.Z[QI][0]), GREY), E(fmt(R.Z[QI][0]), YELLOW)]); }
   { const tau = PS.temp !== 1; // the switches you set: ÷√dₖ, mask, τ
     add(77.4, 99, [E('Attention(Q, K, V)', WHITE, 77.6), E(' = ', GREY, 78.2), E(tau ? 'softmax((' : 'softmax(', YELLOW, 78.4), E('Q', TEAL, 79), E('K', PURPLE, 79.6), E('ᵀ', PURPLE, 79.6), ...PS.scale ? [E('/√d', WHITE, 80.2, 'k')] : [], ...PS.mask ? [E(' + M', GREY, 80.8)] : [], ...tau ? [E(')/τ', WHITE, 81.1)] : [], E(')', YELLOW, 81.4), E(' V', ORANGE, 82)], 1); }
   add(88.2, 99, [E('MultiHead(X) = Concat(head', GREY), E('', GREY, -1, '1'), E(', head', GREY), E('', GREY, -1, '2'), E(') W', GREY), E('', GREY, -1, 'O')]);
@@ -713,21 +843,27 @@ function drawHeads(t) {
 }
 
 // ---------- player: a step plays its own time range once, then holds the end state ----------
-let t = 0, playing = false, last = 0, dirty = true, sel = null, mode = 'watch', step = 0;
+let t = 0, playing = false, last = 0, dirty = true, sel = null, mode = 'watch', step = 0, stopAt = 0, segN = -1;
 const span = () => STEPS[step].ch || [0, 0];
+// Play stops after each idea (a beat), then waits: "▶ Next beat" plays the next one. The tour's Focus view (?embed) times whole steps, so it plays through.
+const beats = () => EMBED ? [] : STEPS[step].beats || [];
+const atBeat = () => beats().some(b => Math.abs(b - t) < 1e-6);
+const bx = () => beats().filter(b => t > b + 1e-6).length; // which beat the picture is in (a held beat counts as the one just played)
 function setPlaying(v) {
-  playing = v; if (v) hidePop();
+  playing = v; if (v) { hidePop(); stopAt = [...beats(), span()[1]].find(b => b > t + 1e-6) ?? span()[1]; }
   const e = span()[1];
-  $('replay').textContent = v ? '❚❚ Pause' : t < e - 1e-6 ? '▶ Play' : '↺ Replay';
+  $('replay').textContent = v ? '❚❚ Pause' : t >= e - 1e-6 ? '↺ Replay' : atBeat() ? '▶ Next beat' : '▶ Play';
+  $('replay').classList.toggle('beat', !v && atBeat() && t < e - 1e-6);
 }
 $('replay').onclick = () => { const [a, e] = span(); if (!playing && t >= e - 1e-6) t = a; setPlaying(!playing); };
 window.seek = s => { t = s; setPlaying(false); dirty = true; hidePop(); }; // test hook: any time of the scene
 function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (playing) {
-    const e = span()[1]; t = Math.min(e, t + dt); dirty = true;
-    if (t >= e) setPlaying(false);
+    t = Math.min(stopAt, t + dt); dirty = true;
+    if (t >= stopAt) setPlaying(false);
   }
+  if (STEPS[step].ch && bx() !== segN) { segN = bx(); dockText(); } // each beat has its own caption
   if (dirty && mode === 'watch') { render(t); dirty = false; }
   requestAnimationFrame(tick);
 }
@@ -938,10 +1074,23 @@ $('mask').onclick = () => { PS.mask = !PS.mask; update(); };
 $('scale').onclick = () => { PS.scale = !PS.scale; update(); };
 $('temp').oninput = () => { PS.temp = +$('temp').value; update(); };
 $('reset').onclick = () => { PS = fresh(); update(); };
-const BARS = TOK0.map(() => { const d = el('div'), tr = el('span', 'tr'); tr.append(el('b')); d.append(el('span'), tr, el('span')); $('bars').append(d); return d; });
+const BARS = TOK0.map(() => { const d = el('div'), tr = el('span', 'tr'); tr.append(el('b'), el('i', 'was')); d.append(el('span'), tr, el('span')); $('bars').append(d); return d; });
+let before = null; // the followed row's weights before the last edit: a white tick on each bar, so the change stays visible
 const FACTS = [0, 1, 2].map(() => $('facts').appendChild(el('li'))), GM = mkGrid(1, 5), GZ1 = mkGrid(1, 3, { cols: ['d₁', 'd₂', 'd₃'] }), SZ = el('span', '', '→ output z');
 $('strip').append(GM.g, SZ, GZ1.g);
-const GD = mkGrid(1, 5); // Scale and Mask steps: one row of scores
+const GD = mkGrid(1, 5); GD.g.classList.add('gd'); // Scale and Mask steps: one row of scores
+// before / after, side by side: the followed row's weights under two settings of this step's switch (the one in use is framed)
+const CMP = el('span', 'cmp'), CG = [0, 1].map(() => { const g = el('span', 'cg'), h = el('span', 'ch'); g.append(h); const cs = range(5).map(() => { const c = el('span', 'cc'), i = el('i'); i.append(el('b')); c.append(el('small'), i, el('span')); g.append(c); return c; }); CMP.append(g); return { g, h, cs }; });
+function cmpFill() {
+  const id = STEPS[step].id, r = STEPS[step].row?.() ?? QI, V = { scale: [[{ scale: true }, '÷ √3 on'], [{ scale: false }, '÷ √3 off']], mask: [[{ mask: true }, 'mask on'], [{ mask: false }, 'mask off']],
+    softmax: [[{ temp: 1 }, 'τ = 1 (standard)'], [{ temp: PS.temp }, `your τ = ${fmt(PS.temp)}`]] }[id];
+  if (!V) return;
+  V.forEach(([o, lab], g) => {
+    const opt = { ...PS, ...o }, w = attention(W.WQ, W.WK, W.WV, PS.X, opt).A[r], G = CG[g];
+    G.h.textContent = lab; G.g.classList.toggle('on', id === 'softmax' ? g === 1 || PS.temp === 1 : Object.entries(o).every(([k, v]) => PS[k] === v));
+    G.cs.forEach((c, j) => { const lk = opt.mask && j > r; c.classList.toggle('lk', lk); c.children[0].textContent = lk ? '0' : pct(w[j]); c.children[1].firstChild.style.height = lk ? 0 : pct(w[j]); c.children[2].textContent = TOK[j]; });
+  });
+}
 let guess = -1; const GB = [...$('guess').children]; GB.forEach((b, k) => b.onclick = () => { guess = k; update(); });
 
 const argmax = a => a.indexOf(Math.max(...a));
@@ -967,8 +1116,10 @@ CHAL.forEach(c => {
   li.firstChild.textContent = c.t; li.querySelector('details').append(c.hint); c.li = li; $('chal').append(li);
 });
 
+let lastQ = null;
 function update() {
-  PR = attention(W.WQ, W.WK, W.WV, PS.X, PS);
+  if (PR) before = { q: lastQ, w: PR.A[lastQ] };
+  PR = attention(W.WQ, W.WK, W.WV, PS.X, PS); lastQ = PS.q;
   const { q, mask, scale, temp, tok } = PS, vis = (i, j) => !mask || j <= i, w = PR.A[q], win = argmax(w), n = visN(q);
   const paint = (G, M, f, hl = true) => G.c.forEach((r, i) => r.forEach((e, j) => { e.style.background = f(M[i][j]); e.textContent = fmtN(M[i][j]); e.classList.toggle('q', hl && i === q); }));
   paint(GX, PS.X, valFill); paint(GQ, PR.Q, valFill); paint(GK, PR.K, valFill, false); paint(GV, PR.V, valFill, false); paint(GZ, PR.Z, valFill); paint(GS, PR.Sc, valFill); paint(GA, PR.A, probFill);
@@ -985,16 +1136,17 @@ function update() {
     QB[i].textContent = tok[i]; QB[i].setAttribute('aria-pressed', i === q);
     const b = BARS[i]; b.className = !vis(q, i) ? 'mk' : i === win ? 'win' : '';
     b.children[0].textContent = tok[i]; b.children[1].firstChild.style.width = pct(w[i]); b.children[2].textContent = vis(q, i) ? pct(w[i]) : 'masked';
+    const was = b.children[1].lastChild, moved = before && before.q === q && Math.abs(before.w[i] - w[i]) > .005; was.hidden = !moved; if (moved) was.style.left = pct(before.w[i]);
   }
   $('mask').setAttribute('aria-pressed', mask); $('scale').setAttribute('aria-pressed', scale); $('temp').value = temp; $('tval').textContent = fmt(temp);
   SS.firstChild.innerHTML = `S = QKᵀ${scale ? '/√dₖ' : ''}${mask ? ' + M' : ''}<small>scores</small>`;
   SA.firstChild.innerHTML = `A = softmax(S/τ)<small>weights</small>`;
   A2.lastChild.innerHTML = `q·k${scale ? '<br>÷ √3' : ''}${mask ? '<br>+ mask' : ''}`; A3.lastChild.innerHTML = `softmax<br>τ = ${fmt(temp)}`;
-  $('rtitle').textContent = `Query “${tok[q]}”: where it looks`; $('strip').firstChild.textContent = `“${tok[q]}” looks at`; paint(GZ1, [PR.Z[q]], valFill, false);
+  $('rtitle').textContent = `Query “${tok[q]}”: where it looks` + (BARS.some(b => !b.children[1].lastChild.hidden) ? ' (white tick: before your last change)' : ''); $('strip').firstChild.textContent = `“${tok[q]}” looks at`; paint(GZ1, [PR.Z[q]], valFill, false);
   GB.forEach((b, k) => b.setAttribute('aria-pressed', k === guess));
   $('tmsg').className = 'fb' + (guess < 0 || mask ? '' : guess === 2 ? ' right' : ' wrong');
   $('tmsg').textContent = guess < 0 ? 'Pick a guess first, then press Causal mask.' : mask ? 'Now press Causal mask to turn it off, and watch the weights.'
-    : (guess === 2 ? 'Right. ' : 'Not quite. ') + 'Whole rows change: future weights rise from 0, so earlier ones shrink (rows sum to 1). The last row already saw every key.';
+    : (guess === 2 ? 'Right. ' : 'Not quite. ') + 'Rows with a later word change: its weight rises from 0, so the earlier ones shrink (rows sum to 1). The last row already saw every key, so it stays.';
   const sh = n > 1 ? 1 - evenness(q) : 1, sums = PR.A.map(r => r.reduce((a, v) => a + v));
   FACTS[0].innerHTML = `Looks most at <b>“${tok[win]}”</b> (${pct(w[win])})`;
   FACTS[1].innerHTML = `Row sum <b>Σ = ${fmt(sums[q], 3)}</b>. All 5 rows sum to 1: <b>${sums.every(v => Math.abs(v - 1) < 1e-9) ? 'yes' : 'no'}</b>`;
@@ -1008,7 +1160,7 @@ function update() {
   HB.forEach((b, k) => b.setAttribute('aria-pressed', k === PS.head));
   // the canvas draws this same live state
   R = PR; R2 = attention(W2.WQ, W2.WK, W2.WV, PS.X, PS); CAT = R.Z.map((z, i) => [...z, ...R2.Z[i]]); OUT = mm(CAT, WO);
-  X = PS.X; TOK = tok; QI = q; SMAX = Math.max(1e-9, ...R.S.flat().map(Math.abs)); dirty = true;
+  X = PS.X; TOK = tok; QI = q; buildSW(); SMAX = Math.max(1e-9, ...R.S.flat().map(Math.abs)); dirty = true;
   if (STEPS[step].ch) { t = span()[1]; setPlaying(false); } // an edit, even while paused, jumps to the step's end state, so its effect shows at once
   dockText();
   if (pop.classList.contains('on')) showPop(...popAt); // an open popover shows the new numbers
@@ -1020,7 +1172,7 @@ function mini(M, f, opt) { const G = mkGrid(M.length, M[0].length, { head: false
 const col = (label, color, ...kids) => { const d = el('div', 'col'), s = el('span', '', label); s.style.color = color; d.append(s, ...kids); return d; };
 const op = s => el('span', '', s);
 const VIS = {
-  qkv: () => [col('x “cat”', WHITE, mini([X[1]], valFill).g), op('→'), col('', GREY, ...[['q', TEAL, 'Q'], ['k', PURPLE, 'K'], ['v', ORANGE, 'V']].map(([l, c, m]) => col(l, c, mini([R[m][1]], valFill).g)))],
+  qkv: () => [col(`x “${TOK[QI]}”`, WHITE, mini([X[QI]], valFill).g), op('→'), col('', GREY, ...[['q', TEAL, 'Q'], ['k', PURPLE, 'K'], ['v', ORANGE, 'V']].map(([l, c, m]) => col(l, c, mini([R[m][QI]], valFill).g)))],
   scores: () => [col('QKᵀ: 5 queries × 5 keys', YELLOW, mini(R.S, valFill).g)],
   softmax: () => { const G = mini(R.A.map((r, i) => r.map((v, j) => j <= i ? v : null)), probFill, { sums: true }); G.s.forEach(s => s.textContent = '1'); return [col('A: rows sum to 1, future = 0', YELLOW, G.g)]; },
   mix: () => [col('a “sat”', YELLOW, mini([R.A[QI].slice(0, 3)], probFill).g), op('·'), col('V', ORANGE, mini(R.V.slice(0, 3), valFill).g), op('='), col('z “sat”', WHITE, mini([R.Z[QI]], valFill).g)],
@@ -1039,44 +1191,53 @@ const mrow = (...a) => `<mrow>${a.join('')}</mrow>`, ij = (a, b = 'i', c = 'j') 
 const rowM = () => visN(QI) > 1 ? QI : 4; // the followed query, or the last token if the query sees only itself
 const best = r => argmax(R.A[r]), edited = i => PS.X[i].some((v, j) => v !== VOCAB[PS.tok[i]][j]);
 const STEPS = [
-  { id: 'tokens', name: 'Tokens', ch: [0, 6.5],
-    cap: () => { const i = TOK.findIndex((w, k) => w !== TOK0[k]); return i < 0 ? `Each ${K('tok', 'word')} becomes a row of ${NUM(4)} numbers: ${K('pos', 'blue')} positive, ${K('neg', 'red')} negative. Click any cell.` : `You swapped in ${K('tok', tok(i))}: new word, new row of numbers.`; },
+  { id: 'tokens', name: 'Why · tokens', ch: [WHY.start, 6.5], beats: [WHY.look, WHY.mix],
+    cap: () => { const i = TOK.findIndex((w, k) => w !== TOK0[k]), b = best(QI), k = bx();
+      if (k === 0) return `${K('q', qt())} looks back at earlier words for context. It finds ${K('tok', tok(b))} most useful: ${NUM(pct(R.A[QI][b]), 'w')}.`;
+      if (k === 1) return `It mixes their numbers by those shares into one new number for ${K('q', qt())}: ${NUM(fmt(R.Z[QI][0]))}.`;
+      return i < 0 ? `To compute that, each ${K('tok', 'token')} (word or word piece) becomes a vector: a row of ${NUM(4)} numbers, ${K('pos', 'blue')} +, ${K('neg', 'red')} −.` : `You swapped in ${K('tok', tok(i))}: new token, new row of numbers.`; },
     ctl: () => ['Swap a word', [...GX.rl]],
-    math: () => M(`${mi('X')}${mo('∈')}${sup(mi('ℝ'), '<mn>5</mn><mo>×</mo><mn>4</mn>')}`) + para('Row i of X is the embedding of token i: d<sub>model</sub> = 4 toy numbers, picked by hand. Real models learn hundreds of dimensions.') },
-  { id: 'qkv', name: 'Q, K, V', ch: [8, 23.7],
-    cap: () => edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
+    math: () => M(`${mi('X')}${mo('∈')}${sup(mi('ℝ'), '<mn>5</mn><mo>×</mo><mn>4</mn>')}`) + para('Row i of X is the embedding of token i: d<sub>model</sub> = 4 toy numbers, picked by hand (this lesson starts from them directly). Real models learn hundreds of dimensions.') +
+      para('The first two beats preview the whole lesson with its real numbers: the shares are the attention weights a (step 6), each word’s number is dimension 1 of its value v (step 2), and the new number is z = Σ a·v (step 7).') },
+  { id: 'qkv', name: 'Q, K, V', ch: [8, 23.7], beats: [12.8],
+    cap: () => !bx() && !edited(QI) ? `One number of the ${K('q', 'query')} of ${K('q', qt())}: its row ${K('emb', 'x')} times one column of a learned recipe, ${K('q', 'W')}.` : edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
       : `Each token makes a ${K('q', 'query')} (what it seeks), ${K('k', 'key')} (what it offers), ${K('v', 'value')} (what it passes on).`,
     ctl: () => [() => PHONE ? `x ${qt()}: drag a cell, or tap it and use − +` : `Drag a cell of x ${qt()} up or down`, XQS],
     math: () => M(`${mi('Q')}${mo('=')}${mi('X')}${sub(mi('W'), mi('Q'))}${mo(',')}${mi('K')}${mo('=')}${mi('X')}${sub(mi('W'), mi('K'))}${mo(',')}${mi('V')}${mo('=')}${mi('X')}${sub(mi('W'), mi('V'))}`) +
       M(`${ij('q')}${mo('=')}${sum(mi('k'))}${ij('x', 'i', 'k')}${sub(mrow(mo('('), sub(mi('W'), mi('Q')), mo(')')), mi('k') + mi('j'))}`) + para('The same three W serve every token, so editing one row of X changes only that row of Q, K and V. Each W is 4 × 3, so every q, k and v has d<sub>k</sub> = 3 numbers.') },
-  { id: 'scores', name: 'Scores', ch: [24, 36.5],
-    cap: () => { const b = argmax(R.S[QI]); return `${K('w', 'Score')} = ${K('q', 'q')}·${K('k', 'k')}: how well they match. ${K('q', qt())} matches ${K('k', tok(b))} best: ${NUM(fmt(R.S[QI][b]), 'w')}.`; },
+  { id: 'scores', name: 'Scores', ch: [24, 36.5], beats: [32.6],
+    cap: () => { const b = argmax(R.S[QI]); if (!bx()) return `${K('q', qt())} compares its ${K('q', 'query')} with every ${K('k', 'key')}: a bigger ${K('w', 'score')} means a better match.`; return `${K('w', 'Score')} = ${K('q', 'q')}·${K('k', 'k')}: how well they match. ${K('q', qt())} matches ${K('k', tok(b))} best: ${NUM(fmt(R.S[QI][b]), 'w')}.`; },
     ctl: () => ['Query', $('qpick'), () => `drag x ${qt()}`, XQS],
     math: () => M(`${ij('s')}${mo('=')}${sub(mi('q'), mi('i'))}${mo('·')}${sub(mi('k'), mi('j'))}${mo('=')}${sum(mi('d'))}${ij('q', 'i', 'd')}${ij('k', 'j', 'd')}`) + M(`${mi('S')}${mo('=')}${mi('Q')}${sup(mi('K'), mi('T'))}`) + para('Every query meets every key. A score is large when q and k point the same way, and it grows with their lengths.') },
   { id: 'scale', name: 'Scale', ch: [37.5, 43],
     row: rowM,
-    cap: () => { const r = rowM(), b = best(r); return PS.scale ? `÷ ${NUM('√3')} shrinks every ${K('w', 'score')}: ${NUM(fmt(R.S[r][b]) + ' → ' + fmt(R.Sc[r][b]), 'w')}. Same ranking; reduces the risk that softmax saturates.`
+    cap: () => { const r = rowM(), b = best(r); return PS.scale ? `÷ ${NUM('√3')} shrinks every ${K('w', 'score')}: ${NUM(fmt(R.S[r][b]) + ' → ' + fmt(R.Sc[r][b]), 'w')}. Same ranking, smaller gaps: no word takes almost all.`
       : `Scale off: ${K('q', tok(r))} puts ${NUM(pct(R.A[r][b]), 'w')} on ${K('k', tok(b))}. Sharper than with ÷ √3.`; },
-    ctl: () => [$('scale'), () => `scores of ${tok(rowM())}`, GD.g],
+    ctl: () => [$('scale'), [() => `scores of ${tok(rowM())}`, GD.g], [() => `weights of ${tok(rowM())}`, CMP]],
     math: () => M(`${ij('s')}${mo('=')}${frac(`${sub(mi('q'), mi('i'))}${mo('·')}${sub(mi('k'), mi('j'))}`, `<msqrt>${sub(mi('d'), mi('k'))}</msqrt>`)}`) + para('If the components of q and k are independent, zero-mean and unit-variance, q·k has variance d<sub>k</sub>. Dividing by √d<sub>k</sub> brings it back to about 1. Very large scores push softmax toward one-hot weights with tiny gradients; scaling reduces that risk.') },
   { id: 'mask', name: 'Mask', ch: [44, 50],
     row: () => 2, // fixed, not the last row: the mask hides its later keys
-    cap: () => PS.mask ? `${K('q', tok(2))} sees itself and earlier tokens. Later ${K('w', 'scores')} become ${NUM('−∞')}.` : `Mask off: ${K('q', tok(2))} now sees the future (${K('k', tok(3))}, ${K('k', tok(4))}). Wrong for next-token prediction.`,
-    ctl: () => [$('mask'), () => `scores of ${tok(2)}`, GD.g],
+    cap: () => PS.mask ? `${K('q', tok(2))} may use itself and earlier words. Later words are locked: ${K('w', 'score')} ${NUM('−∞')}, weight ${NUM(0)}.` : `Mask off: ${K('q', tok(2))} peeks at later ${K('k', tok(3))}, ${K('k', tok(4))}. That leaks the word the model must guess.`,
+    ctl: () => [$('mask'), [() => `scores of ${tok(2)}`, GD.g], [() => `weights of ${tok(2)}`, CMP]],
     math: () => M(`${ij('M')}${mo('=')}${mo('{')}<mtable columnalign="left"><mtr><mtd><mn>0</mn></mtd><mtd>${mi('j')}${mo('≤')}${mi('i')}</mtd></mtr><mtr><mtd>${mo('−∞')}</mtd><mtd>${mi('j')}${mo('&gt;')}${mi('i')}</mtd></mtr></mtable>`) + para('The causal mask adds −∞ above the diagonal. e<sup>−∞</sup> = 0, so after softmax a masked key gets weight exactly 0. Without the mask a token sees later tokens: fine for an encoder such as BERT, not for next-token prediction.') },
-  { id: 'softmax', name: 'Softmax', ch: [51, 59.5],
+  { id: 'softmax', name: 'Softmax', ch: [51, 59.5], beats: [54.5],
     row: rowM,
-    cap: () => { const r = rowM(), b = best(r), tau = PS.temp; return (tau === 1 ? `Softmax turns each row into ${K('w', 'weights')} that sum to ${NUM(1)}.` : `τ = ${NUM(fmt(tau))}: ${tau < 1 ? 'sharper' : 'flatter'} ${K('w', 'weights')}.`) + ` ${K('q', tok(r))} gives ${K('k', tok(b))} ${NUM(pct(R.A[r][b]), 'w')}.`; },
-    ctl: () => [$('temp').parentElement],
-    math: () => M(`${ij('a')}${mo('=')}${frac(sup(mi('e'), mrow(ij('s'), mo('/'), mi('τ'))), `${sum(kSet())}${sup(mi('e'), mrow(ij('s', 'i', 'k'), mo('/'), mi('τ')))}`)}`) + para('The sum runs over the keys the token can see; masked keys get exactly 0. Lower τ is sharper, higher τ is flatter; τ = 1 is standard attention.') },
-  { id: 'mix', name: 'Mix values', ch: [61, 74.5],
-    cap: () => `Output ${K('out', 'z')} of ${K('q', qt())} mixes ${K('v', 'values')}: ` + range(NT()).map(j => `${NUM(R.A[QI][j] > 0 && R.A[QI][j] < .005 ? '&lt;1%' : pct(R.A[QI][j]), 'w')} ${K('v', tok(j))}`).join(', ') + '.',
+    cap: () => { const r = rowM(), b = best(r), tau = PS.temp;
+      if (!bx()) return `Softmax: e to the power of each ${K('w', 'score')}, divided by the row total. ${K('q', tok(r))} gives ${K('k', tok(b))} ${NUM(pct(R.A[r][b]), 'w')}.`;
+      return tau === 1 ? `Every row becomes ${K('w', 'weights')} that sum to ${NUM(1)}: shares of attention, not next-word odds.` : `τ = ${NUM(fmt(tau))}: ${tau < 1 ? 'sharper' : 'flatter'} ${K('w', 'weights')}. ${K('q', tok(r))} gives ${K('k', tok(b))} ${NUM(pct(R.A[r][b]), 'w')}.`; },
+    ctl: () => [$('temp').parentElement, [() => `weights of ${tok(rowM())}`, CMP]],
+    math: () => M(`${ij('a')}${mo('=')}${frac(sup(mi('e'), mrow(ij('s'), mo('/'), mi('τ'))), `${sum(kSet())}${sup(mi('e'), mrow(ij('s', 'i', 'k'), mo('/'), mi('τ')))}`)}`) + para('The sum runs over the keys the token can see; masked keys get exactly 0. Lower τ is sharper, higher τ is flatter; τ = 1 is standard attention. This τ shapes attention only; it is not the sampling temperature that picks the next word.') +
+      para('The worked line above the picture uses the unrounded scores (3 decimals shown), then rounds: a row of rounded weights can add up to 0.99 or 1.01, while the exact row sums to 1.') },
+  { id: 'mix', name: 'Mix values', ch: [61, 74.5], beats: [69.3],
+    cap: () => !bx() ? `Each ${K('v', 'value')} row, times its ${K('w', 'weight')}, is added into ${K('out', 'z')} of ${K('q', qt())}: new information for it.` : `Output ${K('out', 'z')} of ${K('q', qt())} mixes ${K('v', 'values')}: ` + range(NT()).map(j => `${NUM(R.A[QI][j] > 0 && R.A[QI][j] < .005 ? '&lt;1%' : pct(R.A[QI][j]), 'w')} ${K('v', tok(j))}`).join(', ') + '.',
     ctl: () => ['Query', $('qpick')],
     math: () => M(`${sub(mi('z'), mi('i'))}${mo('=')}${sum(kSet('j'))}${ij('a')}${sub(mi('v'), mi('j'))}`) + M(`${mi('Z')}${mo('=')}${mi('A')}${mi('V')}`) + para('z is a weighted sum of value vectors: each value counts as much as its weight.') },
-  { id: 'multihead', name: 'Multi-head', ch: [76, 92.5],
-    cap: () => `Two heads, own weights. ${K('q', qt())} → ` +
-      [0, 1].filter(h => PS.head > 1 || PS.head === h).map(h => { const a = (h ? R2 : R).A[QI], b = argmax(a); return `head ${h + 1}: ${K('k', tok(b))} ${NUM(pct(a[b]), 'w')}`; }).join(' · ') + '. See <span data-topic="multihead">Multi-head attention</span>.',
-    ctl: () => ['Show', HG],
+  { id: 'multihead', name: 'Multi-head', ch: [76, 92.5], beats: [85.4],
+    cap: () => { if (!bx()) return `First, one head is steps 2–7 in one line: ${K('w', 'softmax')} of ${K('q', 'Q')}${K('k', 'Kᵀ')}, then times ${K('v', 'V')}.`;
+      const top = (h, i) => argmax((h ? R2 : R).A[i]), d = range(5).find(i => top(0, i) !== top(1, i)), same = top(0, QI) === top(1, QI);
+      return `Two heads = two attention patterns. ${K('q', qt())} → ` + [0, 1].filter(h => PS.head > 1 || PS.head === h).map(h => { const a = (h ? R2 : R).A[QI], b = argmax(a); return `head ${h + 1}: ${K('k', tok(b))} ${NUM(pct(a[b]), 'w')}`; }).join(' · ') +
+        (same && PS.head > 1 && d != null ? `. Pick ${K('q', tok(d))}: they differ.` : '. See <span data-topic="multihead">Multi-head attention</span>.'); },
+    ctl: () => ['Show', HG, 'Query', $('qpick')],
     math: () => { const qk = `${sub(mi('Q'), mi('h'))}${sup(sub(mi('K'), mi('h')), mi('T'))}`, s = (PS.scale ? frac(qk, `<msqrt>${sub(mi('d'), mi('k'))}</msqrt>`) : qk) + (PS.mask ? mo('+') + mi('M') : ''); // your switches
       return M(`${sub(tx('head'), mi('h'))}${mo('=')}${tx('softmax')}${mrow(mo('('), PS.temp !== 1 ? mrow(mo('('), s, mo(')'), mo('/'), mi('τ')) : s, mo(')'))}${sub(mi('V'), mi('h'))}`) +
       M(`${tx('MultiHead')}${mrow(mo('('), mi('X'), mo(')'))}${mo('=')}${tx('Concat')}${mrow(mo('('), sub(tx('head'), '<mn>1</mn>'), mo(','), sub(tx('head'), '<mn>2</mn>'), mo(')'))}${sub(mi('W'), mi('O'))}`) + para('Heads run in parallel, each with its own weights. W<sub>O</sub> (6 × 4) mixes their joined outputs back to the shape of X. In this example, on the original sentence, head 2 attends to the previous token.'); } },
@@ -1099,10 +1260,13 @@ const MATHD = $('mathd');
 function placeWhy() { // phones: "Why?" sits at the top left of the picture (room for it); never in the bottom bar
   if (PHONE) document.body.append(MATHD); else if (MATHD.parentElement !== $('dock')) $('dock').insertBefore(MATHD, $('nav'));
 }
+const DOTS = Object.assign(document.createElement('span'), { id: 'dots', className: 'dots' });
 function dockText() {
   const r = STEPS[step].row?.(), mk = STEPS[step].id === 'mask' && PS.mask;
+  cmpFill();
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
-  $('cap').innerHTML = `<span class="lead">Step ${step + 1}/${STEPS.length} · ${STEPS[step].name}</span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap')); // captions may hold topic hooks (tokens come from the fixed vocabulary)
+  $('cap').innerHTML = `<span class="lead">Step ${step + 1}/${STEPS.length} · ${STEPS[step].name}</span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap'));
+  const nb = beats().length + 1; DOTS.innerHTML = nb > 1 ? Array.from({ length: nb }, (_, k) => `<i class="${k === bx() ? 'on' : ''}"></i>`).join('') : '<i class="on"></i>'; $('cap').firstChild.append(DOTS); // shell.js reads these dots for Next / Next step // captions may hold topic hooks (tokens come from the fixed vocabulary)
   if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
@@ -1119,7 +1283,11 @@ function go(k) {
   t = s.ch ? s.ch[+still] : 0; setPlaying(!!s.ch && !still); // reduced motion: no autoplay, the end state at once
   layout(); showChip(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
 }
-$('back').onclick = () => go(step - 1); $('next').onclick = () => go(step + 1);
+$('back').onclick = () => go(step - 1);
+$('next').onclick = () => { // like every lesson: Next finishes or plays the next beat; on the last beat it opens the next step
+  if (!STEPS[step].ch || bx() >= beats().length) return go(step + 1);
+  if (playing) { t = stopAt; dirty = true; setPlaying(false); } else setPlaying(true);
+};
 $('mathd').querySelector('.close').onclick = () => $('mathd').open = false;
 $('mathd').ontoggle = () => { const o = $('mathd').open; if (o) hidePop(); if (PHONE) { modal(o && $('mathd').querySelector('.sheet')); $('mathd').querySelector(o ? '.close' : 'summary').focus(); } }; // closed: focus back on "Why?"
 let downOut = false; // phones: a tap that starts outside the open sheet (on the dimmed, inert page) closes it and does nothing else
