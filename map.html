@@ -40,9 +40,10 @@ a{color:var(--blue)}
 .more{display:block;margin-top:2px;font-size:14px;font-weight:500;color:#9aa3ad}
 .more a{display:inline-block;padding:12px 4px;margin:-12px 0;font-weight:600}
 .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.btns button{min-height:44px;min-width:44px;padding:0 18px;font:600 15px system-ui,sans-serif;color:var(--fg);background:#15181f;border:1px solid #ffffff2e;border-radius:999px;cursor:pointer}
-.btns button:hover:not(:disabled){border-color:var(--blue)}
+.btns :is(button,a){display:inline-flex;align-items:center;gap:4px;text-decoration:none;white-space:nowrap;min-height:44px;min-width:44px;padding:0 18px;font:600 15px system-ui,sans-serif;color:var(--fg);background:#15181f;border:1px solid #ffffff2e;border-radius:999px;cursor:pointer}
+.btns :is(button,a):hover:not(:disabled){border-color:var(--blue)}
 .btns button:disabled{opacity:.4;cursor:default}
+.btns a[hidden],.btns button[hidden]{display:none}
 .btns .main{background:#58C4DD2a;border-color:var(--blue);color:#dff6ff}
 #focus{border-color:#F4D34599;color:#fff6cc}
 /* focus view: the current step, large; the page behind is blurred */
@@ -58,7 +59,7 @@ a{color:var(--blue)}
 #fc{position:absolute;inset:0;width:100%;height:100%;display:block;border:0}
 #fv footer{display:grid;justify-items:center;gap:8px;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}
 #fcap{margin:0;min-height:2.9em;text-align:center}
-@media (max-width:480px){#top .long{display:none}#top em .long,.btns .long{display:none}.btns button{padding:0 14px}}
+@media (max-width:480px){#top .long{display:none}#top em .long,.btns .long{display:none}.btns :is(button,a){padding:0 10px}}
 @media (max-width:600px),(max-height:500px){
   #fv{width:100vw;height:100dvh;border:0;border-radius:0;margin:0}
   #fv header{padding:8px 58px 2px 14px}#fv h2{font-size:17px}
@@ -72,7 +73,7 @@ a{color:var(--blue)}
   #cap{min-height:0;text-align:left;font-size:14px;line-height:1.35;justify-self:start}
   #cap .lead{display:inline;margin-right:8px}
   .more{display:inline;margin-left:8px}
-  .btns .long{display:none}.btns button{padding:0 14px}
+  .btns .long{display:none}.btns :is(button,a){padding:0 14px}
   #card{width:min(360px,calc(100% - 24px));padding:10px 52px 8px 14px}#card p{font-size:14px;margin-bottom:4px}
   #fv header{flex-wrap:nowrap}
   #fv footer{grid-template-columns:1fr auto;align-items:center;gap:4px 14px;padding:4px 14px 8px}
@@ -91,7 +92,7 @@ a{color:var(--blue)}
 <footer id="dock">
   <div id="prog" class="prog" aria-hidden="true"></div>
   <p id="cap" class="say" aria-live="polite"><span class="lead"></span><span id="txt"></span><span id="more" class="more"></span></p>
-  <div class="btns"><button id="back" aria-label="Back">←<span class="long"> Back</span></button><button id="auto" aria-pressed="false">▶ Auto</button><button id="focus" aria-haspopup="dialog" title="Focus on this step (F)">⤢ Focus</button><button id="next" class="main">Next step →</button><button id="gen" class="main" hidden></button></div>
+  <div class="btns"><button id="focus" aria-haspopup="dialog" title="Focus: this step slowly, close up (F)">⤢ Focus</button><button id="gen" hidden></button><button id="back" aria-label="Back">‹<span class="long"> Back</span></button><button id="play">↺ Replay</button><button id="next" class="main">Next step ›</button><a id="go" class="main" hidden></a></div>
 </footer>
 <dialog id="fv" aria-labelledby="ft">
   <div class="in">
@@ -100,7 +101,7 @@ a{color:var(--blue)}
     <footer>
       <div id="fprog" class="prog" aria-hidden="true"></div>
       <p id="fcap" class="say" aria-live="polite"></p>
-      <div class="btns"><button id="fback" aria-label="Previous beat">←<span class="long"> Back</span></button><button id="fplay" aria-pressed="false">▶ Play</button><button id="fnext">Next beat →</button></div>
+      <div class="btns"><button id="fback" aria-label="Back">‹<span class="long"> Back</span></button><button id="fplay">↺ Replay</button><button id="fnext">Next ›</button><a id="fgo" class="main" hidden></a></div>
     </footer>
   </div>
 </dialog>
@@ -121,7 +122,7 @@ const fmt = (v, d = 2) => (v < -1e-9 && Math.abs(v).toFixed(d) != 0 ? '−' : ''
 
 // Illustrative data. Token IDs are GPT-2's; vectors, weights and probabilities are made up.
 const BASE = [['The', 464], [' cat', 3797], [' sat', 3332], [' on', 319], [' the', 262]];
-const CONT = [[' mat', 2603], ['.', 13], [' It', 632], [' was', 373], [' warm', 5814], ['.', 13], [' She', 1375], [' purred', 49624]];
+const CONT = [[' mat', 2603], ['.', 13], [' It', 632], [' was', 373], [' warm', 5814], ['.', 13], [' She', 1375], [' pur', 1308], ['red', 445]];   // "purred" is 2 GPT-2 tokens
 // Scores → softmax for the first next token. Computed at full precision, rounded only for display ("≈" where the rounded parts do not add up).
 const SM = (() => {
   const toks = ['mat', 'floor', 'sofa', 'bed', 'rug'], z = [4.0, 3.1, 2.7, 2.4, 2.1], T = 1, N = 50252, zo = -7.7;
@@ -138,7 +139,8 @@ const DIST = [
   [['warm', .27], ['soft', .22], ['a', .14], ['happy', .09], ['so', .06]],
   [['.', .52], ['and', .21], [',', .09], ['there', .04], ['in', .03]],
   [['She', .29], ['The', .22], ['It', .18], ['Then', .08], ['A', .05]],
-  [['purred', .36], ['slept', .21], ['smiled', .12], ['yawned', .06], ['sat', .05]]];
+  [['pur', .36], ['slept', .21], ['smiled', .12], ['yawned', .06], ['sat', .05]],
+  [['red', .71], ['rs', .11], ['ring', .08], ['ple', .03], ['r', .02]]];
 // Attention of the running example "sat" (token 2): toy query, keys and values. "on" and "the" come later, so they are masked (weight 0).
 // The values are picked so the rounded terms add up to the rounded output; the output is block 1's attention change in the "stack of blocks" step.
 const QI = 2, AQ = [1.0, 0.5], AK = [[0.2, -0.4], [1.2, 0.6], [0.4, 0.4]], AV = [[0.2, 0.0, -0.3, -0.1], [0.3, -0.4, 0.1, 0.2], [-0.1, 0.2, 0.0, 0.1]];
@@ -147,7 +149,7 @@ const AZ = [0, 1, 2, 3].map(i => AV.reduce((t, v, j) => t + ATT[j] * v[i], 0));
 
 const NAMES = ['big-picture', 'tokens', 'vectors', 'blocks', 'attention', 'ffn', 'scores', 'pick'];
 const STEPS = [
-  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Press Next to open the box, one layer at a time.' },
+  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Next opens the box; <b>⤢ Focus</b> shows each step slowly, close up.' },
   { lead: '1 · Text → tokens', dur: 4, topic: 'tokens', html: 'The text is cut into <b>tokens</b>: small pieces of text. Each one has an <b>ID number</b>.' },
   { lead: '2 · Tokens → vectors', dur: 4.2, topic: 'tokens', html: 'Each ID picks one row of a learned table: a <b class="k-emb">vector</b> of numbers (<b class="k-pos">blue +</b>, <b class="k-neg">red −</b>).' },
   { lead: '3 · A stack of blocks', dur: 5, topic: 'block', html: 'The vectors flow through the same kind of <b class="k-pos">block</b>, repeated (here ×3). Each block <b>adds</b> a little to every vector.' },
@@ -155,7 +157,7 @@ const STEPS = [
   { lead: '5 · Inside a block: feed-forward', dur: 5, topic: 'block', html: 'Then each vector is processed <b class="k-ffn">alone</b> by a small network. Both results are <b>added (+)</b> to the vectors.' },
   { lead: '6 · Scores → probabilities', dur: 5.5, topic: 'generation', html: 'The last vector gives a <b class="k-pos">score</b> to every token in the vocabulary. <b>Softmax</b> turns scores into <b class="k-out">probabilities</b>.' },
   { lead: '7 · Pick and repeat', dur: 6, topic: 'generation', html: 'Pick the most likely token, <b class="k-out">“mat”</b> (greedy), append it to the text, and run the whole model again.' },
-  { lead: 'Generating', dur: 7, topic: 'generation', html: 'Same loop: whole pass, pick the top token, append. <b>One token per pass.</b>' }];
+  { lead: 'Generating', dur: 7, topic: 'kv-cache', html: 'Same loop: whole pass, pick the top token, append. <b>One new token per pass</b> (here without a KV cache).' }];
 // What happens at each stage of one generated token (shown during the replay).
 const GEN_STAGES = [[0, 'Whole pass: every token runs through the 3 <b class="k-pos">blocks</b>.'],
   [.34, w => `The last vector gives <b class="k-pos">scores</b>; softmax makes <b class="k-out">probabilities</b>. Top (greedy): <b class="k-out">“${w}”</b>.`],
@@ -179,6 +181,8 @@ function vecs(tok, i) {
   return VEC[tok + i] ??= (() => {
     const r0 = rnd(tok), r = rnd(tok + '#' + i), L = [[0, 0, 0, 0].map(() => r0() * 2 - 1)];
     for (let l = 1; l <= 3; l++) L.push(L[l - 1].map(v => clamp(v * .7 + (r() * 2 - 1) * .55, -1, 1)));
+    if (tok == ' sat' && i == 2) { L[0] = X0; DELTA.forEach((d, l) => L[l + 1] = L[l].map((v, n) => v + d[n])); }   // the running example: the numbers of Focus 2-5
+    if (tok == ' the' && i == 4) L[3] = H_LAST;   // the last token's final vector: Focus 6
     return L;
   })();
 }
@@ -291,7 +295,7 @@ function polyline(pts, t, col, a, lw = 2) {
 }
 
 // ---------- state
-let frozen = 0, DPR = 1, step = 0, from = 0, k = 0, kind = 'step', t0 = 0, dur = 0, running = false, auto = false, timer = 0, focusId = null, hits = [], genStage = -1;
+let frozen = 0, DPR = 1, step = 0, from = 0, k = 0, kind = 'step', t0 = 0, dur = 0, running = false, focusId = null, hits = [], genStage = -1;
 
 function draw() {
   const now = frozen || performance.now(), p = running ? clamp((now - t0) / dur) : 1, s = step;
@@ -318,7 +322,8 @@ function draw() {
   header('vec', 'Vectors', pres('vec') * Math.max(.5, L.a_vec), C.teal);
   header('tf', 'Transformer', L.bl * Math.max(.5, L.a_tf), C.blue);
   const softT = s == 6 ? seg(A(6), .66, .9) : 1;   // bars morph from scores to probabilities; the header follows
-  header('sc', softT < .5 ? 'Next-token scores' : 'Next-token probabilities', pres('sc') * Math.max(.5, L.a_sc), softT < .5 ? C.blue : C.yellow, softT < .5 ? 'Scores' : 'Probabilities');
+  if (genA && distT < .5) header('sc', 'Previous prediction', pres('sc') * Math.max(.5, L.a_sc), C.mute, 'Previous');   // the old bars belong to the text before the new token
+  else header('sc', softT < .5 ? 'Next-token scores' : 'Next-token probabilities', pres('sc') * Math.max(.5, L.a_sc), softT < .5 ? C.blue : C.yellow, softT < .5 ? 'Scores' : 'Probabilities');
   header('out', 'Next token', pres('out') * Math.max(.5, L.a_out));
 
   // arrows between lanes
@@ -482,7 +487,7 @@ function draw() {
       });
     };
     // old rows fade out, then new rows fade in: their labels never overlap, and they swap with the caption
-    if (distT < .5) drawRows(DIST[kdPrev], sa * (1 - 2 * distT), true);
+    if (distT < .5) drawRows(DIST[kdPrev], sa * (1 - 2 * distT) * (genA ? .45 : 1), true);
     else drawRows(DIST[kd], sa * rowsA * (distT < 1 ? 2 * distT - 1 : 1), s >= 7);
   }
 
@@ -541,7 +546,7 @@ function syncHits() {
 }
 const card = $('#card');
 function openCard(id) {
-  setAuto(false); focusId = id; const [t, body] = INFO[id];
+  focusId = id; const [t, body] = INFO[id];
   $('#ct').textContent = t; $('#cb').textContent = body; card.hidden = false; $('#cx').focus(); dirty = true;
   // keep the card on the side away from the part it explains
   const r = hits.find(h => h.id == id)?.r, cw = card.offsetWidth, ch = card.offsetHeight;
@@ -556,7 +561,7 @@ addEventListener('keydown', e => {
   if (fv.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key == 'Escape') return closeCard();
   if (e.target.closest && e.target.closest('#card')) return;
-  if (e.key == 'ArrowRight') { e.preventDefault(); step >= 7 ? generate() : next(); }
+  if (e.key == 'ArrowRight') { e.preventDefault(); next(); }
   if (e.key == 'ArrowLeft') { e.preventDefault(); back(); }
   if (e.key == 'f' || e.key == 'F') { e.preventDefault(); openFocus(); }
 });
@@ -573,16 +578,11 @@ let capTimer = 0;
 function caption() {
   const S = STEPS[step], put = () => {
     cap.querySelector('.lead').textContent = step == 8 ? `Generating · token ${Math.min(k + (running ? 1 : 0), CONT.length)} of ${CONT.length}` : S.lead;
-    $('#txt').innerHTML = S.html; setMore(endText() || lessonLink(S.topic)); cap.style.opacity = 1;
+    $('#txt').innerHTML = S.html; setMore(lessonLink(S.topic)); cap.style.opacity = 1;
   };
   clearTimeout(capTimer);
   if (RM.matches) return put();
   cap.style.opacity = 0; capTimer = setTimeout(put, 180);
-}
-function endText() {
-  if (step < 7) return ''; // from "Pick and repeat" on
-  const t = topicNeighbors('tour').next, done = k >= CONT.length && !running;
-  return (done ? 'Tour done. ' : '') + (t ? `<a href="${topicUrl(t)}">Next topic: ${t.title} →</a>` : '');
 }
 function genCaption(p) {
   const i = GEN_STAGES.findLastIndex(([a]) => p >= a); if (i == genStage) return; genStage = i;
@@ -590,47 +590,41 @@ function genCaption(p) {
   cap.querySelector('.lead').textContent = `Generating · token ${k + 1} of ${CONT.length}`;
   $('#txt').innerHTML = typeof h == 'function' ? h(w) : h;
 }
-function start(sec) { frozen = 0; t0 = performance.now(); dur = RM.matches ? 0 : sec * 1000; running = dur > 0; genStage = -1; clearTimeout(timer); if (!running) finished(); dirty = true; ui(); }
+function start(sec) { frozen = 0; t0 = performance.now(); dur = RM.matches ? 0 : sec * 1000; running = dur > 0; genStage = -1; if (!running) finished(); dirty = true; ui(); }
 function go(s, animate) {
   closeCard(); from = animate ? step : s; step = s; kind = 'step';
   k = s == 7 ? 1 : 0; caption(); start(animate ? STEPS[s].dur : 0); setHash();
 }
 const setHash = () => history.replaceState(null, '', `#${fv.open ? 'focus-' + NAMES[fs] : 'step-' + NAMES[Math.min(step, 7)]}`);
-function next() { if (step < 7) go(step + 1, true); }
-function back() { setAuto(false); if (step > 0) go(step == 8 ? 7 : step - 1, false); }
+// Controls (same meaning in every lesson): Next during an animation finishes it first; Back shows the previous step finished
+function next() { if (running) return finished(); if (step < 7) go(step + 1, true); }
+function back() { if (step > 0) go(step == 8 ? 7 : step - 1, false); }
 function generate() {
   closeCard();
-  if (k >= CONT.length) { setAuto(false); return go(0, true); }
+  if (k >= CONT.length) return go(0, true);
   if (running) return;
   from = step; step = 8; clearTimeout(capTimer); cap.style.opacity = 1;
   kind = 'gen'; start(STEPS[8].dur);
 }
 function finished() {
-  running = false; if (kind == 'gen') { k++; caption(); } ui(); dirty = true;
-  if (auto) {
-    if (k >= CONT.length) return setAuto(false);
-    timer = setTimeout(() => step >= 7 ? generate() : next(), RM.matches ? 5000 : 2600);
-  }
+  running = false; frozen = 0; if (kind == 'gen') { k++; caption(); } ui(); dirty = true;
 }
-function setAuto(on) {
-  auto = on; clearTimeout(timer); const b = $('#auto');
-  b.textContent = on ? '❚❚ Pause' : '▶ Auto'; b.setAttribute('aria-pressed', on);
-  if (on && !running) timer = setTimeout(() => step >= 7 ? generate() : next(), 700);
-}
-$('#next').onclick = () => { setAuto(false); next(); };
+$('#next').onclick = next;
 $('#back').onclick = back;
-$('#gen').onclick = () => { setAuto(false); generate(); };
-$('#auto').onclick = () => {   // Pause freezes the current animation; Auto resumes it where it stopped
-  if (auto) { setAuto(false); if (running) frozen = performance.now(); return; }
-  if (frozen) { t0 += performance.now() - frozen; frozen = 0; }
-  setAuto(true);
+$('#gen').onclick = generate;
+$('#play').onclick = () => {   // Pause freezes the animation, Play resumes it, Replay plays this step (or the last generated token) again
+  if (running) { if (frozen) { t0 += performance.now() - frozen; frozen = 0; } else frozen = performance.now(); dirty = true; return ui(); }
+  if (step == 8) { k--; generate(); } else go(step, true);
 };
+const NEXT = topicNeighbors('tour').next;   // the tour's last step leads into the first lesson
+for (const a of [$('#go'), $('#fgo')]) { a.href = topicUrl(NEXT); a.textContent = `Start ${NEXT.title} ›`; }
 $('#focus').onclick = () => openFocus();
 
 const prog = $('#prog'); prog.innerHTML = '<i><b></b></i>'.repeat(8);
 function ui() {
   $('#back').disabled = step == 0;
-  $('#next').hidden = step >= 7; $('#gen').hidden = step < 7;
+  $('#next').hidden = step >= 7; $('#go').hidden = $('#gen').hidden = step < 7;
+  const pb = $('#play'); pb.textContent = !running ? '↺ Replay' : frozen ? '▶ Play' : '❚❚ Pause'; pb.disabled = !running && RM.matches;
   $('#gen').innerHTML = k >= CONT.length && !running ? '↺ Start over' : 'Generate<span class="long"> next token</span>';
   $('#gen').disabled = running;
 }
@@ -638,7 +632,7 @@ function progress(p) { [...prog.children].forEach((i, j) => i.firstChild.style.w
 
 // ================= Focus view: the current step alone, drawn large, told in 2-4 beats =================
 const fv = $('#fv'), fcv = $('#fc'), fctx = fcv.getContext('2d');
-let FW = 0, FH = 0, fhz = true, fs = 0, fb = 0, fFrozen = 0, fT0 = 0, fDur = 0, fRun = false, fPlay = false, fTimer = 0, fDirty = false;
+let FW = 0, FH = 0, fhz = true, fs = 0, fb = 0, fFrozen = 0, fT0 = 0, fDur = 0, fRun = false, fDirty = false;
 const FX = {};   // what the focus canvas last showed (read by the checks)
 // A vector as cells with its numbers inside (numbers only when the cells are big enough to read).
 function vcells(cx, cy, v, cs, a = 1, horizontal = true, outline) {
@@ -670,6 +664,11 @@ function chipRow(strs, maxW, size) {
 function hbar(ax, k, a, b, y, h, col, alpha = 1) { if (alpha <= .01) return; g.globalAlpha = alpha; rr(ax + Math.min(a, b) * k, y - h / 2, Math.max(2, Math.abs(b - a) * k), h, 3); g.fillStyle = col; g.fill(); g.globalAlpha = 1; }
 const gelu = h => .5 * h * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (h + .044715 * h ** 3)));
 // The running example "sat" (ID 3332, position 2) from its embedding through block 1. One decimal each, so the sum shown adds up exactly.
+// The last token "the" after 3 blocks (h), the final LayerNorm (learned scale 1, shift 0 here), and the output row of "mat":
+// the rounded numbers shown multiply and add up to the score of "mat", 4.0 (SM.z[0]).
+const H_LAST = [-0.21, -0.10, -0.22, 0.28], W_MAT = [-1.0, 0.3, -0.6, 1.7], LN_H = (() => { const m = H_LAST.reduce((a, b) => a + b) / 4, sd = Math.sqrt(H_LAST.reduce((a, v) => a + (v - m) ** 2, 0) / 4 + 1e-5); return H_LAST.map(v => +((v - m) / sd).toFixed(2)); })();
+const PROD = LN_H.map((v, i) => +(v * W_MAT[i]).toFixed(2)), LOGIT = +PROD.reduce((a, b) => a + b).toFixed(2);
+const SM3 = (() => { const e = SM.z.slice(0, 3).map(Math.exp), s = e.reduce((a, b) => a + b); return e.map(v => v / s); })();   // softmax if only 3 tokens existed
 const EMB = [0.4, -0.2, 0.8, -0.5], POS1 = [0.1, 0.3, -0.1, 0.2], X0 = EMB.map((v, i) => +(v + POS1[i]).toFixed(2));
 // attention's share of each block's change; block 1's is the attention output of "sat" (Focus 4)
 const DA = [AZ.map(v => +v.toFixed(2)), [-0.05, 0.10, 0.15, -0.06], [0.12, 0.03, -0.12, 0.08]];
@@ -683,29 +682,131 @@ const FFN = (() => {   // a real tiny feed-forward pass on "sat" after block 1's
 // each block's whole change; block 1 = attention (Focus 4) + FFN (Focus 5)
 const DELTA = [DA[0].map((v, i) => +(v + FFN.y[i]).toFixed(2)), [-0.08, 0.15, 0.22, -0.10], [0.20, 0.05, -0.18, 0.12]];
 
+// Focus 4, last beat: every token is a query in turn (itself and earlier tokens); the last one, "the", feeds the prediction
+function everyToken(t) {
+  const strs = BASE.map(x => x[0].trim()), R = chipRow(strs, FW - 40, fhz ? 24 : 18), X = i => FW / 2 + R.xs[i], y = FH * (fhz ? .4 : .36), top = y - R.h / 2 - 4;
+  const qi = Math.min(4, Math.floor(clamp(t / .7) * 5)), last = seg(t, .62, .75);
+  for (let i = 0; i <= qi; i++) {
+    const on = i == qi ? seg(t, i * .14, i * .14 + .1) : 1, a = i == qi ? 1 : i == 4 ? 1 : .18 * (1 - last) + .1;
+    for (let j = 0; j <= i; j++) {
+      g.globalAlpha = on * a; g.strokeStyle = i == 4 ? C.yellow : C.blue; g.lineWidth = i == 4 ? 2.4 : 1.6;
+      g.beginPath(); if (i == j) g.arc(X(i), top - 10, 10, Math.PI * .8, Math.PI * 2.2); else { const h = 18 + Math.abs(X(i) - X(j)) * .35; g.moveTo(X(j), top); g.quadraticCurveTo((X(i) + X(j)) / 2, top - h, X(i), top); } g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  strs.forEach((s, i) => chip(s, X(i), y, R.size, i == qi ? (i == 4 ? C.yellow : C.blue) : '#ffffffaa', 1, i == qi ? { fill: rgba(i == 4 ? C.yellow : C.blue, .12), tcol: i == 4 ? C.yellow : C.blue, lw: 2 } : {}));
+  g.globalAlpha = seg(t, 0, .06) * (1 - last); txt(`query: “${strs[qi]}” · sees ${qi + 1} token${qi ? 's' : ''}`, FW / 2, y + R.h / 2 + 22, 15, C.blue, 'center', 600);
+  g.globalAlpha = last;
+  if (fhz) txt('last token “the”: sees all 5 · its vector predicts the next word (step 6)', FW / 2, y + R.h / 2 + 22, 15, C.yellow, 'center', 650);
+  else { txt('last token “the”: sees all 5', FW / 2, y + R.h / 2 + 22, 15, C.yellow, 'center', 650); txt('its vector predicts the next word (step 6)', FW / 2, y + R.h / 2 + 42, 15, C.yellow, 'center', 650); }
+  g.globalAlpha = seg(t, .8, 1); const ny = FH * (fhz ? .78 : .74);
+  if (fhz) txt('The Self-attention lesson uses bigger toy vectors: new numbers.', FW / 2, ny, 15, C.fg, 'center', 600);
+  else { txt('The Self-attention lesson uses', FW / 2, ny, 15, C.fg, 'center', 600); txt('bigger toy vectors: new numbers.', FW / 2, ny + 20, 15, C.fg, 'center', 600); }
+  g.globalAlpha = 1;
+}
+// Square cells (cs px) with 2-decimal numbers; k scales them, num = false hides the numbers (moving copies)
+const numCells = cs => (x, y, v, col, a, k = 1, num = true) => {
+  if (a <= .01) return;
+  v.forEach((val, j) => {
+    const w = cs * k, cx = x + j * w, s = fmt(val, 2); let z = 16; while (z > 12 && tw(s, z, 650) > cs - 8) z--;
+    g.globalAlpha = a; rr(cx + 2, y - w / 2 + 2, w - 4, w - 4, 7); g.fillStyle = '#0e1116'; g.fill(); g.fillStyle = rgba(val < 0 ? C.red : C.blue, .16 + .4 * Math.min(1, Math.abs(val))); g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.stroke(); if (num && k > .7) txt(s, cx + w / 2, y + .5, z, '#fff', 'center', 650);
+  });
+  g.globalAlpha = 1;
+};
+// Focus 5, first beat: the one update, before the inside of the network. Numbers move; sums appear only once the rows meet.
+function ffnUpdate(t) {
+  const F = FFN, pad = 16, bw = fhz ? 110 : 62, lh = 22, cs = Math.min(64, (FW - 2 * pad - bw - 58) / 4, (FH - 2 * pad - 3 * lh - 40) / 3), gap = Math.min(36, (FH - 2 * pad - 3 * (cs + lh)) / 3), oy = (FH - 3 * (cs + lh) - 2 * gap) / 2;
+  const x0 = (FW - 4 * cs - bw - 28 + 30) / 2, Y = r => oy + r * (cs + lh + gap) + lh + cs / 2, bx = x0 + 4 * cs + 28, by = (Y(0) + Y(1)) / 2;
+  const T = FX.ffn0 = { rows: [] }, cells = numCells(cs);
+  const lab = (s, r, col, a) => { g.globalAlpha = a; txt(s, x0 + 2, Y(r) - cs / 2 - 12, 15, col, 'left', 650); g.globalAlpha = 1; };
+  const a0 = seg(t, 0, .12), into = seg(t, .14, .36), out = seg(t, .4, .6), plus = seg(t, .6, .66), merge = seg(t, .68, .88), done = seg(t, .86, .96);
+  // the FFN box: the copy of x goes in, the change comes out
+  const glow = Math.sin(Math.PI * seg(t, .3, .45));
+  box({ x: bx, y: by - cs * .9, w: bw, h: cs * 1.8 }, C.teal, a0, .08 + .25 * glow, 1.5 + glow); g.globalAlpha = a0; txt('FFN', bx + bw / 2, by - 8, 17, C.teal, 'center', 700); txt(fhz ? 'this token' : 'alone', bx + bw / 2, by + 12, 14, C.mute, 'center', 500); g.globalAlpha = 1;
+  lab('old “sat” (x)', 0, C.yellow, a0); cells(x0, Y(0), F.x, C.yellow, a0);
+  if (into > 0 && into < 1) cells(lerp(x0, bx + bw / 2 - cs * .2 * 2, into), lerp(Y(0), by, into), F.x, C.yellow, 1 - seg(into, .7, 1), lerp(1, .2, into));
+  if (out > 0) { const k = lerp(.2, 1, out); cells(lerp(bx + bw / 2 - cs * k * 2, x0, out), lerp(by, Y(1), out), F.y, C.teal, 1, k); lab('change from FFN', 1, C.teal, seg(out, .6, 1)); }
+  g.globalAlpha = plus; txt('+', x0 - 16, Y(1), 24, C.teal, 'center', 700); g.globalAlpha = done; txt('=', x0 - 16, Y(2), 24, C.fg, 'center', 700); g.globalAlpha = 1;
+  if (merge > 0 && merge < 1) { cells(x0, lerp(Y(0), Y(2), merge), F.x, C.yellow, .8 - .5 * seg(merge, .8, 1), 1, merge < .3); cells(x0, lerp(Y(1), Y(2), merge), F.y, C.teal, .8 - .5 * seg(merge, .8, 1), 1, merge < .3); }   // numbers only before the copies meet: no false sum mid-motion
+  if (done > 0) { lab('= new “sat”', 2, C.fg, done); cells(x0, Y(2), F.out, C.fg, done); }
+  T.rows = F.x.map((x, i) => ({ x: a0 > .5 ? x : null, change: out >= 1 ? F.y[i] : null, out: done > .5 ? F.out[i] : null }));
+}
+// Focus 6, beats 1-3: last vector of "the" → final LayerNorm → one dot product = the score of "mat"; then 3 candidates share one 100% bar
+function logitScene(b0, b1, b2) {
+  const pad = 14, cs = fhz ? Math.min(58, (FW - 2 * pad - 40) / 9.5) : Math.min(60, (FW - 2 * pad) / 5), T = FX.logit = { n: null, prods: [], sum: null, bars: [] };
+  const cells = numCells(cs);
+  const lab = (s, x, y, col, a, al = 'left', z = 14) => { if (a <= .01) return; g.globalAlpha = a; txt(s, x, y, z, col, al, 600); g.globalAlpha = 1; };
+  // where things sit: h, then n = LN(h) with the "mat" row under it, the products and their sum; the candidate bars below. Centred vertically.
+  const rh = fhz ? Math.min(40, FH * .055) : 34, Ht = fhz ? 36 + cs + 26 + cs + 26 + 24 + 60 + 3 * rh + 40 : 36 + cs + 36 + cs + 40 + cs + 22 + 26 + 50 + 3 * rh + 40, oy = Math.max(0, (FH - Ht) / 2);
+  const nx = fhz ? FW / 2 + 60 : (FW - 4 * cs) / 2, hx = fhz ? nx - 4 * cs - 200 : nx, hy = oy + pad + 36 + cs / 2, ny = fhz ? hy : hy + cs + 36;
+  const wy = ny + cs + (fhz ? 26 : 40), py = wy + cs / 2 + 22, sy = py + (fhz ? 0 : 26), cy0 = sy + (fhz ? 60 : 50);
+  const a0 = seg(b0, 0, .15), mv = seg(b0, .25, .65), na = seg(b0, .6, .75), lnA = seg(b0, .15, .3);
+  lab(fhz ? 'last token “the” after 3 blocks: h' : '“the” after 3 blocks: h', hx, hy - cs / 2 - 14, C.fg, a0, 'left', 15); cells(hx, hy, H_LAST, '#ffffffaa', a0);
+  // final LayerNorm: a copy of h passes through it, n appears on the far side
+  if (fhz) { const LB = { x: hx + 4 * cs + 24, y: hy - 24, w: nx - hx - 4 * cs - 48, h: 48 }; box(LB, C.violet, lnA, .1); arrow(LB.x + LB.w + 2, hy, nx - 4, hy, C.violet, .6 * lnA, 2); lab('final LayerNorm', LB.x + LB.w / 2, hy, C.violet, lnA, 'center', 15); lab('mean 0, spread 1', nx, ny - cs / 2 - 14, C.violet, na, 'left'); }
+  else { arrow(FW / 2 - 70, hy + cs / 2 + 4, FW / 2 - 70, ny - cs / 2 - 4, C.violet, .6 * lnA, 2); lab('final LayerNorm', FW / 2 - 60, (hy + ny) / 2 - 9, C.violet, lnA, 'left'); lab('mean 0, spread 1', FW / 2 - 60, (hy + ny) / 2 + 9, C.violet, na, 'left'); }
+  if (mv > 0 && mv < 1) cells(lerp(hx, nx, mv), lerp(hy, ny, mv), H_LAST, C.violet, 1 - seg(mv, .6, 1), lerp(1, .5, Math.sin(Math.PI * mv)));
+  cells(nx, ny, LN_H, C.violet, na); if (na > .5) T.n = LN_H;
+  // the output row of "mat"; a dot drops from each pair to its product; the products stay, then their sum
+  const wa = seg(b1, 0, .15), pr = j => seg(b1, .15 + .08 * j, .27 + .08 * j), sa = seg(b1, .5, .6);
+  cells(nx, wy, W_MAT, C.orange, wa);
+  if (fhz) lab('× output row of “mat”', nx - 12, wy, C.orange, wa, 'right', 15); else lab('× output row of “mat” (learned)', nx, wy - cs / 2 - 12, C.orange, wa, 'left');
+  if (fhz) lab('products', nx - 12, py, C.mute, pr(0), 'right');
+  PROD.forEach((v, j) => {
+    const t = pr(j), x = nx + (j + .5) * cs;
+    if (t > 0 && t < 1) dot(x, lerp(wy + cs / 2, py, t), 4, C.yellow);
+    if (t >= 1) { lab((v >= 0 && j ? '+' : '') + fmt(v, 2), x, py, C.yellow, 1, 'center', 15); T.prods.push(v); }
+  });
+  const sumS = `= ${fmt(LOGIT, 2)}: score of “mat”`;
+  if (fhz) lab(sumS, nx + 4 * cs + 12, py, C.yellow, sa, 'left', 16); else lab(sumS, FW / 2, sy, C.yellow, sa, 'center', 16);
+  if (sa > .5) T.sum = LOGIT;
+  // candidate bars: "mat" from its sum; then "floor" and "sofa" from their own rows; beat 3 lays them end to end as one 100% bar
+  const L = Math.min(fhz ? 560 : FW - 2 * pad - 110, FW - 2 * pad - 140), bx = (FW - L) / 2 + 20, Y = j => cy0 + rh * (j + .5), mz = Math.max(...SM.z) * 1.15;
+  const stk = seg(b2, .1, .7), pct = seg(b2, .6, .85), sy2 = Y(1), bh = Math.max(14, rh * .5), lh = lerp(bh, bh * 1.5, stk);
+  lab(stk < .5 ? 'scores' : 'if only these 3 tokens existed', bx, cy0 - 14, stk < .5 ? C.blue : C.yellow, Math.max(seg(b1, .7, .85), stk), 'left', 15);
+  let cum = 0;
+  SM.z.slice(0, 3).forEach((z, j) => {
+    const a = j ? seg(b1, .82 + .07 * (j - 1), .9 + .07 * (j - 1)) : seg(b1, .66, .8), y = lerp(Y(j), sy2, stk), x = lerp(bx, bx + cum * L, stk), w = lerp(z / mz * L, SM3[j] * L, stk);
+    if (!j && a > 0 && a < 1) dot(lerp(fhz ? nx + 4 * cs + 60 : FW / 2, bx + w, a), lerp(fhz ? py : sy, y, a), 5, C.yellow);
+    g.globalAlpha = a; rr(x + (stk > 0 ? 1 : 0), y - lh / 2, Math.max(2, w * a - (stk > 0 ? 2 : 0)), lh, 4); g.fillStyle = stk > .5 ? rgba(C.yellow, j % 2 ? .6 : .88) : rgba(C.blue, .8); g.fill();
+    lab(SM.toks[j], lerp(bx - 10, x + w / 2, stk), lerp(Y(j), sy2 - lh / 2 - 13, stk), C.fg, a, stk > .5 ? 'center' : 'right', 15);
+    lab(fmt(z, 1), bx + w + 8, y, C.blue, a * (1 - seg(stk, 0, .3)), 'left', 15);
+    if (fhz) lab((100 * SM3[j]).toFixed(1) + '%', x + w / 2, sy2 + lh / 2 + 14, C.yellow, pct, 'center', 15);
+    if (a > .5) T.bars.push({ tok: SM.toks[j], z: fmt(z, 1), pct: (100 * SM3[j]).toFixed(1) });
+    cum += SM3[j];
+  });
+  const tot = SM3.reduce((t, p) => t + +(100 * p).toFixed(1), 0).toFixed(1) == '100.0' ? '=' : '≈';
+  lab('0', bx - 8, sy2, C.mute, pct, 'right'); lab('100%', bx + L + 8, sy2, C.mute, pct, 'left');
+  lab(fhz ? `shares add up: ${SM3.map(p => (100 * p).toFixed(1)).join(' + ')} ${tot} 100%` : SM3.map((p, j) => `${SM.toks[j]} ${(100 * p).toFixed(1)}`).join(' + ') + ` ${tot} 100%`, FW / 2, sy2 + lh / 2 + (fhz ? 40 : 18), fhz ? C.mute : C.yellow, pct, 'center');
+  T.tot = tot;
+}
 const FOCUS = [
-  { title: 'The big picture', hon: 'one pass = one token', beats: [
-      '<b>Text</b> goes into the <b class="k-pos">model</b>.',
-      'Out comes one <b class="k-out">next token</b>: “mat”.',
-      'Append it to the text and <b>repeat</b>. One token per pass.'],
+  { title: 'The big picture', hon: 'whole text in · one new token out', beats: [
+      'The <b>whole text</b> goes into the <b class="k-pos">model</b>.',
+      'Out comes one new <b class="k-out">next token</b>: “mat”.',
+      'Append it to the text and <b>repeat</b>: each pass adds one new token.'],
     draw(B) {
       // one picture: the text row on top, the model below; "mat" comes out and fills the empty slot
-      const b0 = B(0), b1 = B(1), b2 = B(2), strs = BASE.map(t => t[0].trim()).concat('mat'), R = chipRow(strs, FW - 40, fhz ? 22 : 19), sz = R.size, X = i => FW / 2 + R.xs[i];
+      const b0 = B(0), b1 = B(1), b2 = B(2), strs = BASE.map(t => t[0].trim()).concat('mat', '?'), R = chipRow(strs, FW - 40, fhz ? 22 : 19), sz = R.size, X = i => FW / 2 + R.xs[i];
       const land = FH < 360, ry = FH * (land ? .16 : .26), bw = Math.min(fhz ? 340 : 300, FW * .58), bh = Math.min(150, FH * (land ? .36 : .24)), bx = FW / 2, by = FH * (land ? .62 : .6);
       const ox = bx + bw / 2 + Math.min(130, (FW - bx - bw / 2) / 2), top = by - bh / 2, rb = ry + R.h / 2, mat = { fill: rgba(C.yellow, .12), tcol: C.yellow, lw: 2 };
       strs.slice(0, 5).forEach((s, i) => chip(s, X(i), ry, sz, '#ffffffaa'));
       const put = seg(b2, .55, .7);
       if (put > 0) chip('mat', X(5), ry, sz, C.yellow, 1, mat); else chip('?', X(5), ry, sz, '#ffffff55', 1 - seg(b2, .45, .55), { dash: true, tcol: C.mute });
+      chip('?', X(6), ry, sz, '#ffffff55', seg(b2, .75, .95), { dash: true, tcol: C.mute });   // the next blank
       arrow(bx, rb + 8, bx, top - 8, '#ffffff', .3);
+      g.globalAlpha = seg(b0, 0, .3); txt('whole text in', bx + 10, (rb + top) / 2, 14, C.mute, 'left', 500); g.globalAlpha = 1;
       const glow = Math.sin(Math.PI * seg(b0, .35, 1)) + Math.sin(Math.PI * seg(b1, 0, .4)) + Math.sin(Math.PI * seg(b2, .75, 1));
       box({ x: bx - bw / 2, y: top, w: bw, h: bh }, C.blue, 1, .06 + .1 * glow, 1.5 + glow);
-      txt('Transformer', bx, by - 11, fhz ? 24 : 21, C.blue, 'center', 650); txt('3 here · 12 in GPT-2 small', bx, by + 18, 14, C.mute, 'center', 500);
+      txt('Transformer', bx, by - 11, fhz ? 24 : 21, C.blue, 'center', 650);
+      if (tw('3 blocks here · 12 in GPT-2 small', 14, 500) < bw - 16) txt('3 blocks here · 12 in GPT-2 small', bx, by + 18, 14, C.mute, 'center', 500); else { txt('3 blocks here', bx, by + 16, 14, C.mute, 'center', 500); txt('12 in GPT-2 small', bx, by + 34, 14, C.mute, 'center', 500); }
       const flow = (n, u) => { for (let i = 0; i < n; i++) { const t = seg(u, i * .07, .55 + i * .07); if (t > 0 && t < 1) dot(lerp(X(i), bx + (i - (n - 1) / 2) * 16, t), lerp(rb, top, t), 5, C.blue); } };
       flow(5, b0); flow(6, seg(b2, .72, 1));
       // out comes "mat"; then it flies up into the slot and the dashed path stays as the loop
       const oa = seg(b1, .4, .7), fly = seg(b2, .05, .6);
       if (b1 > 0 && b1 < .5) dot(lerp(bx + bw / 2 - 12, ox, seg(b1, 0, .45)), by, 6, C.yellow);
-      g.globalAlpha = oa * (1 - fly); txt('next token', ox, by - R.h / 2 - 14, 14, C.mute, 'center', 500);
+      g.globalAlpha = oa * (1 - fly); txt('one new token', ox, by - R.h / 2 - 14, 14, C.mute, 'center', 500);
       if (b2 > 0) {
         const lp = [[bx + bw / 2 + 4, by], [ox, by], [X(5), rb + 4]];
         g.setLineDash([5, 5]); polyline(lp, seg(b2, 0, .35), C.yellow, .6, 2); g.setLineDash([]);
@@ -715,16 +816,18 @@ const FOCUS = [
       }
       g.globalAlpha = 1; if (oa > 0 && put <= 0) chip('mat', lerp(ox, X(5), fly), lerp(by, ry, fly), sz, C.yellow, oa, mat);
     } },
-  { title: 'Text → tokens', hon: 'IDs are GPT-2’s', topic: 'tokens', beats: [
+  { title: 'Text → tokens', hon: 'real GPT-2 tokens and IDs', topic: 'tokens', durs: [2.4, 2.4, 2.4, 3.2], beats: [
       'The text is cut into <b>tokens</b>: common pieces of text.',
-      'Each piece becomes a <b>token</b>. Here a space sticks to the word after it.',
-      'Each token has a fixed <b class="k-out">ID</b> in a vocabulary of about 50,000.'],
+      'Each piece becomes a <b>token</b>. Here a space (␣) sticks to the word after it.',
+      'Each token has a fixed <b class="k-out">ID</b>: its place in the vocabulary. A name tag, not a score.',
+      'Rarer words split into pieces: later this tour writes “purred” as 2 tokens.'],
     draw(B) {
-      // one object, the sentence: cut, pulled apart into chips, then each chip gets its ID
-      const P = BASE.map(t => t[0]), n = P.length, cut = B(0), sp = B(1), id = B(2);
+      // one object, the sentence: cut, pulled apart into chips, then each chip gets its ID; then a real split word
+      const P = BASE.map(t => t[0]), n = P.length, cut = B(0), sp = B(1), id = B(2), e3 = B(3);
       let size = fhz ? 40 : 26, w, pad, gap;
       for (;; size--) { w = P.map(s => tw(s, size, 500)); pad = size * .4; gap = size * .4; if (w.reduce((a, b) => a + b) + n * 2 * pad + (n - 1) * gap <= FW - 32 || size <= 15) break; }
-      const sumW = w.reduce((a, b) => a + b), h = size * 1.9, ty = FH / 2 - (size * 1.6 + 56) / 2 - 10, iy = ty + h / 2 + size * 1.6 + 12;
+      const sumW = w.reduce((a, b) => a + b), h = size * 1.9, es = Math.min(size, fhz ? 30 : 22), ty0 = FH / 2 - (size * 1.6 + 56) / 2 - 10;
+      const ty = ty0 - Math.max(0, Math.min(ty0 - h / 2 - 30, (es * 4.4 + 110) / 2)) * seg(e3, 0, .25), iy = ty + h / 2 + size * 1.6 + 12;
       let xc = FW / 2 - sumW / 2, xs = FW / 2 - (sumW + n * 2 * pad + (n - 1) * gap) / 2 + pad;
       const X = w.map(wi => { const x = lerp(xc, xs, sp); xc += wi; xs += wi + 2 * pad + gap; return x; });
       const frame = (x, ww, a) => { g.globalAlpha = a; rr(x, ty - h / 2, ww, h, 10); g.fillStyle = '#ffffff0d'; g.fill(); g.strokeStyle = '#ffffffaa'; g.lineWidth = 1.4; g.stroke(); };
@@ -738,7 +841,25 @@ const FOCUS = [
         const a = seg(id, .08 * i, .5 + .08 * i), cx = X[i] + w[i] / 2;
         if (a > 0) { const y = lerp(ty + h / 2 + 16, iy, a); arrow(cx, ty + h / 2 + 4, cx, y - 16, C.mute, .6 * a, 1.5, 6); pill(String(BASE[i][1]), cx, y, fhz ? 18 : 15, C.yellow, a, rgba(C.yellow, .08), 650); }
       });
-      g.globalAlpha = seg(id, .7, 1); txt('1 ID per token · vocabulary: 50,257', FW / 2, iy + 44, 14, C.mute, 'center', 500); g.globalAlpha = 1;
+      g.globalAlpha = sp * (1 - seg(id, 0, .3)); txt('␣ = a space', FW / 2, ty - h / 2 - 16, 14, C.yellow, 'center', 500);
+      g.globalAlpha = seg(id, .7, 1);
+      if (fhz) txt('ID = its place in the vocabulary of 50,257: a name tag, not a score', FW / 2, iy + 44, 14, C.mute, 'center', 500);
+      else { txt('ID = its place in a vocabulary of 50,257', FW / 2, iy + 40, 14, C.mute, 'center', 500); txt('a name tag, not a score', FW / 2, iy + 58, 14, C.mute, 'center', 500); }
+      g.globalAlpha = 1;
+      // a real split: " purred" is 2 GPT-2 tokens, " pur" (1308) and "red" (445)
+      if (e3 > 0) {
+        const ey = iy + (fhz ? 96 : 116) + es, cutT = seg(e3, .3, .5), spl = seg(e3, .5, .7), idT = seg(e3, .72, .95), pa = es * .4;
+        const sw = tw(' ', es, 500), wA = tw(' pur', es, 500), wB = tw('red', es, 500), gp = lerp(0, 2 * pa + 12, spl), x0 = FW / 2 - (wA + wB + gp) / 2;
+        g.globalAlpha = seg(e3, .1, .3); txt('“purred”, later in this tour:', FW / 2, ey - es * 1.15 - 12, 14, C.mute, 'center', 500);
+        const fr = (x, ww, a) => { g.globalAlpha = a; rr(x - pa, ey - h / 2 * es / size, ww + 2 * pa, h * es / size, 10); g.fillStyle = '#ffffff0d'; g.fill(); g.strokeStyle = '#ffffffaa'; g.lineWidth = 1.4; g.stroke(); };
+        if (spl < 1) fr(x0, wA + wB, seg(e3, .1, .3) * (1 - spl));
+        if (spl > 0) { fr(x0, wA, spl); fr(x0 + wA + gp, wB, spl); }
+        g.globalAlpha = seg(e3, .1, .3); txt(' pur', x0, ey + .5, es, C.fg, 'left', 500); txt('red', x0 + wA + gp, ey + .5, es, C.fg, 'left', 500);
+        txt('␣', x0 + sw / 2, ey + es * .22, Math.max(14, es * .5), C.yellow, 'center', 500);
+        if (cutT > 0 && spl < 1) { g.globalAlpha = cutT * (1 - spl); g.strokeStyle = C.yellow; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0 + wA, ey - es * .9 * cutT); g.lineTo(x0 + wA, ey + es * .9 * cutT); g.stroke(); }
+        [[x0 + wA / 2, CONT[7][1]], [x0 + wA + gp + wB / 2, CONT[8][1]]].forEach(([cx, v]) => { if (idT > 0) pill(String(v), cx, lerp(ey + es, ey + es * 1.15 + 20, idT), fhz ? 17 : 15, C.yellow, idT, rgba(C.yellow, .08), 650); });
+        g.globalAlpha = 1;
+      }
     } },
   { title: 'Tokens → vectors', hon: 'illustrative numbers', topic: 'tokens', beats: [
       'We follow <b>“sat”</b>. Its ID <b>3332</b> picks one row of a learned <b class="k-emb">table</b>.',
@@ -766,7 +887,7 @@ const FOCUS = [
       const lab = 70, L = Math.min(560, G.w - lab - 10), k = L / 1.5, ax = G.x + 10 + .6 * k, rH = Math.min(84, (G.h - 34) / 4), bh = Math.min(24, rH * .3), Y = i => G.y + 34 + (G.h - 34 - 4 * rH) / 2 + rH * (i + .5);
       const head = b2 > .6 ? ['token + position = x, what enters block 1', C.fg] : b2 > 0 ? ['+ position 2 (counting from 0)', C.violet] : b1 > 0 ? ['“sat” vector: 4 numbers', C.teal] : null;
       if (head) txt(head[0], G.x + 10, Math.max(G.y + 10, Y(0) - rH / 2 - 8), 15, head[1], 'left', 650);
-      if (b1 > 0) { g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, Y(0) - rH / 2 + 6); g.lineTo(ax, Y(3) + rH / 2 - 6); g.stroke(); g.globalAlpha = 1; }
+      if (b1 > 0) { g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, Y(0) - rH / 2 + 6); g.lineTo(ax, Y(3) + rH / 2 - 6); g.stroke(); g.globalAlpha = seg(b1, 0, .3); txt('0', ax, Y(3) + rH / 2 + 4, 14, C.mute); g.globalAlpha = 1; }
       FX.vec = [];
       EMB.forEach((e, i) => {
         const t = seg(b1, .05 + .1 * i, .55 + .1 * i), d = seg(b2, .05 + .1 * i, .45 + .1 * i), ra = seg(b2, .5 + .08 * i, .76 + .08 * i), p = POS1[i], y = Y(i), yt = y - bh / 2 - 1, yp = y + bh / 2 + 1;
@@ -782,16 +903,17 @@ const FOCUS = [
         FX.vec.push({ tok: fmt(e, 1), pos: fmt(p, 1), sum: fmt(s, 1) });
       });
     } },
-  { title: 'A stack of blocks', hon: 'illustrative numbers · LayerNorm not drawn', topic: 'block', durs: [2.4, 7.2, 2.4], beats: [
+  { title: 'A stack of blocks', hon: 'illustrative numbers · LayerNorm not drawn', topic: 'block', durs: [2.4, 5, 5.6, 2.4], beats: [
       'The vector of <b>“sat”</b> is a <b class="k-pos">running total</b> (the residual stream): 4 bars.',
-      'Each block adds two changes: <b class="k-w">attention</b> (clues from other words), then <b class="k-ffn">feed-forward</b> (FFN).',
+      'Block 1 adds two changes: <b class="k-w">attention</b> (clues from other words), then <b class="k-ffn">FFN</b> (this token alone).',
+      'Blocks 2 and 3 do the same: same design, their own weights.',
       'After 3 blocks the same token row holds new values, with context. GPT-2 small: 12 blocks.'],
     draw(B) {
-      // the residual stream as 4 running bars; each block nudges their tips, attention first, then FFN
-      const b0 = B(0), u = B(1), b2 = B(2), pad = 16, side = fhz && FH < 360, ph = [];
+      // the residual stream as 4 running bars; each block nudges their tips, attention first, then FFN. Block 1 alone, then blocks 2-3.
+      const b0 = B(0), q = B(2) > 0 ? 2 + 4 * B(2) : 2 * B(1), u = q / 6, b2 = B(3), pad = 16, side = fhz && FH < 360, ph = [];
       let cur = X0;
       DELTA.forEach((d, b) => { const a = DA[b], m = cur.map((v, i) => +(v + a[i]).toFixed(2)), e = cur.map((v, i) => +(v + d[i]).toFixed(2)); ph.push([cur, a, C.yellow], [m, d.map((v, i) => +(v - a[i]).toFixed(2)), C.teal]); cur = e; });
-      const q = u * 6, s = Math.min(5, Math.floor(q)), f = u >= 1 ? 1 : q - s, grow = seg(f, .08, .45), abs = seg(f, .55, .92), live = u > 0 && u < 1;
+      const s = Math.max(0, Math.ceil(q) - 1), f = q - s, grow = seg(f, .08, .45), abs = seg(f, .55, .92), live = u > 0 && u < 1;
       // the blocks, each split into its two parts; the active part lights up
       const bw = side ? 118 : Math.min(170, (FW - 2 * pad - 24) / 3), bk = side ? Math.min(54, (FH - 2 * pad - 16) / 3) : 52;
       for (let b = 0; b < 3; b++) {
@@ -817,17 +939,21 @@ const FOCUS = [
         hbar(ax, k, 0, v, yt, bh, rgba(v < 0 ? C.red : C.blue, .85), b0 > 0 ? 1 : 0);
         const endX = Math.max(ax, ax + v * k, u > 0 ? ax + x * k : ax, live ? ax + (from[i] + dv * grow) * k : ax) + 10;
         if (live) { hbar(ax, k, v, from[i] + dv * grow, yd, bh, col, grow * (1 - abs)); g.globalAlpha = grow * (1 - abs); txt((dv >= 0 ? '+' : '') + fmt(dv, 2), endX, yd, 15, col, 'left', 700); }
-        g.globalAlpha = seg(b0, .3 + .1 * i, .7 + .1 * i); txt(fmt(v, 2), endX, yt, 15, C.fg, 'left', 700); g.globalAlpha = 1;
-        FX.res.push(fmt(v, 2));
+        // the number is always a real value (before or after), never a mid-motion one: it dips and switches while the bar moves
+        const shown = u >= 1 ? cur[i] : live ? (abs < .5 ? from[i] : +(from[i] + dv).toFixed(2)) : x;
+        g.globalAlpha = seg(b0, .3 + .1 * i, .7 + .1 * i) * (live ? 1 - Math.sin(Math.PI * abs) : 1); txt(fmt(shown, 2), endX, yt, 15, C.fg, 'left', 700); g.globalAlpha = 1;
+        FX.res.push(fmt(shown, 2));
       });
       g.globalAlpha = seg(b2, .2, .6); txt('dashed = where x started', G.x + G.w - 10, hy, 14, C.mute, 'right', 500);
       txt('GPT-2 small: 12 blocks', G.x + G.w / 2, G.y + G.h - 10, 14, C.mute, 'center', 500); g.globalAlpha = 1;
     } },
-  { title: 'Inside a block: attention', hon: 'toy numbers · one query, “sat” · scores not scaled by √d', topic: 'attention', durs: [3.8, 2.6, 4.6], beats: [
-      '<b class="k-q">“sat”</b> compares its <b class="k-q">query</b> with each earlier word’s <b class="k-k">key</b>. Later words stay hidden.',
-      'Softmax turns match scores into <b class="k-w">attention weights</b>: how much “sat” uses each word.',
-      'Each <b class="k-v">value</b>, times its weight, adds into one mix: new info for “sat”.'],
+  { title: 'Inside a block: attention', hon: 'toy numbers · one query, “sat” · no √d scaling, no output projection', topic: 'attention', durs: [3.8, 2.6, 4.6, 4], beats: [
+      '<b class="k-q">“sat”</b> compares its <b class="k-q">query</b> with the <b class="k-k">keys</b> of itself and earlier tokens. Later tokens stay hidden.',
+      'Softmax turns match scores into <b class="k-w">attention weights</b>. A 0.0 score still gets weight; hidden tokens get 0.',
+      'Each <b class="k-v">value</b>, times its weight, adds into one mix: new info for “sat”.',
+      'Every token does this. The last, <b class="k-out">“the”</b>, mixes itself and all earlier tokens; it predicts the next word.'],
     draw(B) {
+      if (B(3) > 0) return everyToken(B(3));
       // one query, "sat": match its query with each key (score bars), softmax the bars into weights, mix the values into z
       const b0 = B(0), b1 = B(1), b2 = B(2), pad = 14, two = !fhz, T = FX.att = { w: [], terms: [], z: null, landed: 0 };
       const hh = two || FH >= 360 ? 44 : 22, mh = two || FH >= 360 ? 30 : 24, cs = two ? clamp(Math.min(42, (FH - 240) / 8), 24, 42) : clamp((FH - 106 - hh - mh) / 5, 22, 54), u = cs + 10;
@@ -884,7 +1010,7 @@ const FOCUS = [
         cells(vx, yV(j), AV[j], vw, va, 1, C.orange);
         if (m1 > 0 && m2 < 1) {
           const cx = lerp(vx, zx, m2), cy = lerp(yV(j), zy, m2);
-          cells(cx, cy, AV[j].map((v, i) => lerp(v, wv[i], m1)), vw, 1, 2, C.yellow);
+          cells(cx, cy, m1 < .5 ? AV[j] : wv, vw, 1 - .6 * Math.sin(Math.PI * m1), 2, C.yellow);   // value, then value × weight: real numbers only, no in-between
           if (m2 == 0) { g.globalAlpha = m1; const s = '× ' + w.toFixed(2); if (two) txt(s, cx + 4 * vw + 6, cy, 15, C.yellow, 'left', 700); else txt(s, cx - 10, cy, 15, C.yellow, 'right', 700); g.globalAlpha = 1; }
         }
         T.terms.push(wv.map(v => +v.toFixed(2)));
@@ -893,7 +1019,7 @@ const FOCUS = [
       // later words: masked
       const ma = seg(b0, .8, .95);
       chip('on the', x0 + Wc / 2, yM, mh < 30 ? 12 : 14, '#ffffff44', ma, { dash: true, tcol: C.mute });
-      g.globalAlpha = ma; txt(two ? 'later: hidden · weight 0' : 'later words: hidden from “sat” · weight 0', kx, yM, 14, C.mute, 'left', 500); g.globalAlpha = 1;
+      g.globalAlpha = ma; txt(two ? 'later: not allowed · weight 0' : 'later tokens: not allowed (mask) · weight 0', kx, yM, 14, C.mute, 'left', 500); g.globalAlpha = 1;
       // z, the mix: empty until the first term lands; then the running sum
       const za = seg(b2, .1, .2);
       if (two) two2('mix = new info for “sat”', '', kx, zTop + 10, C.yellow, za); else { g.globalAlpha = za; txt('mix = new info for “sat”', zx - 28, zy, 15, C.yellow, 'right', 650); g.globalAlpha = 1; }
@@ -906,14 +1032,16 @@ const FOCUS = [
       if (two) { two2('added to “sat”: block 1’s attention', '', FW / 2, zy + cs / 2 + 18, C.fg, na, 'center'); two2('change in step 3', '', FW / 2, zy + cs / 2 + 38, C.fg, na, 'center'); }
       else { const s = 'added to “sat”: the block 1 attention change in step 3', w = tw(s, 14); g.globalAlpha = na; txt(s, clamp(zx + 2 * vw, pad + w / 2, FW - pad - w / 2), zy + cs / 2 + 18, 14, C.fg, 'center', 600); g.globalAlpha = 1; }
     } },
-  { title: 'Inside a block: feed-forward', hon: 'toy 4 → 16 → 4 network, made-up weights · “sat” after attention', topic: 'block', durs: [3.6, 2.4, 2.4, 3], beats: [
-      'Same network for every token. <b class="k-w">“sat”</b> goes in <b class="k-ln">normalized</b>; its original x waits aside.',
-      'One <b class="k-ffn">neuron</b>: a weighted sum of all 4 numbers, then <b>GELU</b> sets how bright it fires.',
+  { title: 'Inside a block: feed-forward', hon: 'toy 4 → 16 → 4 network, made-up weights · “sat” after attention', topic: 'block', durs: [4, 3.6, 2.4, 2.4, 3], beats: [
+      'The <b class="k-ffn">feed-forward</b> network changes <b class="k-w">“sat”</b> alone: old “sat” + change = new “sat”.',
+      'Inside: the same network for every token. “sat” goes in <b class="k-ln">normalized</b> (rescaled); the old x waits aside.',
+      'One <b class="k-ffn">neuron</b>: a weighted sum of all 4 numbers, then <b>GELU</b> (a smooth on/off rule) sets its output.',
       'Every number feeds all <b class="k-ffn">16 neurons</b>: 4× wider. Size = strength; <b class="k-neg">red</b> = negative output.',
       'They mix back into 4 numbers, the <b class="k-ffn">change</b>, added (+) to the original x.'],
     draw(B) {
+      if (fb == 0) return ffnUpdate(B(0));
       // one dense network along the flow: "sat" → 4 inputs → 16 neurons → 4 changes; then change + "sat" = new "sat"
-      const F = FFN, b0 = B(0), b1 = B(1), b2 = B(2), b3 = B(3), pad = 12, FG = C.teal, P = (m, c) => fhz ? [m, c] : [c, m];
+      const F = FFN, b0 = B(1), b1 = B(2), b2 = B(3), b3 = B(4), pad = 12, FG = C.teal, P = (m, c) => fhz ? [m, c] : [c, m];
       const T = FX.ffn = { rows: [], boxes: [] }, keep = (s, x, y, w, h) => { if (g.globalAlpha > .5) T.boxes.push({ s, x, y, w, h }); };   // drawn boxes, for the overlap check
       const label = (s, x, y, col, align = 'center', size = 14) => { const w = tw(s, size), x0 = align == 'center' ? x - w / 2 : align == 'right' ? x - w : x; rr(x0 - 4, y - 10, w + 8, 20, 5); g.fillStyle = '#0e1116'; g.fill(); txt(s, x, y, size, col, align, 600); keep(s, x0, y - 9, w, 18); };
       const node = (x, y, r, fill, stroke, s, col, lw = 1.5, a = 1) => { if (a <= .01) return; g.globalAlpha = a; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#0e1116'; g.fill(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); if (s) txt(s, x, y + .5, 14, col, 'center', 700); keep(s || 'node', x - r, y - r, 2 * r, 2 * r); };
@@ -950,7 +1078,7 @@ const FOCUS = [
       const t1 = seg(b1, .1, .45), [bm, bc] = hP(best);
       for (let i = 0; i < 4; i++) if (t1 > 0 && t1 < 1) dot(...P(lerp(M[1], bm, t1), lerp(cI(i), bc, t1)), 4, C.blue);
       // input nodes: the 4 numbers of "sat", then LayerNorm turns them into the normalized numbers the network reads
-      F.x.forEach((x, i) => { const v = lerp(x, F.nx[i], ln); node(...P(M[1], cI(i)), rI, rgba(v < 0 ? C.red : C.blue, .25), rgba(v < 0 ? C.red : ln > .5 ? C.violet : C.blue, .9), fmt(v, 1), '#fff', 1.5, ia); });
+      F.x.forEach((x, i) => { const v = ln < .5 ? x : F.nx[i]; node(...P(M[1], cI(i)), rI, rgba(v < 0 ? C.red : C.blue, .25), rgba(v < 0 ? C.red : ln > .5 ? C.violet : C.blue, .9), fmt(v, 1), '#fff', 1.5, ia * (1 - .7 * Math.sin(Math.PI * ln))); });
       // hidden neurons: dot size = how strongly GELU lets it fire, color = sign of the output
       F.a.forEach((a, j) => {
         const [x, y] = P(...hP(j)), on = j == best ? seg(b1, .45, .8) : seg(b2, .3 + .3 * j / 16, .55 + .3 * j / 16), f = Math.abs(a) / amax, col = a < 0 ? C.red : FG;
@@ -985,17 +1113,21 @@ const FOCUS = [
       if (fhz) foot(`${s1} · ${s2}`, 0, ra); else { foot(s1, 0, ra); foot(s2, 1, ra); }
       g.globalAlpha = 1;
     } },
-  { title: 'Scores → probabilities', hon: 'illustrative scores · real softmax', topic: 'generation', beats: [
-      'The last vector gives every token a <b class="k-pos">score</b>. Scores can be <b class="k-neg">negative</b>.',
-      'Send each score through <b>e</b><sup>x</sup>: every value turns positive, and big scores grow much bigger.',
+  { title: 'Scores → probabilities', hon: 'illustrative numbers · real softmax', topic: 'generation', durs: [3.4, 4.6, 3, 2.4, 2.4, 2.4], beats: [
+      'The last token, <b>“the”</b>, predicts the next word. Its final vector goes through one last <b class="k-ln">LayerNorm</b>.',
+      'One dot product with the output row of “mat” gives its <b class="k-pos">score</b>: 4.0. Each token has its own row.',
+      'If only these 3 tokens existed, softmax would share one <b class="k-out">100%</b> bar between them.',
+      'Really all 50,257 tokens get a score. <b>e</b><sup>x</sup> makes each positive; big scores grow much bigger.',
       'Put the bars end to end: their length is the <b>sum</b>. 50,252 tiny “others” add up too.',
-      'Divide each by the sum: <b class="k-out">probabilities</b>. Same bars, now they add up to 100%.'],
+      'Divide each by the sum: <b class="k-out">probabilities</b>. Shown rounded; unrounded they add up to exactly 100%.'],
     draw(B) {
+      if (fb < 3) return logitScene(B(0), B(1), B(2));
+      const B0 = B; B = i => i ? B0(i + 2) : 1;   // the full vocabulary: scores already there, then e^x, sum, divide
       // own layout: the vector as a narrow column at the left; an e^x curve and the bars share the rest
       const n = SM.toks.length, rows = n + 1, EL = '#d7dde5', pad = 14, a0 = seg(B(0), .05, .5), p1 = B(1), p2 = B(2), p3 = B(3);
       const S = fhz ? Math.min(110, FW * .13) : Math.min(78, FW * .2), cs = Math.min(fhz ? 52 : 44, S - 18, (FH - 70) / 5);
       const vx = pad + S / 2, vy = FH / 2; txt('“the”', vx, vy - 2 * cs - 16, 15, C.fg, 'center', 650); vcells(vx, vy, vecs(' the', 4)[3], cs, 1, false);
-      txt('scores', vx, vy + 2 * cs + 16, 14, C.mute, 'center', 500); arrow(vx + cs / 2 + 6, vy, pad + S + 8, vy, '#ffffff', .35, 2);
+      txt('last vector', vx, vy + 2 * cs + 16, 14, C.mute, 'center', 500); arrow(vx + cs / 2 + 6, vy, pad + S + 8, vy, '#ffffff', .35, 2);
       const x0 = pad + S + 20, x1 = FW - pad, y0 = pad, y1 = FH - pad, W = x1 - x0, H = y1 - y0, wide = W > 1.5 * H;
       const P = wide ? { x: x0 + W * .62, y: y0 + 10, w: W * .38, h: H - 20 } : { x: x0, y: y0, w: W, h: Math.min(180, H * .32) };
       const Cr = wide ? { x: x0, y: y0, w: W * .58, h: H } : { x: x0, y: P.y + P.h + 16, w: W, h: y1 - P.y - P.h - 16 };
@@ -1034,7 +1166,7 @@ const FOCUS = [
         // the number at the bar end
         const vx2 = Math.max(lx, bx + bw) + 8, inRow = mv < .5;
         if (inRow && a0 > 0) {
-          g.globalAlpha = a0 * (1 - seg(r1, .3, .5)); txt(fmt(z, 1) + (other ? ' each' : ''), vx2, by, fsz, col, 'left', 650);
+          g.globalAlpha = a0 * (1 - seg(r1, .3, .5)); txt(fmt(z, 1) + (other ? fhz ? ' each · bar clipped' : ' each' : ''), vx2, by, fsz, col, 'left', 650);
           g.globalAlpha = seg(r1, .5, .8) * (1 - seg(p2, 0, .2)) * (1 - r3); txt(other ? '× 50,252 = ' + e.toFixed(1) : e.toFixed(1), vx2, by, fsz, EL, 'left', 650);
           g.globalAlpha = r3; txt((100 * SM.p[j]).toFixed(1) + '%', vx2, by, fsz, other ? C.mute : C.yellow, 'left', 700);
         }
@@ -1043,13 +1175,14 @@ const FOCUS = [
       }
       // the stack's label, then the "other" note
       const ly = sy + Math.max(rh * .9, 22);
-      g.globalAlpha = seg(p2, .75, 1) * (1 - p3); txt(`sum ${SM.sumEq} ${SM.sum.toFixed(1)}`, lx + L / 2, ly, 16, C.fg, 'center', 700);
-      g.globalAlpha = p3; txt(`each ÷ ${SM.sum.toFixed(1)} · total ${SM.pctEq ? '' : '≈ '}100%`, lx + L / 2, ly, 16, C.yellow, 'center', 700);
-      if (note) { g.globalAlpha = seg(p1, .85, 1); mtxt([[`other: ${SM.N.toLocaleString('en-US')} × e`], [fmt(SM.zo, 1), 1], [` (${SM.each}) ≈ ${SM.e[n].toFixed(1)}`]], lx + L / 2, ly + rh * .85, 14, C.mute, 'center', 500); }
+      g.globalAlpha = seg(p2, .75, 1) * (1 - seg(p3, 0, .4)); txt(`sum ${SM.sumEq} ${SM.sum.toFixed(1)}`, lx + L / 2, ly, 16, C.fg, 'center', 700);
+      g.globalAlpha = seg(p3, .45, .85); txt(`each ÷ ${SM.sum.toFixed(1)} · total ${SM.pctEq ? '' : '≈ '}100%`, lx + L / 2, ly, 16, C.yellow, 'center', 700);
+      if (note && p3 > .5) { g.globalAlpha = seg(p3, .6, 1); txt(`mat: ${SM.e[0].toFixed(1)} ÷ ${SM.sum.toFixed(1)} ≈ ${(100 * SM.p[0]).toFixed(1)}%`, lx + L / 2, ly + rh * .85, 14, C.yellow, 'center', 600); }
+      else if (note) { g.globalAlpha = seg(p1, .85, 1); mtxt([[`other: ${SM.N.toLocaleString('en-US')} × e`], [fmt(SM.zo, 1), 1], [` (${SM.each}) ≈ ${SM.e[n].toFixed(1)}`]], lx + L / 2, ly + rh * .85, 14, C.mute, 'center', 500); }
       g.globalAlpha = 1;
     } },
   { title: 'Pick and repeat', hon: 'replay of token 1 · example random draw', topic: 'generation', beats: [
-      '<b>Greedy</b>: always take the longest bar, <b class="k-out">“mat”</b>.',
+      '<b>Greedy</b>: always take the single most likely token, <b class="k-out">“mat”</b>.',
       '<b>Sampling</b>: lay the bars end to end and throw a dart. This throw lands on <b class="k-q">“sofa”</b>.',
       'This tour uses <b>greedy</b>: append <b class="k-out">“mat”</b>, then read the <b>whole text</b> again.'],
     draw(B) {
@@ -1102,43 +1235,48 @@ function drawFocus() {
   [...$('#fprog').children].forEach((el, j) => el.firstChild.style.width = (j < fb ? 100 : j == fb ? fp * 100 : 0) + '%');
   return fp;
 }
+// Arriving at a beat plays it once, then it holds still. Controls as in every lesson (controls spec).
 function beat(i, run = true) {
-  const F = FOCUS[fs]; fb = clamp(i, 0, F.beats.length - 1); clearTimeout(fTimer);
+  const F = FOCUS[fs]; fb = clamp(i, 0, F.beats.length - 1);
   fFrozen = 0; fT0 = performance.now(); fDur = RM.matches || !run ? 0 : F.durs ? F.durs[fb] * 1000 : 2400; fRun = fDur > 0; fDirty = true;
   $('#fcap').innerHTML = `<span class="lead">Beat ${fb + 1} of ${F.beats.length}</span>${F.beats[fb]}`;
-  // Next moves one beat; after the last beat it becomes "Next step" (the next step's Focus), styled like the main Next
-  const last = fb == F.beats.length - 1, nb = $('#fnext'); nb.textContent = last ? 'Next step →' : 'Next beat →'; nb.classList.toggle('main', last);
-  $('#fback').disabled = fb == 0; nb.disabled = last && fs == 7;
-  if (!fRun) beatDone(); playLabel();
+  fctl();
 }
-function beatDone() { fRun = false; fDirty = true; setPlay(false); }   // Play stops after each beat: nothing moves while the learner reads
-function setPlay(on) { fPlay = on; clearTimeout(fTimer); playLabel(); }
-function playLabel() {   // at the end of the last beat Play becomes Replay, the only control that restarts
-  const b = $('#fplay'), end = !fRun && fb == FOCUS[fs].beats.length - 1;
-  b.textContent = fPlay ? '❚❚ Pause' : end ? '↺ Replay' : '▶ Play'; b.setAttribute('aria-pressed', fPlay);
+function beatDone() { fRun = false; fFrozen = 0; fDirty = true; fctl(); }
+function fctl() {   // ‹ Back · ❚❚ Pause / ▶ Play / ↺ Replay · Next › / Next step › / Start Self-attention ›
+  const last = fb == FOCUS[fs].beats.length - 1, end = last && fs == 7, nb = $('#fnext'), pb = $('#fplay');
+  nb.textContent = last ? 'Next step ›' : 'Next ›'; nb.classList.toggle('main', last); nb.hidden = end; $('#fgo').hidden = !end;
+  $('#fback').disabled = fb == 0 && fs == 0;
+  pb.textContent = !fRun ? '↺ Replay' : fFrozen ? '▶ Play' : '❚❚ Pause'; pb.disabled = !fRun && RM.matches;
+  if (fv.contains(document.activeElement) && document.activeElement.hidden) (end ? $('#fgo') : nb).focus();
 }
-function openFocus(s = Math.min(step, 7)) {
-  setAuto(false); closeCard(); fs = s; const F = FOCUS[s];
+function openFocus(s = Math.min(step, 7), at = 0, run = true) {
+  closeCard(); fs = s; const F = FOCUS[s];
   $('#ft').innerHTML = `<span>${s ? s + ' ·' : ''}</span>${F.title}`; $('#fhon').textContent = F.hon;
   $('#fprog').innerHTML = '<i><b></b></i>'.repeat(F.beats.length);
   if (!fv.open) fv.showModal();
-  fitFocus(); setPlay(false); beat(0); $('#fplay').focus(); setHash();
+  fitFocus(); beat(at, run); ($('#fnext').hidden ? $('#fgo') : $('#fnext')).focus(); setHash();
 }
-function closeFocus() { if (!fv.open) return; setPlay(false); fv.close(); }
-fv.addEventListener('close', () => { setPlay(false); fRun = false; $('#focus').focus(); setHash(); });
+function closeFocus() { if (!fv.open) return; fRun = false; fv.close(); }
+fv.addEventListener('close', () => { fRun = false; $('#focus').focus(); setHash(); });
 fv.addEventListener('click', e => { if (e.target == fv) closeFocus(); });   // a click on the blurred backdrop
 $('#fx').onclick = closeFocus;
-$('#fplay').onclick = () => {   // Pause freezes the beat; Play resumes it (or moves on); Replay restarts
-  if (fPlay) { if (fRun) fFrozen = performance.now(); return setPlay(false); }
-  const replay = !fRun && fb == FOCUS[fs].beats.length - 1;
-  setPlay(true);
-  if (fFrozen) { fT0 += performance.now() - fFrozen; fFrozen = 0; fDirty = true; }
-  else if (!fRun) beat(replay ? 0 : fb + 1);
+$('#fplay').onclick = () => {   // Pause freezes the beat, Play resumes it, Replay plays this beat again from its start
+  if (!fRun) return beat(fb);
+  if (fFrozen) { fT0 += performance.now() - fFrozen; fFrozen = 0; } else fFrozen = performance.now();
+  fDirty = true; fctl();
 };
-$('#fnext').onclick = () => { setPlay(false); if (fb < FOCUS[fs].beats.length - 1) return beat(fb + 1); if (fs < 7) { go(fs + 1, false); openFocus(fs + 1); } };
-$('#fback').onclick = () => { setPlay(false); beat(fb - 1, false); };
+$('#fnext').onclick = () => {
+  if (fRun) return beatDone();   // first press: finish this beat
+  if (fb < FOCUS[fs].beats.length - 1) return beat(fb + 1);
+  if (fs < 7) { go(fs + 1, false); openFocus(fs + 1); }
+};
+$('#fback').onclick = () => {
+  if (fb > 0) return beat(fb - 1, false);
+  if (fs > 0) { go(fs - 1, false); openFocus(fs - 1, FOCUS[fs - 1].beats.length - 1, false); }
+};
 fv.addEventListener('keydown', e => {
-  if (e.key == 'ArrowRight' && !$('#fnext').disabled) { e.preventDefault(); $('#fnext').click(); }
+  if (e.key == 'ArrowRight' && !$('#fnext').hidden) { e.preventDefault(); $('#fnext').click(); }
   if (e.key == 'ArrowLeft' && !$('#fback').disabled) { e.preventDefault(); $('#fback').click(); }
   if ((e.key == 'f' || e.key == 'F' || e.key == 'Escape') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeFocus(); }
 });
@@ -1175,9 +1313,9 @@ new ResizeObserver(() => {
 if (!route()) { caption(); start(STEPS[0].dur); }
 requestAnimationFrame(frame);
 // for checks and screenshots
-window.tour = { get step() { return step; }, get k() { return k; }, get beat() { return fb; }, FX, ATT, AZ, DA, FFN, SM, CONT, NAMES, EMB, POS1, X0, GEN_STAGES, STEPS,
+window.tour = { get step() { return step; }, get k() { return k; }, get beat() { return fb; }, get running() { return running; }, get beatRunning() { return fRun; }, H_LAST, W_MAT, LN_H, PROD, SM3, FX, ATT, AZ, DA, FFN, SM, CONT, NAMES, EMB, POS1, X0, GEN_STAGES, STEPS,
   jump(s, p = 1, gens = 0) { go(s, false); for (let i = 0; i < gens; i++) { kind = 'gen'; step = 8; from = 8; k++; } if (gens) { caption(); ui(); } if (p < 1) { from = Math.max(0, s - 1); start(STEPS[s].dur); t0 = performance.now() - p * dur; } dirty = true; },
-  focus: openFocus, beatAt(i, p = 1) { setPlay(false); beat(i, false); if (p < 1) { fRun = true; fDur = 2400; fT0 = performance.now() - p * fDur; } else fRun = false; fDirty = true; playLabel(); } };
+  focus: openFocus, beatAt(i, p = 1) { beat(i, false); if (p < 1) { fRun = true; fDur = 2400; fT0 = performance.now() - p * fDur; } else fRun = false; fDirty = true; fctl(); } };
 </script>
 </body>
 </html>
