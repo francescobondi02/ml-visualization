@@ -26,6 +26,8 @@ a,button{cursor:pointer}
 #take li a{color:#F4D345}
 #take ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
 #take li{font:500 15px/1.4 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
+#shelfpic{flex:none;align-self:center}
+@media (orientation:landscape) and (max-height:500px){#shelfpic{display:none}}
 #take .nav{display:flex;flex-wrap:wrap;gap:10px}
 #take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 15px/1.2 system-ui,sans-serif;box-sizing:border-box}
 #take .nav span{border-style:dashed;color:#9aa3ad}
@@ -38,7 +40,7 @@ a,button{cursor:pointer}
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Animated picture. Swipe for next or previous beat."></canvas>
   <div id="try" class="zone" hidden><label for="len">tokens</label><input id="len" type="range" min="1" max="1024" value="1000"></div>
-  <section id="take" class="zone" hidden tabindex="-1"><ol id="ideas"></ol><div class="nav" id="tnav"></div></section>
+  <section id="take" class="zone" hidden tabindex="-1"><svg id="shelfpic" width="326" height="92" viewBox="0 0 326 92" role="img" aria-label="The KV cache shelf: 5 stored k, v rows reused, 1 new row computed; the new query reads all 6 rows."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5CD0B3"/></marker></defs><rect x="70" y="2" width="104" height="70" rx="6" fill="#F4D3450d" stroke="#F4D345" stroke-width="2"/><rect x="70" y="74" width="104" height="16" rx="5" fill="none" stroke="#5CD0B3" stroke-width="2"/><rect x="76" y="6" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="6" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="19" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="19" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="32" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="32" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="45" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="45" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="58" width="44" height="10" rx="3" fill="#B189FF" opacity=".55"/><rect x="124" y="58" width="44" height="10" rx="3" fill="#FF862F" opacity=".55"/><rect x="76" y="78" width="44" height="10" rx="3" fill="#B189FF"/><rect x="124" y="78" width="44" height="10" rx="3" fill="#FF862F"/><g stroke="#5CD0B3" stroke-width="1.8" marker-end="url(#ah)"><path d="M20 45 L70 11"/><path d="M20 45 L70 24"/><path d="M20 45 L70 37"/><path d="M20 45 L70 50"/><path d="M20 45 L70 63"/><path d="M20 45 L70 83"/></g><text x="4" y="51" fill="#5CD0B3" font-size="18" font-weight="800">q</text><text x="180" y="26" fill="#F4D345" font-size="15" font-weight="700">stored: reused</text><text x="180" y="54" fill="#5CD0B3" font-size="14" font-weight="500">q reads all 6</text><text x="180" y="88" fill="#5CD0B3" font-size="15" font-weight="700">new: computed</text></svg><ol id="ideas"></ol><div class="nav" id="tnav"></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -104,7 +106,7 @@ const STEPS = [
     { dur: 6, say: () => `Not saved: each pass, the newest ${QW} still reads every stored row. Summed: ${B('k-q', '500,500')}, cache or not.`, f: () => `counts the newest ${QW}'s reads only: not total work or memory traffic` },
   ] },
   { id: 'memory', name: 'Memory cost', beats: [
-    { dur: 6, say: () => `The price is memory. One token stores ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small: ${B('k-w', size(PER_TOK))}.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 12 heads × 64 × 2 bytes (fp16) = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
+    { dur: 6, say: () => `The price is memory. A token keeps one ${KW}, ${VW} row per layer: ${size(PER_TOK / LAYERS)}. 12 layers: ${B('k-w', size(PER_TOK))}.`, f: () => `2 × 12 × 64 × 2 bytes = ${int(PER_TOK / LAYERS)} per layer<br>× 12 layers = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
     { dur: 5, say: () => `Each token adds one ${size(PER_TOK)} column. 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}, ${KW} and ${VW} only` },
     { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. Shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}<br>${int(PER_TOK)} = 12 × 2 × 12 × 64 × 2` },
   ] },
@@ -232,7 +234,7 @@ const DRAW = {
       else {
         rows[5] = { a: ease(lin(t, .05, .2)), color: TEAL };
         for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); if (t >= at) { right[i] = i < 5 ? ['redone', RED] : ['new', TEAL]; total++; } }
-        label = [`this pass: ${total} rows · total ${5 + total}`, YELLOW, 1]; ly = 6;
+        label = [`this pass: ${total} rows · run 1: ${5 + total}`, YELLOW, 1]; ly = 6;
       }
     } else { // a separate toy run: one decode pass after another, from one token
       const { n, u } = genAt(b, t);
@@ -243,11 +245,11 @@ const DRAW = {
         if (times > 0) right[i] = ['×' + times, YELLOW];
         if (u >= at) total++;
       }
-      label = [`pass ${n}: ${n} token${n > 1 ? 's' : ''} · total ${total}`, YELLOW, 1]; ly = n;
+      label = [`pass ${n}/6 · run 2: ${total} rows so far`, YELLOW, 1]; ly = n;
     }
     const g = shelf({ rows, right });
-    head(g, ['prefill', 'decode', 'from 1 token'][b], YELLOW);
-    if (b === 2) { text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 }); text('last run: 5, then 6 = 11', g.kx + 4, g.y(6) + g.rowH / 2 + 28, 14, GREY, { align: 'left', weight: 500 }); }
+    head(g, ['run 1: prefill', 'run 1: decode', 'run 2: from “The” alone'][b], YELLOW);
+    if (b === 2) { text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 }); text('run 1: 5, then 6 = 11 rows', g.kx + 4, g.y(6) + g.rowH / 2 + 28, 14, GREY, { align: 'left', weight: 500 }); }
     text(label[0], g.kx + 4, g.y(ly) + g.rowH / 2 + 4, 16, label[1], { align: 'left', weight: 700, alpha: label[2] });
     toyLabel(ctx, DPR, texts);
   },
@@ -341,7 +343,7 @@ const DRAW = {
       for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, 15, WHITE, { align: 'right', alpha: fade });
       text('no cache', gx + gw / 2, top - 40, 16, RED, { weight: 800, alpha: fade });
       text('KV cache', gx2 + gw / 2, top - 40, 16, YELLOW, { weight: 800, alpha: fade * r2 });
-      let t1 = 0; const ca = b === 1 ? ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
+      let t1 = 0; const ca = b === 0 ? 0 : b === 1 ? ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
       for (let c = 0; c < N; c++) {
         const show = b === 0 ? ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
         text(String(c + 1), gx + (c + .5) * s, top - 14, 14, GREY, { alpha: fade });
@@ -356,16 +358,16 @@ const DRAW = {
       }
       text('= ' + t1, gx + gw / 2, base + 42, 17, RED, { weight: 800, alpha: fade });
       text('= 6', gx2 + gw / 2, base + 42, 17, YELLOW, { weight: 800, alpha: fade * ca });
-      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v computed', 14, 500) / 2 + 12;
+      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v row, one layer', 14, 500) / 2 + 12;
       cell(lx - 26, ly - s / 2 + 2, fade, 0);
-      text('one token’s k, v computed', lx, ly, 14, GREY, { align: 'left', weight: 500, alpha: fade });
+      text('one token’s k, v row, one layer', lx, ly, 14, GREY, { align: 'left', weight: 500, alpha: fade });
       text('grey: reused from the cache', SW / 2, ly + 22, 14, GREY, { weight: 500, alpha: fade * cut });
     }
     if (b >= 2) { // real scale, 1,000 tokens: rows computed (b 2), then rows read (b 3); bars drawn to scale
       const a = b === 2 ? ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = SH * .3, y2 = SH * .52, y3 = SH * .8;
       const full = w * (b === 2 ? ease(lin(t, .35, .8)) : 1), r = b === 3 ? ease(lin(t, .1, .6)) : 0;
       text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', SW / 2, 22, 15, WHITE, { weight: 700, alpha: a });
-      text('toy run (6 tokens): 21 vs 6 rows', SW / 2, 46, 14, GREY, { weight: 500, alpha: a });
+      text('one layer · toy run (6 tokens): 21 vs 6 rows', SW / 2, 46, 14, GREY, { weight: 500, alpha: a });
       text('no cache', x, y1 - 26, 16, RED, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 26, 16, RED, { align: 'right', weight: 700, alpha: a });
       ctx.globalAlpha = a; rr(x, y1 - 10, Math.max(3, full), 20, 5); ctx.fillStyle = RED; ctx.fill();
       text('KV cache', x, y2 - 26, 16, YELLOW, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 26, 16, YELLOW, { align: 'right', weight: 700, alpha: a });
@@ -382,7 +384,7 @@ const DRAW = {
   },
   memory(b, t) {
     // the wall: x = tokens (to scale, up to GPT-2's 1,024), y = 12 layers, each a k strip over a v strip
-    const labW = 70, x0 = labW, xEnd = SW - 20, T = 64, Bt = SH - (b === 2 && !L.desk ? 56 : 0) - 46 /* phones: the slider sits on the stage */, sh = (Bt - T) / LAYERS;
+    const labW = 70, x0 = labW, xEnd = SW - 20, T = b ? 84 : 64, Bt = SH - (b === 2 && !L.desk ? 56 : 0) - 46 /* phones: the slider sits on the stage */, sh = (Bt - T) / LAYERS;
     const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, ease(lin(t, .1, .8)))) : len();
     const col = 40, full = xEnd - x0, w = b === 0 ? col : Math.max(1, full * nTok / CTX);
     const a0 = ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
@@ -405,11 +407,14 @@ const DRAW = {
       const ko = { align: 'left', weight: 700, alpha: la };
       text('k: 12 heads × 64 = 768 numbers', lx, T + sh / 4, 14, PURPLE, ko) || text('k: 12 heads × 64 = 768', lx, T + sh / 4, 14, PURPLE, ko);
       text('v: 768 numbers', lx, Bt - sh / 4, 14, ORANGE, { align: 'left', weight: 700, alpha: la });
-      text('× 12 layers', lx, (T + Bt) / 2 - 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
-      text('× 2 bytes each (fp16)', lx, (T + Bt) / 2 + 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
+      ctx.globalAlpha = la; ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, T - 2, col + 6, sh + 3); ctx.globalAlpha = 1; // one layer = one k, v row
+      text('1 layer: 1 k, v row', lx, T + sh * 2.2, 15, YELLOW, { align: 'left', weight: 700, alpha: la });
+      text(`= ${int(PER_TOK / LAYERS)} bytes (fp16)`, lx, T + sh * 2.2 + 24, 15, YELLOW, { align: 'left', weight: 700, alpha: la });
+      text('× 12 layers', lx, (T + Bt) / 2 + 30, 15, WHITE, { align: 'left', weight: 600, alpha: la });
     }
     const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, 17, 800), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
-    text(lab, lx, T - 22, 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .15, .35)) : 1 });
+    text(lab, lx, T - (b ? 40 : 22), 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .15, .35)) : 1 });
+    if (b) text(`${int(nTok)} × ${size(PER_TOK)} per token`, lx, T - 16, 14, GREY, { align: 'right', weight: 500 });
     toyLabel(ctx, DPR, texts, 'GPT-2 small · fp16 · 1 sequence');
   },
   takeaways() {},
