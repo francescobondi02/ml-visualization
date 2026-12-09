@@ -18,19 +18,8 @@ a,button{cursor:pointer}
 #try[hidden]{display:none}
 #try input{flex:1;height:44px;margin:0;accent-color:#B189FF;cursor:pointer}
 #app sub{font-size:15px;line-height:0}
-#take{padding:10px 16px;overflow:hidden;display:flex;flex-direction:column;gap:10px;align-items:center}
-#take[hidden]{display:none}
-#take:focus{outline:none}
-#take>*{width:100%;max-width:960px}
-#take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
-#take li a{color:var(--accent)}
-#take ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;counter-reset:k}
-#take li{display:flex;gap:10px;align-items:flex-start;font:500 15px/1.4 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
-#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:var(--accent)}
-#take .nav{display:flex;flex-wrap:wrap;gap:10px}
-#take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 15px/1.2 system-ui,sans-serif;box-sizing:border-box}
-#take .nav span{border-style:dashed;color:var(--mute)}
-@media (max-height:500px){#take{gap:6px;padding:6px 16px}#take ol{gap:6px}#take li{padding:5px 10px;line-height:1.35}}
+@media (max-height:500px){#take .fig{display:none}} /* phone landscape: no room for the recap picture next to four cards */
+@media (max-height:760px){#take .nav{display:none}} /* small phones: the picture keeps its room; Back still leads back */
 </style>
 </head>
 <body class="shell">
@@ -40,7 +29,7 @@ a,button{cursor:pointer}
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Animated picture. Swipe for next or previous beat."></canvas>
   <div id="try" class="zone" hidden><label for="len">tokens</label><input id="len" type="range" min="1" max="1024" value="1000"></div>
-  <section id="take" class="zone" hidden tabindex="-1"><h2>Takeaways</h2><ol id="ideas"></ol><div class="nav" id="tnav"></div></section>
+  <section id="take" class="zone take" hidden tabindex="-1" aria-label="Takeaways"><h2>Takeaways</h2><ol id="ideas"></ol><figure class="fig"><canvas id="shelf" aria-label="The KV cache: 5 stored rows reused, 1 new row computed, the new query reads all 6"></canvas></figure><div class="nav" id="tnav"></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -95,7 +84,7 @@ const STEPS = [
     { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the <b>KV cache</b>. Each layer has its own.`, f: () => `KV cache = stored keys and values<br>stored: 5 rows of ${KW} and ${VW}, in each layer` },
     { dur: 5, say: () => `New token ${MAT}: compute only its ${QW} (query), ${KW} and ${VW}. Store ${KW}, ${VW}; ${QW} is used now, not stored.`, f: () => `${QW}: what it looks for<br>computed this pass: <b>1</b> row, not 6` },
     { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-w', fmt(s))).join(', ')}` },
-    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))} (rounded)` },
+    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))}${PSUM === 100 ? '' : `<br>weights rounded: shown, they add to ${PSUM}%; unrounded, to 100%`}` },
   ] },
   { id: 'work', name: 'Work saved', beats: [
     { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
@@ -117,7 +106,7 @@ const IDEAS = [
   `Memory per token = layers × 2 × KV heads × head width × bytes per number. Fewer KV heads: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH ----------
-const PORT = (W, H) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 384], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] });
+const PORT = (W, H, ch) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }); // ch: the tallest caption
 const LAND = (W, H) => ({ W, H, top: [0, 0, W, 48], stage: [0, 48, W - 320, H - 48], chips: [250, 0, W - 360, 48], cap: [W - 320, 48, 320, H - 128], bar: [W - 320, H - 80, 320, 80] });
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
@@ -134,7 +123,8 @@ function topChips(land, W) {
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh, desk = deskOn(vw, vh);
-  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh); }
+  const says = STEPS.flatMap(s => s.beats.map(b => b.say()));
+  if (desk) L = deskZones(vw, vh, says, true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh, capH(vw, says)); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // STYLE.md section 4
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
@@ -153,20 +143,8 @@ function layout() {
 let texts = [];
 ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
-// Draw text only if its whole box fits the stage (subStr: a subscript, as in q_mat); recorded like INK text.
-function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '' } = {}) {
-  if (alpha < .05) return 0;
-  ctx.font = INK.font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .75);
-  ctx.font = INK.font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
-  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
-  if (!inside(box, [0, 0, SW, SH])) return 0;
-  ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.font = INK.font(px, weight); ctx.fillText(str, x0, y);
-  if (subStr) { ctx.font = INK.font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .3); }
-  ctx.globalAlpha = 1;
-  ctx.rec(str + subStr, box, Math.min(px, sp), 'label');
-  return w;
-}
+// INK.text, drawn only if its whole box fits the stage; returns its width (0 when not drawn)
+const text = (str, x, y, px, color, o = {}) => INK.text(ctx, str, x, y, px, color, { fit: [0, 0, SW, SH], ...o })?.[2] || 0;
 const tw = (s, px, w = 650) => { ctx.font = INK.font(px, w); return ctx.measureText(s).width; };
 // a vector as a row of number cells (INK.cell): fill = sign, outline = role color; numbers when the slot is wide enough
 const vecCells = (x, yc, v, cw, h, color, alpha = 1) => v.forEach((val, j) => INK.cell(ctx, x + j * cw, yc - h / 2, cw, h, val, { outline: color, alpha, vmax: VMAX }));
@@ -198,7 +176,7 @@ function shelf({ rows, right = [], cache = 0, cacheRows = 5, q = 0 }) {
   right.forEach((r, i) => r && text(r[0], g.rx, g.yc(i), INK.T.label, r[1], { align: 'left', alpha: r[2] ?? 1, weight: 700 }));
   if (q > 0) {
     const yc = g.qy + h / 2;
-    text('q', g.kx - 10, yc, INK.T.label, C.q, { align: 'right', alpha: q, weight: 700, subStr: 'mat' });
+    text('q', g.kx - 10, yc, INK.T.label, C.q, { align: 'right', alpha: q, weight: 700, sub: 'mat' });
     vecCells(g.kx, yc, Q[N - 1], g.cw, h, C.q, q);
   }
   return g;
@@ -245,7 +223,7 @@ const DRAW = {
     if (b === 1) rows[1].glow = rows[5].glow = 1;
     const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 30, y3 = g.qy + 54;
     if (b === 0) { // cat's key, written out from both passes
-      text('k', g.kx - 10, (y1 + y2) / 2, INK.T.label, C.k, { align: 'right', weight: 700, subStr: 'cat', alpha: lin(t, .55, .7) });
+      text('k', g.kx - 10, (y1 + y2) / 2, INK.T.label, C.k, { align: 'right', weight: 700, sub: 'cat', alpha: lin(t, .55, .7) });
       text('pass 1: ' + nums(K[1]), g.kx, y1, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .55, .7)) });
       text('pass 2: ' + nums(K[1]), g.kx, y2, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .7, .85)) });
     } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (grey: masked)
@@ -263,7 +241,7 @@ const DRAW = {
       }
       text('“cat” cannot read “mat”', g.kx, y1, INK.T.num, C.mute, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
       text('“mat” reads itself and “cat”', g.kx, y2, INK.T.num, C.q, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
-      text('k', g.kx - 10, y3, INK.T.label, C.k, { align: 'right', weight: 700, subStr: 'cat' });
+      text('k', g.kx - 10, y3, INK.T.label, C.k, { align: 'right', weight: 700, sub: 'cat' });
       text('stays ' + nums(K[1]), g.kx, y3, INK.T.num, C.k, { align: 'left', weight: 700 });
     }
     toyLabel(ctx, DPR, texts);
@@ -288,7 +266,7 @@ const DRAW = {
       text('read: all 6', g.rx, yq, INK.T.label, C.q, { align: 'left', weight: 700, alpha: lin(t, .8, .9) });
     } else { // scores fade out, weights fade in; weights × values, summed down a bus into one output z below the shelf
       const wmax = Math.max(...A), bw = g.rightW - 46, mo = INK.ease(lin(t, .18, .32)), mo0 = 1 - lin(t, .04, .16), m = INK.ease(lin(t, .4, .65)), xb = g.vx + 3 * g.cw + 6;
-      colHead(g, 'score', mo0); colHead(g, 'weight', mo);
+      colHead(g, 'score', mo0); if (PSUM === 100 || !colHead(g, 'weight, rounded', mo)) colHead(g, PSUM === 100 ? 'weight' : 'weight ≈', mo); // the rounded percentages add to 99%
       for (let i = 0; i < N; i++) {
         const y = g.yc(i), bl = Math.max(2, bw * A[i] / wmax);
         text(fmt(SC[i]), g.rx, y, INK.T.label, C.w, { align: 'left', weight: 700, alpha: mo0 });
@@ -430,7 +408,6 @@ function setCaption() {
 function go(st, b = 0, q = 0) {
   const changed = st !== step; step = clamp(st, 0, STEPS.length - 1); beat = clamp(b, 0, beats().length - 1); p = still() ? 1 : q;
   chips.forEach((c, i) => i === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current'));
-  const c = chips[step], bar = $('chips'); bar.scrollLeft = c.offsetLeft - (bar.clientWidth - c.offsetWidth) / 2;
   if (changed) history.replaceState(null, '', '#step-' + STEPS[step].id);
   if (still()) playing = false;
   if (STEPS[step].id === 'takeaways') $('take').focus({ preventScroll: true });
@@ -480,6 +457,28 @@ cv.addEventListener('pointerup', e => {
 
 // ---------- takeaways and the next topic ----------
 $('ideas').innerHTML = IDEAS.map(s => `<li><span>${s}</span></li>`).join('');
+// recap picture: the shelf once more. 5 stored rows reused, the new row computed, the new query reads all 6 (logical px, scale 1)
+function shelfFig() {
+  const c = $('shelf'), g = c.getContext('2d'), dpr = devicePixelRatio || 1, w = 352, rh = innerHeight < 800 ? 19 : 22, top = 34, h = top + 7 * rh + 14, cw = 22;
+  c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const kx = 58, vx = kx + 3 * cw + 8, rx = vx + 3 * cw + 28, yc = i => top + (i + .5) * rh, qy = top + 6 * rh + 14;
+  const T = (s, x, y, col, o = {}) => INK.text(g, s, x, y, 14, col, { weight: 600, ...o });
+  T('k', kx + 1.5 * cw, 14, C.k, { weight: 700 }); T('v', vx + 1.5 * cw, 14, C.v, { weight: 700 });
+  INK.rr(g, kx - 5, top - 2, vx + 3 * cw - kx + 10, 6 * rh + 4, 8); g.fillStyle = '#ffffff0a'; g.fill(); g.strokeStyle = INK.rgba(C.fg, .6); g.lineWidth = 1.5; g.stroke();
+  for (let i = 0; i < N; i++) {
+    const on = i === N - 1;
+    T(TOK[i], kx - 10, yc(i), on ? C.q : C.fg, { align: 'right' });
+    [[kx, K[i], C.k], [vx, V[i], C.v]].forEach(([x, v, col]) => v.forEach((val, j) => INK.cell(g, x + j * cw, yc(i) - rh / 2 + 1, cw, rh - 2, val, { outline: col, vmax: VMAX })));
+  }
+  g.strokeStyle = C.mute; g.lineWidth = 1.5; g.beginPath(); g.moveTo(rx - 13, top + 3); g.lineTo(rx - 8, top + 3); g.lineTo(rx - 8, top + 5 * rh - 3); g.lineTo(rx - 13, top + 5 * rh - 3); g.stroke(); // ] the 5 stored rows
+  T('stored: reused', rx, yc(2), C.fg, { align: 'left' });
+  T('new: computed', rx, yc(5), C.q, { align: 'left', weight: 700 });
+  T('q', kx - 10, qy, C.q, { align: 'right', weight: 700, sub: 'mat' });
+  Q[N - 1].forEach((val, j) => INK.cell(g, kx + j * cw, qy - rh / 2 + 1, cw, rh - 2, val, { outline: C.q, vmax: VMAX }));
+  INK.wire(g, vx + 3 * cw + 10, qy, vx + 3 * cw + 10, top + 4, { color: C.q, alpha: .9 });
+  T('reads all 6 rows', rx, qy, C.q, { align: 'left', weight: 700 });
+}
+shelfFig(); addEventListener('resize', shelfFig);
 {
   const { prev, next, upcoming } = topicNeighbors('kv-cache'), a = (href, txt) => `<a href="${href}">${txt}</a>`;
   $('tnav').innerHTML = [!next && upcoming && `<span>Up next: ${upcoming.title} (coming later)</span>`, // the next lesson is the thumb bar's main button

@@ -35,18 +35,13 @@ a{color:var(--accent)}
 .desk #acts .r{display:flex;gap:8px}
 #cap #acts{position:static;justify-content:flex-start}
 #cap #acts .r{display:contents}
-#cap .head #dots{margin-left:auto}
-#cap .head #beatname{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#cap .head #why{display:flex;text-transform:none;letter-spacing:0}
-#cap .head #why:has(.f:empty){display:none}
-#cap .head #why summary{min-height:44px;margin:-15px -8px -15px 0;box-sizing:border-box;display:flex;align-items:center}
-@media (max-width:480px){#acts .long,#cap #why summary span{display:none}}
+@media (max-width:480px){#acts .long{display:none}}
 </style>
 </head>
 <body class="shell">
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap">Introduction</span> ›</span><h1 id="ttl">The whole model: a tour</h1></span><span class="sp"></span><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1 id="ttl">The whole model: a tour</h1></span><span class="sp"></span><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Tour steps"></nav>
   <main id="stage" class="zone">
     <canvas id="c" aria-label="Animated diagram of a transformer predicting the next token"></canvas>
@@ -56,7 +51,7 @@ a{color:var(--accent)}
   </main>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <div id="acts" class="zone"><button id="focus" title="This step slowly, close up (F)">⤢ Close up</button><span class="r"><span id="more"></span><button id="gen" hidden></button></span></div>
-  <nav id="bar" class="zone"><button id="back" aria-label="Back">‹ Back</button><button id="play">↺ Replay</button><button id="next">Next step ›</button></nav>
+  <nav id="bar" class="zone" data-end="Start lesson"><button id="back" aria-label="Back">‹ Back</button><button id="play">↺ Replay</button><button id="next">Next step ›</button></nav>
 </div>
 <script src="topics.js"></script>
 <script src="shell.js"></script>
@@ -598,8 +593,6 @@ function ui() {
   $('#gen').innerHTML = k >= CONT.length && !running ? '↺ Start over' : 'Generate<span class="long">&nbsp;next token</span>';
   $('#gen').disabled = running;
 }
-// the tour's last step leads into the first lesson: shell.js adds that link (#nextlesson); the tour names it "Start lesson"
-function startLink() { const a = $('#nextlesson'), n = topicNeighbors('tour').next; if (!a || !n) return; a.innerHTML = `<b>Start lesson ›</b><small>${n.title}</small>`; a.setAttribute('aria-label', 'Start lesson: ' + n.title); }
 
 // ---------- layout: the lesson shell (STYLE.md 1). Zones in CSS px; only the pictures scale (S), inside a logical frame SW × SH
 const app = $('#app');
@@ -634,10 +627,7 @@ function layout() {
   deskOff();
   if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); LZ.acts = [LZ.why[0], LZ.why[1] - 1, LZ.why[2], LZ.why[3]]; }
   else {
-    // phones: "Why? · math" is a button in the actions row (the last line of the caption card); it opens above the card,
-    // as on laptops, so the card stays short and the picture keeps its room
-    const why = Object.assign(document.createElement('details'), { id: 'why', innerHTML: '<summary>Why?<span> · math</span></summary>' });
-    why.append($('#formula')); $('#dots').after(why); $('#cap').append($('#acts'));   // in the caption head, after the beat dots
+    $('#cap').append($('#acts'));   // phones: extra actions are the last line of the caption card; "Why? · math" is in its head (shell.js deskOff)
     if (land) { const R = H < 560 ? 330 : 400, bar = 84; LZ = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 300, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] }; }
     else { const ch = phoneCapH(W); LZ = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - ch - 84], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; }
   }
@@ -1309,7 +1299,7 @@ function openFocus(s = Math.min(step, 7), at = 0, run = true) {
 }
 function closeFocus() {
   if (!FON) return; FON = false; fRun = false;
-  $('#chap').textContent = 'Introduction'; $('#ttl').textContent = 'The whole model: a tour'; $('#close').setAttribute('aria-label', 'Close, back to home');
+  $('#chap').textContent = crumbOf('tour'); $('#ttl').textContent = 'The whole model: a tour'; $('#close').setAttribute('aria-label', 'Close, back to home');
   cv.hidden = hitBox.hidden = $('#focus').hidden = false; fcv.hidden = true;
   layout(); setCaption(); dirty = true; $('#focus').focus(); setHash();
 }
@@ -1350,10 +1340,10 @@ function frame() {
   requestAnimationFrame(frame);
 }
 for (const c of [g, fctx]) c.rec = (s, [x, y, w, h], px, kind) => { const r = c.canvas.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };   // every INK text, client px, for the checks
+$('#chap').textContent = crumbOf('tour');
 addEventListener('resize', layout); document.fonts?.ready.then(layout);   // the caption card is measured with the real font
 layout();
 if (!route()) { setCaption(); start(STEPS[0].dur); }
-if (document.readyState == 'loading') document.addEventListener('DOMContentLoaded', () => queueMicrotask(startLink)); else queueMicrotask(() => queueMicrotask(startLink));
 requestAnimationFrame(frame);
 // for checks and screenshots
 window.tour = { get step() { return step; }, get k() { return k; }, get beat() { return fb; }, get beats() { return FOCUS[fs].beats.length; }, get running() { return running; }, get beatRunning() { return fRun; }, get focusOn() { return FON; }, get fp() { return fProg; }, get texts() { return texts; }, get S() { return S; }, get frame() { return { W: FW, H: FH }; },

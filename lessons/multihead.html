@@ -19,23 +19,9 @@ a{cursor:pointer}
 #hot button{position:absolute;pointer-events:auto;background:none;border:0;border-radius:10px;padding:0;cursor:pointer;touch-action:manipulation}
 #hot button:focus-visible{outline:2px solid #F4D345;outline-offset:2px}
 #stage{display:block;cursor:default}
-#take{display:none;padding:6px 14px;overflow:hidden;flex-direction:column;gap:6px}
-#take.on{display:flex}
-#take ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;counter-reset:k}
-#take.wide ol{grid-template-columns:1fr 1fr}
-#take li{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
-#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:var(--accent)}
-#take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
-#take .qz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:500 15px/1.35 system-ui,sans-serif}
-#take .qz button{min-height:44px;min-width:56px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
-#take .qz button:not([class]){color:#F2F2F2}
-#take .qz button:hover{background:#ffffff2e}
-#take .qz button:active{transform:translateY(1px);box-shadow:none}
-#take .qz button[aria-pressed=true]{background:#ffffff40}
-#take .qz button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #app sub{font-size:14px;line-height:0}
 .nw{white-space:nowrap}
-#minis{display:grid;gap:4px}
+#minis{display:grid;gap:4px;width:100%;max-width:520px}
 #minis[hidden]{display:none}
 #minis .mb{display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif}
 #minis .mb>b{flex:none;white-space:nowrap}
@@ -50,14 +36,14 @@ a{cursor:pointer}
   <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
   <canvas id="stage" class="zone" aria-label="Animated picture for this step. Swipe for next or previous beat."></canvas>
   <div id="hot" class="zone"></div>
-  <section id="take" class="zone" aria-label="Takeaways"><h2>Takeaways</h2><ol>
+  <section id="take" class="zone take" aria-label="Takeaways" hidden><h2>Takeaways</h2><ol>
     <li><span>One head: one set of <b class="k-w">weights</b> (100%), one mix.</span></li>
     <li><span><b class="k-h1">Head 1</b> and <b class="k-h2">head 2</b> split the width: own columns of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, same total.</span></li>
     <li><span>Head outputs join side by side; then <b class="k-out">W<sub>O</sub></b> mixes them.</span></li>
     <li><span>Same Q/K/V numbers and score multiplications; one softmax per head.</span></li>
-  </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span id="qres" aria-live="polite"></span></div>
-  <div id="minis" hidden></div>
-  <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span id="qres2" aria-live="polite"></span></div></section>
+  </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span class="fb" id="qres" aria-live="polite"></span></div>
+  <figure class="fig" id="minis" hidden></figure>
+  <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span class="fb" id="qres2" aria-live="polite"></span></div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -123,7 +109,7 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   else if (land) { // steps in the top bar; stage on the left, caption + controls on the right
     const R = H < 560 ? 330 : 400, bar = 84;
     L = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] };
-  } else L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 196 - 84], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] };
+  } else { deskOff(); const ch = capH(W, STEPS.flatMap(s => s.beats.map(b => b.say()))); L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; } // ch: the tallest caption
   if (!desk) deskOff();
   app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w, h] = L.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // laptop: a flatter frame, scaled up
@@ -134,31 +120,16 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   L.port = !desk && !land; // portrait: the takeaways also take the caption's room (the caption hides on that step)
   Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: (L.port ? L.cap[1] + L.cap[3] - y : h) + 'px' });
   topChips(land && !desk, L.W);
-  $('take').classList.toggle('wide', w > 1.3 * h); DPR = devicePixelRatio || 1;
+  DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.stage[2] * DPR); cv.height = Math.round(L.stage[3] * DPR);
-  $('cap').style.visibility = STEPS[step].id === 'recap' && L.port ? 'hidden' : '';
+  $('cap').style.visibility = STEPS[step].id === 'takeaways' && L.port ? 'hidden' : '';
   render();
 }
 
 // ---------- drawing primitives (shapes from draw.js); every text box is recorded (client px) for the checker ----------
 let texts = [], hits = [];
-ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); }; // INK (draw.js) text boxes, same records as text()
+ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); }; // INK (draw.js) text boxes, same records as INK.text(ctx, )
 const font = INK.font, rr = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
-// INK.text plus a subscript (x_the, W_Q) and an optional background patch
-function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '', bg = false, kind = 'label' } = {}) {
-  if (alpha < .05) return 0;
-  ctx.font = font(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .72);
-  ctx.font = font(sp, weight); const w = w1 + (subStr ? ctx.measureText(subStr).width + 1 : 0), h = px * 1.2;
-  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  ctx.globalAlpha = alpha;
-  if (bg) { rr(x0 - 4, y - h / 2, w + 8, h, 6); ctx.fillStyle = C.bg; ctx.fill(); }
-  ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.font = font(px, weight); ctx.fillText(str, x0, y);
-  if (subStr) { ctx.font = font(sp, weight); ctx.fillText(subStr, x0 + w1 + 1, y + px * .32); }
-  ctx.globalAlpha = 1;
-  ctx.rec(str + subStr, [x0, y - h / 2, w, h], Math.min(px, subStr ? sp : px), kind);
-  return w;
-}
 // a vector as a row of cells (INK.cell, draw.js), numbers inside when there is room; outline per cell (lane colors)
 function cells(cx, cy, v, cs, { alpha = 1, outline, gap = 0, gapAt = -1, nums = true, ch = cs } = {}) { // ch: cell height (cs is the width)
   const n = v.length, x0 = cx - (n * cs + (gapAt >= 0 ? gap : 0)) / 2, out = [];
@@ -195,7 +166,7 @@ function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
   for (let [s, x, ly] of lab) {
     ctx.font = font(15, 700); const w2 = ctx.measureText(s).width / 2 + 6;
     while (put.some(([px, py, pw]) => Math.abs(px - x) < pw + w2 && Math.abs(py - ly) < 20)) ly -= dir * 4;
-    put.push([x, ly, w2]); text(s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 700 });
+    put.push([x, ly, w2]); INK.text(ctx, s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 700 });
   }
 }
 function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0) {
@@ -205,8 +176,8 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
     const x = lerp(xs[j] - v * bw / 2, bx + acc * bw, u), yy = lerp(y0, by, u), sw = v * bw;
     INK.bar(ctx, x + 1, yy, Math.max(2, sw - 2), rgba(color, .3 + .6 * Math.min(1, v / .4)), { alpha: lin(t, 0, .15) });
     ctx.font = font(14, 700); const full = `${TOK[j]} ${pct(v)}`, la = lin(u, .8, 1);
-    if (leaders && ctx.measureText(full).width + 8 < sw) text(full, x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
-    else if (ctx.measureText(TOK[j]).width + 8 < sw && !leaders) text(TOK[j], x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
+    if (leaders && ctx.measureText(full).width + 8 < sw) INK.text(ctx, full, x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
+    else if (ctx.measureText(TOK[j]).width + 8 < sw && !leaders) INK.text(ctx, TOK[j], x + sw / 2, yy, 14, C.bg, { alpha: la, weight: 700 });
     else if (leaders && v >= minLead) out.push([full, x + sw / 2, yy]);
     acc += v;
   });
@@ -216,7 +187,7 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
   for (let i = lx.length - 1; i >= 0; i--) lx[i] = Math.min(lx[i], i === lx.length - 1 ? SW - 4 - ws[i] / 2 : lx[i + 1] - (ws[i] + ws[i + 1]) / 2 - 8);
   out.forEach(([s, x, yy], i) => {
     const ly = yy + d * 32; ctx.globalAlpha = la; ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yy + d * 13); ctx.lineTo(lx[i], ly - d * 9); ctx.stroke(); ctx.globalAlpha = 1;
-    text(s, lx[i], ly, 14, color, { alpha: la, weight: 700 });
+    INK.text(ctx, s, lx[i], ly, 14, color, { alpha: la, weight: 700 });
   });
   brace(bx - 3, by - 13, bw + 6, 26, '100%', color, lin(t, .75, 1), below, color);
 }
@@ -224,7 +195,7 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
 function brace(x, y, w, h, label, color, alpha, below = false, lc = C.fg) {
   if (alpha < .05) return;
   INK.bracket(ctx, x, y, w, h, color, { alpha });
-  text(label, x + w / 2, below ? y + h + 16 : y - 16, INK.T.label, lc, { alpha, weight: 700 });
+  INK.text(ctx, label, x + w / 2, below ? y + h + 16 : y - 16, INK.T.label, lc, { alpha, weight: 700 });
 }
 
 // ---------- the lesson: steps of beats. draw(Bt) gets Bt(i) = progress of beat i (1 once passed, 0 before) ----------
@@ -248,7 +219,7 @@ const STEPS = [
     if (Bt(1) <= 0) return;
     bar100(xs, y + 30, by, sp * 5 - 16, ONE, C.w, Bt(1), true, true);
     const shown = ONE.reduce((s, v) => s + Math.round(v * 100), 0);
-    if (shown !== 100) text(`labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, C.mute, { alpha: lin(Bt(1), .8, 1), weight: 500 });
+    if (shown !== 100) INK.text(ctx, `labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, C.mute, { alpha: lin(Bt(1), .8, 1), weight: 500 });
   } },
   { id: 'patterns', name: 'Two patterns', beats: [
     { say: () => `${B('k-h1', 'Head 1')} compares the ${B('k-q', 'query')} of “the” with each word's ${B('k-k', 'key')}. Most goes to “cat”.`, f: () => `“cat”: q·k = ${dotEq(SC[0].qh, 'k-q', SC[0].kh, 'k-k', SC[0].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[0].d / Math.SQRT2)}` },
@@ -281,39 +252,39 @@ const STEPS = [
     const yx = 96 + cs / 2, yq0 = yx + cs + 44, yq = lerp(yq0, yx, m), ym = (yx + yq0) / 2; // beat 3: the split q (with k, v) slides up into x's place
     const { xs } = tokens(ty, { alpha: .9 * fo });
     INK.wire(ctx, xs[QI], ty + 20, cx + 2 * cs + 6, yx - cs / 2 - 2, { color: C.q, alpha: .5 * fo });
-    text('x', cx - 2 * cs - 14, yx, 16, C.fg, { align: 'right', subStr: 'the', alpha: fo, weight: 700 });
+    INK.text(ctx, 'x', cx - 2 * cs - 14, yx, 16, C.fg, { align: 'right', sub: 'the', alpha: fo, weight: 700 });
     cells(cx, yx, X0[QI], cs, { alpha: fo });
     brace(cx - 2 * cs - 4, yx - cs / 2, 4 * cs + 8, cs, 'width 4', C.fg, lin(Bt(0), .1, .4) * fo);
     const qa = lin(Bt(0), .3, .7), g = 26 * ease(lin(Bt(1), .1, .5)), x0 = cx - 2 * cs - g / 2, t1 = lin(Bt(1), .1, .5);
     INK.wire(ctx, cx, yx + cs / 2 + 6, cx, yq0 - cs / 2 - 6, { alpha: .5 * qa * fo });
-    const wq = text('× W', cx + 12, ym, 16, C.q, { align: 'left', subStr: 'Q', alpha: qa * fo, weight: 700 });
-    text('new list of 4', cx + 20 + wq, ym, 14, C.mute, { align: 'left', alpha: qa * fo, weight: 500 });
+    const wq = INK.text(ctx, '× W', cx + 12, ym, 16, C.q, { align: 'left', sub: 'Q', alpha: qa * fo, weight: 700 })?.[2] || 0;
+    INK.text(ctx, 'new list of 4', cx + 20 + wq, ym, 14, C.mute, { align: 'left', alpha: qa * fo, weight: 500 });
     // W_Q as a small 4 × 4 grid; its columns take the head colors when q is cut
     const gs = Math.min(9, (yq0 - yx - cs - 8) / 4), gx = cx - 12 - 4 * gs, gy = ym - 2 * gs;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { ctx.globalAlpha = qa * fo; rr(gx + j * gs + .5, gy + i * gs + .5, gs - 1, gs - 1, 2);
       ctx.fillStyle = rgba(C.q, .45 * (1 - t1)); ctx.fill(); ctx.fillStyle = rgba(HC[j >> 1], .75 * t1); ctx.fill(); }
     ctx.globalAlpha = 1;
-    text('q', x0 - 14, yq, 16, C.q, { align: 'right', subStr: 'the', alpha: qa, weight: 700 });
+    INK.text(ctx, 'q', x0 - 14, yq, 16, C.q, { align: 'right', sub: 'the', alpha: qa, weight: 700 });
     cells(cx, yq, Q[QI], cs, { alpha: qa, gap: g, gapAt: 2, outline: Bt(1) > .1 ? [H1, H1, H2, H2] : C.q });
     // one "width 4" bracket around q splits into two head brackets
     const yb = yq - cs / 2, s = lin(Bt(1), .45, .8);
     brace(cx - 2 * cs - 4, yb, 4 * cs + 8, cs, 'width 4', C.q, lin(Bt(0), .5, .9) * (1 - lin(Bt(1), .05, .3)), true);
     brace(x0 - 4, yb, 2 * cs + 8, cs, 'head 1', H1, s, true, H1);
     brace(x0 + 2 * cs + g - 4, yb, 2 * cs + 8, cs, 'head 2', H2, s, true, H2);
-    if (Bt(2) > 0) text('width 4', cx, yq - cs / 2 - 16, INK.T.label, C.fg, { alpha: lin(Bt(2), .35, .7), weight: 700 });
+    if (Bt(2) > 0) INK.text(ctx, 'width 4', cx, yq - cs / 2 - 16, INK.T.label, C.fg, { alpha: lin(Bt(2), .35, .7), weight: 700 });
     // keys and values of "the" split the same way; they travel with q and stay
     const c2 = 22, g2 = g * c2 / cs, kv = lin(Bt(1), .5, .9), yk = yq + cs / 2 + 47;
     [['k', 'key', C.k, K[QI], yk], ['v', 'value', C.v, V[QI], yk + 26]].forEach(([n, word, col, v, yy]) => {
       cells(cx, yy, v, c2, { alpha: kv, gap: g2, gapAt: 2, outline: [H1, H1, H2, H2], nums: false });
-      text(n, cx - 2 * c2 - g2 / 2 - 10, yy, 16, col, { align: 'right', subStr: 'the', alpha: kv, weight: 700 });
-      text(word, cx + 2 * c2 + g2 / 2 + 10, yy, 14, C.mute, { align: 'left', alpha: kv, weight: 500 });
+      INK.text(ctx, n, cx - 2 * c2 - g2 / 2 - 10, yy, 16, col, { align: 'right', sub: 'the', alpha: kv, weight: 700 });
+      INK.text(ctx, word, cx + 2 * c2 + g2 / 2 + 10, yy, 14, C.mute, { align: 'left', alpha: kv, weight: 500 });
     });
     if (Bt(2) <= 0) return;
     const n = 12, gg = 4, bw = SW - 40, w = (bw - gg * (n - 1)) / n, bh = 32, yG = yx + cs / 2 + 112;
     for (let i = 0; i < n; i++) {
       const x = 20 + i * (w + gg), a = lin(Bt(2), .5 + .025 * i, .65 + .025 * i); // the 12 heads appear one by one
       ctx.globalAlpha = a; rr(x, yG - bh / 2, w, bh, 5); ctx.fillStyle = rgba(C.q, .3); ctx.fill(); ctx.strokeStyle = rgba(C.q, .8); ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-      text(String(i + 1), x + w / 2, yG, 14, C.fg, { alpha: a, weight: 700 });
+      INK.text(ctx, String(i + 1), x + w / 2, yG, 14, C.fg, { alpha: a, weight: 700 });
     }
     brace(16, yG - bh / 2, bw + 8, bh, 'real GPT-2 small: 768 = 12 heads × 64', C.q, lin(Bt(2), .85, 1), true);
   } },
@@ -330,27 +301,27 @@ const STEPS = [
       const xl = cx - Wt / 2, xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
       const A = HEADS[h].A[QI], top = argmax(A), col = HC[h], rows = lin(sc, 0, .2) * al, sl = ease(lin(sc, .25, .75)), eqA = lin(sc, .8, .95) * al;
       if (wide) INK.label(ctx, `head ${h + 1}`, '', cx, 18, col, { alpha: al });
-      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => text(s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
+      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => INK.text(ctx, s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
       for (let j = 0; j < 5; j++) {
         const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
         if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
-        text(TOK[j], xT, y, 15, j === top ? col : C.fg, { alpha: rows, weight: 700 });
-        text(pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 700 });
-        text('×', xP + 31, y, 15, C.mute, { alpha: rows });
+        INK.text(ctx, TOK[j], xT, y, 15, j === top ? col : C.fg, { alpha: rows, weight: 700 });
+        INK.text(ctx, pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 700 });
+        INK.text(ctx, '×', xP + 31, y, 15, C.mute, { alpha: rows });
         cells(xV, y, v, c, { alpha: rows, outline: col, ch });
         if (sl <= 0) continue;
         const keep = .75 + .25 * (1 - lin(ad, .1, .3)), fly = ease(lin(ad, .1, .6));
         cells(lerp(xV, xR, sl), y, v.map((x, k) => lerp(x, pr[k], sl)), c, { alpha: rows * keep, outline: col, nums: false, ch }); // only the shade morphs
-        text(mulEq(A[j], v, pr), xE, y, 15, C.mute, { alpha: eqA });
-        pr.forEach((x, k) => text(fmt(x), xR + (k - .5) * c, y, 14, C.fg, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
+        INK.text(ctx, mulEq(A[j], v, pr), xE, y, 15, C.mute, { alpha: eqA });
+        pr.forEach((x, k) => INK.text(ctx, fmt(x), xR + (k - .5) * c, y, 14, C.fg, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
         if (fly > 0 && fly < 1) cells(xR, lerp(y, ys, fly), pr, c, { alpha: (1 - fly) * .9 * al, outline: col, nums: false, ch });
       }
       if (noZ) return;
       const la = lin(ad, .55, .85) * al;
       if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
       cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
-      text('z', xE - 2, ys, 16, col, { alpha: la, subStr: String(h + 1), align: 'right', weight: 700 });
-      text(`sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, C.mute, { alpha: la, weight: 600 });
+      INK.text(ctx, 'z', xE - 2, ys, 16, col, { alpha: la, sub: String(h + 1), align: 'right', weight: 700 });
+      INK.text(ctx, `sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, C.mute, { alpha: la, weight: 600 });
     };
     if (wide) { // laptop: head 1's table slides left and stays; head 2's fills in beside it
       table(0, lerp(SW / 2, SW / 2 - Wt / 2 - 25, ease(lin(b3, 0, .2))), Bt(0), Bt(1), 1);
@@ -364,7 +335,7 @@ const STEPS = [
     else if (b3 > 0) { shown = 1; table(0, SW / 2, 1, 1, 1 - lin(b3, 0, .12), true); al = lin(b3, .12, .24); table(1, SW / 2, lin(b3, .24, .6), lin(b3, .6, 1), al); }
     else table(0, SW / 2, Bt(0), Bt(1), 1);
     if (b3 > 0) { const o = 1 - shown, mv = tab ? 1 : ease(lin(b3, 0, .12)), zx = lerp(xR, xl + c + 20, mv);
-      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); text('z', zx - c - 8, ys, 16, HC[o], { subStr: String(o + 1), align: 'right', alpha: lin(mv, .7, 1), weight: 700 }); }
+      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); INK.text(ctx, 'z', zx - c - 8, ys, 16, HC[o], { sub: String(o + 1), align: 'right', alpha: lin(mv, .7, 1), weight: 700 }); }
     if (b3 >= 1) [0, 1].forEach(h => { const x = 10 + h * 84; // tabs: INK chips, the shown head "on" in its color
       INK.chip(ctx, `head ${h + 1}`, x + 38, 22, { w: 76, on: h === shown, color: HC[h] }); hits.push({ kind: 'tab', h, b: [x, 0, 76, 44] }); });
     else INK.label(ctx, `head ${shown + 1}`, '', 48, 22, HC[shown], { alpha: al });
@@ -376,10 +347,10 @@ const STEPS = [
   ], draw(Bt) {
     const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
     cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2] });
-    text('z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { subStr: '1', weight: 700 }); text('z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { subStr: '2', weight: 700 });
+    INK.text(ctx, 'z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { sub: '1', weight: 700 }); INK.text(ctx, 'z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { sub: '2', weight: 700 });
     const ja = lin(Bt(0), .7, 1) * (1 - lin(Bt(1), 0, .2));
     brace(cx - 2 * cs - 4, yc - cs / 2, 4 * cs + 8, cs, 'width 4', C.fg, ja, true);
-    text('just side by side: no mixing yet', cx, yc + cs / 2 + 40, 14, C.mute, { alpha: ja, weight: 500 });
+    INK.text(ctx, 'just side by side: no mixing yet', cx, yc + cs / 2 + 40, 14, C.mute, { alpha: ja, weight: 500 });
     if (Bt(1) <= 0) return;
     const yo = SH - cs / 2 - 64, y0 = yc + cs / 2 + 6, y1 = yo - cs / 2 - 6, X = j => cx + (j - 1.5) * cs;
     const wire = (i, j, m, color, width, alpha) => { if (m <= 0) return; const yy = lerp(y0, y1, m);
@@ -391,18 +362,18 @@ const STEPS = [
     // beat 2: four signed wires into out₁, each labelled with its W_O weight; they stay pinned
     const m1 = ease(lin(Bt(1), .05, .5)), wl = lin(Bt(1), .3, .5);
     for (let i = 0; i < 4; i++) wire(i, 0, m1, INK.sign(WOUT1[i]), 1.5 + 6 * Math.abs(WOUT1[i]), .4 + .6 * Math.abs(WOUT1[i]));
-    for (let i = 0; i < 4; i++) text('×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 15, INK.sign(WOUT1[i]), { alpha: wl, bg: true, weight: 700 });
-    text('line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, C.mute, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
-    text('× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, C.out, { align: 'right', subStr: 'O', alpha: lin(Bt(1), .2, .5), weight: 700 });
+    for (let i = 0; i < 4; i++) INK.text(ctx, '×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 15, INK.sign(WOUT1[i]), { alpha: wl, bg: true, weight: 700 });
+    INK.text(ctx, 'line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, C.mute, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
+    INK.text(ctx, '× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, C.out, { align: 'right', sub: 'O', alpha: lin(Bt(1), .2, .5), weight: 700 });
     const a1 = lin(Bt(1), .5, .7);
     cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: C.out });
     // label swap without motion: out₁ under its cell fades out, then out_the under the whole vector fades in
-    text('out', X(0), yo + cs / 2 + 16, 16, C.out, { subStr: '1', alpha: a1 * (1 - lin(Bt(2), .8, .87)), weight: 700 });
-    text('out', cx, yo + cs / 2 + 16, 16, C.out, { subStr: 'the', alpha: lin(Bt(2), .88, .95), weight: 700 });
+    INK.text(ctx, 'out', X(0), yo + cs / 2 + 16, 16, C.out, { sub: '1', alpha: a1 * (1 - lin(Bt(2), .8, .87)), weight: 700 });
+    INK.text(ctx, 'out', cx, yo + cs / 2 + 16, 16, C.out, { sub: 'the', alpha: lin(Bt(2), .88, .95), weight: 700 });
     const f3 = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '(−' : '') + Math.abs(r).toFixed(3) + (r < 0 ? ')' : ''); }, sum = P1.reduce((a, v) => a + v, 0);
     const terms = `out₁ = ${P1.map(f3).join(' + ')}`, tot = `= ${f3(sum)} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, oa = { alpha: lin(Bt(1), .7, .9), weight: 600 };
-    if (SW >= 480) text(`${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, C.fg, oa);
-    else text(`out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, C.fg, oa); // narrow phones: compact
+    if (SW >= 480) INK.text(ctx, `${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, C.fg, oa);
+    else INK.text(ctx, `out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, C.fg, oa); // narrow phones: compact
   } },
   { id: 'cost', name: 'Cost', beats: [
     { say: () => `One head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each: 48 learned numbers.`, f: () => `3 × 4 × 4 = 48 Q/K/V weights. W${sub('O')} (also 4 × 4) is left out; it is the same size either way.` },
@@ -411,11 +382,11 @@ const STEPS = [
   ], draw(Bt) {
     const c = Math.min(26, (SW - 40) / 17, (SH - 270) / 4), gap = 2 * c, sq = 4 * c, x0 = SW / 2 - (3 * sq + 2 * gap) / 2, y0 = 56, sp = 6 * ease(lin(Bt(1), .1, .5)), many = ease(lin(Bt(2), .1, .7));
     const tint = ease(lin(Bt(1), .1, .5)), ly = y0 + sq + 32;
-    const box = (x, y, w, h, title, a) => { if (a < .05) return; ctx.globalAlpha = a; rr(x, y, w, h, 10); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; text(title, x + 12, y, 14, C.mute, { align: 'left', alpha: a, bg: true, weight: 500 }); };
+    const box = (x, y, w, h, title, a) => { if (a < .05) return; ctx.globalAlpha = a; rr(x, y, w, h, 10); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1; INK.text(ctx, title, x + 12, y, 14, C.mute, { align: 'left', alpha: a, bg: true, weight: 500 }); };
     box(x0 - 12, y0 - 40, 3 * sq + 2 * gap + 24, ly - y0 + 80, 'real GPT-2 small, one block', lin(Bt(2), .5, .8));
     [['W', 'Q', C.q], ['W', 'K', C.k], ['W', 'V', C.v]].forEach(([t, s, col], m) => {
       const x = x0 + m * (sq + gap);
-      text(t, x + sq / 2, y0 - 18, 16, col, { subStr: s, weight: 700 });
+      INK.text(ctx, t, x + sq / 2, y0 - 18, 16, col, { sub: s, weight: 700 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
         const cx = x + j * c + (j >= 2 ? sp / 2 : -sp / 2) * (1 - many), cy = y0 + i * c;
         rr(cx + 1, cy + 1, c - 2, c - 2, 3); ctx.fillStyle = rgba(tint ? HC[j >> 1] : C.fg, .4 + .25 * tint * (1 - many)); ctx.globalAlpha = 1 - many; ctx.fill();
@@ -425,21 +396,21 @@ const STEPS = [
     });
     // numbers change only by fading out, then in (never two at once)
     const big = Bt(2) > .5, gone = big ? lin(Bt(2), .55, .7) : 1 - lin(Bt(2), .3, .45), g1 = Bt(1) > .3 ? lin(Bt(1), .3, .45) : 1 - lin(Bt(1), .15, .3);
-    text(big ? '≈ 1.77 M Q/K/V weights per block' : '48 Q/K/V weights', SW / 2, ly, 18, C.fg, { alpha: gone, weight: 700 });
-    text(big ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each', SW / 2, ly + 26, 14, C.mute, { alpha: gone * (big ? 1 : g1), weight: 500 });
-    if (Bt(1) > .3 && Bt(2) < .4) { const x = x0 + 2 * c; text('1', x - c, y0 + sq + 10, 14, H1, { alpha: tint }); text('2', x + c, y0 + sq + 10, 14, H2, { alpha: tint }); }
+    INK.text(ctx, big ? '≈ 1.77 M Q/K/V weights per block' : '48 Q/K/V weights', SW / 2, ly, 18, C.fg, { alpha: gone, weight: 700 });
+    INK.text(ctx, big ? '768 × 768 each, 12 heads × 64' : Bt(1) > .3 ? '2 heads × (4 × 2) each' : '1 head, 4 × 4 each', SW / 2, ly + 26, 14, C.mute, { alpha: gone * (big ? 1 : g1), weight: 500 });
+    if (Bt(1) > .3 && Bt(2) < .4) { const x = x0 + 2 * c; INK.text(ctx, '1', x - c, y0 + sq + 10, 14, H1, { alpha: tint }); INK.text(ctx, '2', x + c, y0 + sq + 10, 14, H2, { alpha: tint }); }
     // toy count table in its own box: 1 head vs 2 heads; it stays while GPT-2 is shown
     const ty = ly + 76, rs = SH < 400 ? 22 : 24, tx = SW / 2 - 172, c1 = SW / 2 + 66, c2 = SW / 2 + 134, a1 = lin(Bt(0), .5, .9), a2 = lin(Bt(1), .5, .9);
     box(tx - 10, ty - 22, 2 * (SW / 2 - tx) + 20, rs * 4 + 30, 'toy, 5 words: counts, not speed', a1);
-    text('1 head', c1, ty, 14, C.mute, { alpha: a1, weight: 500 }); text('2 heads', c2, ty, 14, C.mute, { alpha: a2, weight: 500 });
+    INK.text(ctx, '1 head', c1, ty, 14, C.mute, { alpha: a1, weight: 500 }); INK.text(ctx, '2 heads', c2, ty, 14, C.mute, { alpha: a2, weight: 500 });
     [['learned Q/K/V numbers', 48, 48], ['score multiplications', 100, 100], ['softmaxes per word', 1, 2]].forEach(([n, u, v], i) => {
       const y = ty + rs * (i + 1);
-      text(n, tx, y, 15, C.fg, { align: 'left', alpha: a1, weight: 600 }); text(String(u), c1, y, 16, C.fg, { alpha: a1, weight: 700 });
-      text(String(v), c2, y, 16, u === v ? C.fg : C.w, { alpha: a2, weight: 700 });
+      INK.text(ctx, n, tx, y, 15, C.fg, { align: 'left', alpha: a1, weight: 600 }); INK.text(ctx, String(u), c1, y, 16, C.fg, { alpha: a1, weight: 700 });
+      INK.text(ctx, String(v), c2, y, 16, u === v ? C.fg : C.w, { alpha: a2, weight: 700 });
     });
-    text('multiplications: all 5 × 5 pairs, before the mask', tx, ty + rs * 4 - 4, 14, C.mute, { align: 'left', alpha: a2, weight: 500 });
+    INK.text(ctx, 'multiplications: all 5 × 5 pairs, before the mask', tx, ty + rs * 4 - 4, 14, C.mute, { align: 'left', alpha: a2, weight: 500 });
   } },
-  { id: 'recap', name: 'Takeaways', beats: [
+  { id: 'takeaways', name: 'Takeaways', beats: [
     { say: () => `Many heads, many patterns, one shared width.`, static: true, f: () => '' },
   ], draw() {} },
 ];
@@ -460,7 +431,7 @@ function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   STEPS[step].draw(Bt);
-  if (STEPS[step].id !== 'recap') toyLabel(ctx, DPR, texts);
+  if (STEPS[step].id !== 'takeaways') toyLabel(ctx, DPR, texts);
   // real buttons over the tappable shapes (keyboard + 44px targets); rebuilt only when they move
   const key = S + ',' + OX + ',' + OY + hits.map(h => h.kind + (h.i ?? h.h) + ':' + h.b.map(Math.round)).join();
   if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button');
@@ -478,8 +449,8 @@ function setCaption() {
   $('next').disabled = atEnd(); // shell.js names Next (beat / step) and swaps in "Next lesson" at the end
   setMid(pl, still() ? 'static' : playing ? 'playing' : done ? 'done' : 'paused'); // shell.js: one label per state in every lesson
   pl.setAttribute('aria-label', pl.textContent === '↺ Replay' ? 'Replay this beat' : pl.textContent.slice(2));
-  $('take').classList.toggle('on', st.id === 'recap'); $('cap').style.visibility = st.id === 'recap' && L?.port ? 'hidden' : '';
-  [...$('chips').children].forEach((c, k) => { if (k === step) { c.setAttribute('aria-current', 'step'); $('chips').scrollLeft = c.offsetLeft - ($('chips').clientWidth - c.offsetWidth) / 2; } else c.removeAttribute('aria-current'); });
+  $('take').hidden = st.id !== 'takeaways'; $('cap').style.visibility = st.id === 'takeaways' && L?.port ? 'hidden' : '';
+  [...$('chips').children].forEach((c, k) => k === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current')); // shell.js keeps it in view
   history.replaceState(null, '', '#step-' + st.id);
 }
 function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; mixTab = null; setCaption(); render(); }
@@ -542,7 +513,7 @@ window.proto = {
   seek(s, b, q = 1) { playing = false; go(s, b, q); return texts; },
   hits: () => { const r = cv.getBoundingClientRect(), k = S; return hits.map(h => ({ kind: h.kind, j: h.j, x: r.left + OX + (h.b[0] + h.b[2] / 2) * k, y: r.top + OY + (h.b[1] + h.b[3] / 2) * k })); },
 };
-const m0 = location.hash.match(/^#step-([\w-]+)/), s0 = m0 ? STEPS.findIndex(s => s.id === m0[1]) : -1;
+const m0 = location.hash.match(/^#step-([\w-]+)/), s0 = m0 ? STEPS.findIndex(s => s.id === m0[1].replace(/^recap$/, 'takeaways')) : -1; // old links: #step-recap
 addEventListener('resize', layout);
 RM.addEventListener?.('change', () => { if (RM.matches) { playing = false; p = 1; } setCaption(); render(); });
 arrive(Math.max(0, s0), 0); layout(); last = performance.now(); requestAnimationFrame(tick);

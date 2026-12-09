@@ -133,32 +133,13 @@ body:not([data-mode=watch]) :is(#c,#pop,#cap,#try,#mathd){display:none}
 #chal li.done .why{display:block}
 #chal details{margin-top:4px;color:var(--dim);font-size:14px}
 #chal summary{cursor:pointer}
-/* takeaways */
-#takep .wrap,#playp .wrap{max-width:1400px;margin:0 auto}
-/* takeaways (STYLE.md 8): "Takeaways" 19/800 white, numbered cards with keyword colors, then a .qz quiz with 44 px buttons */
-#takep h2:first-child{font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
-.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin:8px 0 18px;padding:0;list-style:none;counter-reset:k}
-.ideas li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
-.ideas li::before{counter-increment:k;content:counter(k);font:800 17px/1.45 system-ui,sans-serif;color:var(--accent)}
-.ideas p{margin:0}
-.qz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px;font:500 15px/1.35 system-ui,sans-serif}
-.qz>span:first-child{flex-basis:100%;font-weight:600;color:var(--fg)}
-.qz button{height:auto;min-height:44px;min-width:56px;padding:6px 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;color:#F2F2F2;font:700 16px/1.25 system-ui,sans-serif;text-align:left;cursor:pointer}
-.qz button:hover{background:#ffffff2e;box-shadow:0 2px 0 #ffffff26}
-.qz button:active{transform:translateY(1px);box-shadow:none}
-.qz button[aria-pressed=true]{background:#ffffff40}
-.qz button.right{color:var(--go)}.qz button.wrong{color:#ff9a90}
-.qz button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.qz .fb{flex-basis:100%;margin:2px 0 0}
+#playp .wrap{max-width:1400px;margin:0 auto}
+/* takeaways: the shared .take layout (ui.css); the page panel only scrolls it */
+#takep .qz button{height:auto}
+#takep ul{margin:0;padding-left:20px;max-width:880px;font-size:15px;color:var(--fg2)}
+#takep .nav .nexttopic{border-color:var(--go)}
 .fb{min-height:1.4em;margin:6px 4px 0;font-size:14px;line-height:1.45}
 .fb.right{color:var(--go)}.fb.wrong{color:#ff9a90}
-.nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-.nav a,.nav button{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);text-decoration:none;font-size:14px}
-.nav a:hover,.nav a:focus-visible{border-color:var(--accent);outline:none}
-.nav .nexttopic{color:#fff;border-color:var(--go)}
-.nav .upnext{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px dashed rgba(255,255,255,.2);border-radius:999px;color:var(--dim);font-size:14px}
-.nav button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;border-color:rgba(255,255,255,.2)}
-h2.sec{margin:20px 0 10px;font-size:16px}
 #task{max-width:900px;margin:8px 0 12px}
 #guess{display:flex;flex-wrap:wrap;gap:6px}
 #task .fb{margin:8px 0 0}
@@ -181,12 +162,10 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 body.ph{font-size:15px}
 body.ph .say .lead{font-size:14px}
 #cap .lead:has(#dots){display:flex;justify-content:center;align-items:center;gap:12px}
-body.ph #mathd summary span{display:none}
 body.ph button{height:44px;min-width:44px;font-size:15px}
 body.ph .link{height:44px;padding:0 8px;font-size:14px}
 body.ph #dock{--cs:44px;gap:4px;padding:2px 8px calc(6px + env(safe-area-inset-bottom))}
 body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y pinch-zoom;padding:2px 6px;gap:0}
-body.ph>#mathd{position:fixed;left:8px;z-index:2}
 body.embed #mathd{display:none}
 body.ph #try{width:100%;gap:4px 8px;padding:4px 8px}
 body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
@@ -210,9 +189,17 @@ body.ph input[type=range]::-moz-range-track{height:6px;border-radius:3px;backgro
 body.ph input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:0}
 body.ph #temp{width:150px}
 body.ph #mathd{font-size:14px}
-body.ph #mathd summary{display:flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);white-space:nowrap;list-style:none}
-body.ph #mathd summary::-webkit-details-marker{display:none}
-body.ph .sheet,body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid var(--edge);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+body.ph #cap #mathd{display:inline-flex;font:500 15px/1 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--fg2)}
+body.ph #cap #mathd summary{display:flex;align-items:center;min-height:44px;margin:-15px 0;padding:0 10px;border-radius:999px;white-space:nowrap}
+body.ph #cap #mathd summary span{margin-left:.25em}
+body.ph #cap #mathd[open] summary{color:var(--fg);background:#ffffff14}
+body.ph #cap:has(#mathd[open]){overflow:visible}
+body.ph #mathd .sheet{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:5;text-align:left;max-height:calc(100vh - var(--dock) - var(--tb) - 16px);overflow:auto;padding:10px 16px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 40px #0009;text-transform:none;letter-spacing:0}
+body.ph.side #mathd .sheet{position:fixed;left:8px;right:auto;bottom:auto;top:8px;width:calc(100vw - min(380px,42vw) - 16px);box-sizing:border-box;max-height:calc(100vh - 16px)}
+/* "Why?" opens above the caption (portrait), or over the picture left of the side dock (landscape; the dock scrolls, so the sheet is fixed) */
+@media (max-width:480px){body.ph #cap #mathd summary span{display:none}}
+body.ph.side #cap #mathd summary span{display:none}
+body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid var(--edge);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
 body.ph #mathb{max-height:none;overflow:visible}
 body.ph #mathb p{text-align:left;font-size:15px;color:rgba(236,236,236,.85)}
 body.ph .close{display:block;margin:0 0 4px auto;font-size:14px}
@@ -239,7 +226,6 @@ body.ph #strip{--cs:36px;top:-4px;margin:0 -12px 10px;padding:6px 12px 8px}
 body.ph .ctl{gap:8px 14px}
 body.ph .ctl>div{flex-wrap:wrap}
 body.ph #chal summary{display:flex;align-items:center;min-height:44px}
-body.ph .nav a,body.ph .nav .upnext{height:44px}
 @media (prefers-reduced-motion:reduce){:is(.panel,#dock) *{transition:none !important}}
 </style>
 </head>
@@ -263,21 +249,21 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
   <div class="pipe" id="pipe"></div>
   <ol id="chal" aria-label="Try this"></ol>
 </div></section>
-<section id="takep" class="panel" aria-label="Takeaways" tabindex="-1" hidden><div class="wrap">
+<section id="takep" class="panel take" aria-label="Takeaways" tabindex="-1" hidden>
   <h2>Takeaways</h2>
-  <ol class="ideas">
-    <li><p class="say">Each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).</p></li>
-    <li><p class="say"><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: large when they point the same way, and grows with their lengths.</p></li>
-    <li><p class="say">Softmax: each row becomes <b class="k-w">weights</b> that sum to <span class="num">1</span>. Masked future keys get exactly <span class="num">0</span>.</p></li>
-    <li><p class="say">Output <b class="k-out">z</b> = weighted average of the <b class="k-v">values</b>.</p></li>
-    <li><p class="say">Bigger <b class="k-w">score</b> gaps give sharper <b class="k-w">weights</b>: low τ sharper, high τ flatter. ÷√dₖ keeps typical gaps from growing with the number of features, dₖ.</p></li>
+  <ol>
+    <li><span>Each token makes a <b class="k-q">query</b> (seeks), a <b class="k-k">key</b> (offers) and a <b class="k-v">value</b> (passes on).</span></li>
+    <li><span><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: large when they point the same way, and grows with their lengths.</span></li>
+    <li><span>Softmax: each row becomes <b class="k-w">weights</b> that sum to <b>1</b>. Masked future keys get exactly <b>0</b>.</span></li>
+    <li><span>Output <b class="k-out">z</b> = weighted average of the <b class="k-v">values</b>.</span></li>
+    <li><span>Bigger <b class="k-w">score</b> gaps give sharper <b class="k-w">weights</b>: low τ sharper, high τ flatter. ÷√dₖ keeps typical gaps from growing with the number of features, dₖ.</span></li>
   </ol>
-  <h2 class="sec">Check yourself</h2>
+  <h3>Check yourself</h3>
   <div class="qz"><span>1. In a causal model, which keys can “sat” (3rd token of “The cat sat on the”) attend to?</span><button aria-pressed="false" data-why="No. “on” and “the” come later; the mask sets their weights to 0.">All five tokens</button><button data-ok aria-pressed="false" data-why="Yes. A token sees itself and every earlier token, never a later one.">“The”, “cat” and “sat”</button><button aria-pressed="false" data-why="No. The mask hides only the future; earlier tokens stay visible.">Only “sat” itself</button><span class="fb" aria-live="polite"></span></div>
   <div class="qz"><span>2. Why divide the scores by √dₖ?</span><button aria-pressed="false" data-why="No. Softmax already makes every row sum to 1.">So each row of weights sums to 1</button><button data-ok aria-pressed="false" data-why="Yes. With more features, dot products typically spread like √dₖ (for independent features of variance 1). Dividing keeps their typical size near 1, so softmax is less likely to put almost all weight on one key, where learning nearly stops.">So typical scores do not grow with the number of features dₖ, and one key is less likely to take almost all the weight</button><button aria-pressed="false" data-why="No. The mask hides the future; scaling changes every score by the same factor.">To hide future tokens</button><span class="fb" aria-live="polite"></span></div>
   <div class="qz"><span>3. A row of weights is (0.1, 0.6, 0.3). What is the token’s output z?</span><button aria-pressed="false" data-why="No. That would be a hard choice. Attention mixes all values, by weight.">The value of the key with weight 0.6</button><button aria-pressed="false" data-why="No. A plain average ignores the weights; here v₂ counts 6× more than v₁.">The plain average of the three values</button><button data-ok aria-pressed="false" data-why="Yes. z is a weighted sum of value vectors: z = Σ aⱼ vⱼ.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</button><span class="fb" aria-live="polite"></span></div>
   <div class="qz"><span>4. You lower τ from 1 to 0.3. What happens to the bars of “sat”?</span><button data-ok aria-pressed="false" data-why="Yes. Dividing by a small τ widens the score gaps, so the best match (“cat”) takes more and the rest shrink. The bars still sum to 100%.">The tallest bar grows, the others shrink</button><button aria-pressed="false" data-why="No. The bars always sum to 100%, so they cannot all grow.">All bars grow</button><button aria-pressed="false" data-why="No. This τ is attention temperature: it changes how “sat” shares its attention, not which word the model picks next.">Nothing: τ only changes the next-word choice</button><span class="fb" aria-live="polite"></span></div>
-  <h2 class="sec">Why it matters in a transformer</h2>
+  <h3>Why it matters in a transformer</h3>
   <ul class="say">
     <li>Each token mixes context through its own row of <b class="k-w">weights</b>; all rows run in parallel, in one matrix product.</li>
     <li>The causal mask lets each token see only itself and earlier tokens, as next-token prediction requires.</li>
@@ -285,13 +271,13 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
     <li>Generation reuses past <b class="k-k">keys</b> and <b class="k-v">values</b>: the <span data-topic="kv-cache">KV cache</span>.</li>
   </ul>
   <nav class="nav" id="tnav" aria-label="Lesson navigation"><a href="../map.html#attention">Where this sits in the model</a><a href="#step-play">Back to Free play</a></nav>
-</div></section>
+</section>
 <p id="sr" aria-live="polite"></p>
 <div id="pop" role="dialog" tabindex="-1"></div>
 <div id="dock">
   <p id="cap" class="say"></p>
   <div id="try"></div>
-  <details id="mathd"><summary>Why?<span> · math</span></summary><div class="sheet"><button class="close">Close</button><div id="mathb"></div></div></details>
+  <details id="mathd"><summary>Why?<span> · math</span></summary><div class="sheet"><div id="mathb"></div></div></details>
   <div id="nav"><button id="back">‹ Back</button><button id="replay">▶ Play</button><button id="next">Next ›</button></div>
   <button id="reset0" class="link" hidden>Reset to the original sentence</button>
 </div>
@@ -408,7 +394,6 @@ function layout() {
   placeWhy(); const dk = $('dock'), sd = side && mode === 'watch';
   const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
   if (EMBED) { TB = 0; H = VH; SX = VW; }
-  $('mathd').style.top = PHONE ? TB + 2 + 'px' : '';
   document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
   portrait = PHONE ? SX < H : VW < VH;
   ctx.font = INK.font(INK.T.numTight, 700); NUMW = ctx.measureText('−0.00').width + 10;
@@ -534,8 +519,7 @@ function render(t) {
   const sn = scene(t), { st } = sn;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH);
-  { const lab = 'toy numbers'; // as draw.js toyLabel(): 14 px grey, 12 px from the stage's right edge, 16 px below its top (the canvas here also spans the top bar and the side dock)
-    ctx.font = INK.font(14, 500); ctx.fillStyle = INK.C.mute; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(lab, SX - 12, TB + 16); TOYW = Math.max(92, ctx.measureText(lab).width + 8); }
+  TOYW = Math.max(92, toyLabel(ctx, dpr, [], 'toy numbers', { right: SX, top: TB }) + 8); // draw.js, at the stage corner: the canvas here also spans the top bar and the side dock
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SX, H); ctx.clip();
 
   // operator glyphs between blocks
@@ -936,8 +920,7 @@ addEventListener('keydown', e => { // ← → and PageUp/PageDown move between s
   if (!d || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select,textarea,[role=slider],#pop')) return;
   e.preventDefault(); go(step + d);
 });
-addEventListener('resize', () => { layout(); showChip(); }); // also orientation changes
-const showChip = () => EMBED || chips[step].scrollIntoView({ block: 'nearest', inline: 'center' }); // after layout(): the phone bar width depends on it
+addEventListener('resize', () => { layout(); }); // also orientation changes
 
 // ---------- inspection: every visible number cell can be clicked or reached by keyboard ----------
 function hits(t) {
@@ -1304,8 +1287,8 @@ function mountTry(s) {
   $('try').replaceChildren(...(kids.length ? [el('b', 'pill', 'Try it'), ...kids] : []));
 }
 const MATHD = $('mathd');
-function placeWhy() { // phones: "Why?" sits at the top left of the picture (room for it); never in the bottom bar
-  if (PHONE) document.body.append(MATHD); else if (MATHD.parentElement !== $('dock')) $('dock').insertBefore(MATHD, $('nav'));
+function placeWhy() { // phones: "Why? · math" is a toggle in the caption head, after the dots; it opens above the dock (STYLE.md 1)
+  if (PHONE) $('cap').firstChild?.append(MATHD); else if (MATHD.parentElement !== $('dock')) $('dock').insertBefore(MATHD, $('nav'));
 }
 const DOTS = Object.assign(document.createElement('span'), { id: 'dots', className: 'dots' });
 function dockText() {
@@ -1313,7 +1296,7 @@ function dockText() {
   cmpFill();
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
   $('cap').innerHTML = `<span class="lead">Step ${step + 1}/${STEPS.length} · ${STEPS[step].name}</span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap'));
-  const nb = beats().length + 1; DOTS.innerHTML = nb > 1 ? Array.from({ length: nb }, (_, k) => `<i class="${k === bx() ? 'on' : ''}"></i>`).join('') : '<i class="on"></i>'; $('cap').firstChild.append(DOTS); // shell.js reads these dots for Next / Next step // captions may hold topic hooks (tokens come from the fixed vocabulary)
+  const nb = beats().length + 1; DOTS.innerHTML = nb > 1 ? Array.from({ length: nb }, (_, k) => `<i class="${k === bx() ? 'on' : ''}"></i>`).join('') : '<i class="on"></i>'; $('cap').firstChild.append(DOTS); placeWhy(); // shell.js reads these dots for Next / Next step // captions may hold topic hooks (tokens come from the fixed vocabulary)
   if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
@@ -1329,7 +1312,7 @@ function go(k, atEnd) { // atEnd: arrive on the step's last beat, finished and s
   mountTry(s); $('mathd').open = false; $('mathd').hidden = !s.math; $('mathb').innerHTML = s.math?.() || '';
   t = s.ch ? atEnd ? s.ch[1] : s.ch[0] : 0; if (s.ch && still && !atEnd) t = beatEnd(); // reduced motion: each beat appears finished
   segN = bx(); dockText(); history.replaceState(null, '', '#step-' + s.id); setPlaying(!!s.ch && !still && !atEnd);
-  layout(); showChip(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
+  layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
 }
 $('back').onclick = () => { // the previous beat, finished and still
   if (STEPS[step].ch && bx() > 0) { t = bnd()[bx()]; dirty = true; return setPlaying(false); }
@@ -1342,8 +1325,7 @@ $('next').onclick = () => { // during a beat: finish it (one press); when it is 
   if (still) { t = bnd()[bx() + 2]; dirty = true; return setPlaying(false); }
   setPlaying(true);
 };
-$('mathd').querySelector('.close').onclick = () => $('mathd').open = false;
-$('mathd').ontoggle = () => { const o = $('mathd').open; if (o) hidePop(); if (PHONE) { modal(o && $('mathd').querySelector('.sheet')); $('mathd').querySelector(o ? '.close' : 'summary').focus(); } }; // closed: focus back on "Why?"
+$('mathd').ontoggle = () => { if ($('mathd').open) hidePop(); };
 let downOut = false; // phones: a tap that starts outside the open sheet (on the dimmed, inert page) closes it and does nothing else
 document.addEventListener('pointerdown', e => downOut = !!sheet && !sheet.contains(e.target), true);
 document.addEventListener('click', () => { if (downOut) { downOut = false; $('mathd').open = false; hidePop(); } }, true);

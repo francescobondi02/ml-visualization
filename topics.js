@@ -10,9 +10,10 @@ const CHAPTERS = [
 ];
 // Topics in recommended order (chapter by chapter). size: 'big' (overview), 'deep' (core lesson) or 'short' (focused lesson);
 // tour = map.html hash where the tour already shows a lesson that is still coming later;
+// crumb = the top bar's chapter name when it is not the chapter title (the tour sits under "Introduction");
 // year = paper the idea comes from; fix = [base model limit, upgrade], labelled by fixLabels when it is not an upgrade.
 const TOPICS = [
-  { id: 'tour',       chapter: 'base', size: 'big',   title: 'The whole model: a tour', short: 'The tour', blurb: 'How a GPT guesses the next token (a word or a smaller piece of text): follow “The cat sat on the” through a tiny model until it picks “mat”.', href: 'map.html' },
+  { id: 'tour',       chapter: 'base', size: 'big',   title: 'The whole model: a tour', short: 'The tour', crumb: 'Introduction', blurb: 'How a GPT guesses the next token (a word or a smaller piece of text): follow “The cat sat on the” through a tiny model until it picks “mat”.', href: 'map.html' },
   { id: 'tokens',     chapter: 'base', size: 'short', title: 'Tokens and embeddings',              blurb: 'How text becomes a list of vectors, with a learned vector for each position.', tour: 'step-tokens' },
   { id: 'attention',  chapter: 'base', size: 'deep',  title: 'Self-attention',                     blurb: 'How each token weighs itself and earlier tokens, and mixes them in.', href: 'lessons/attention.html' },
   { id: 'multihead',  chapter: 'base', size: 'deep',  title: 'Multi-head attention', short: 'Multi-head',             blurb: 'Several attention patterns in parallel, then combined.', href: 'lessons/multihead.html' },
@@ -38,6 +39,7 @@ const SITE_ROOT = new URL('.', document.currentScript.src);
 const topicUrl = t => t.href ? new URL(t.href, SITE_ROOT).href : null;
 const topicById = id => TOPICS.find(t => t.id === id);
 const chapterOf = id => CHAPTERS.find(c => c.id === topicById(id)?.chapter);
+const crumbOf = id => topicById(id)?.crumb || chapterOf(id)?.title || ''; // the top bar's middle part: Home › crumb › title
 
 // <span data-topic="kv-cache">KV cache</span> becomes a link once that lesson exists, else gets a "coming later" tag.
 function linkTopics(root = document) {

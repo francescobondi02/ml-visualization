@@ -16,28 +16,17 @@ body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-sele
 .zone{position:absolute;box-sizing:border-box}
 a,button{cursor:pointer}
 #stage{display:block}
-#take{display:none;padding:10px 14px;overflow:hidden;flex-direction:column;gap:8px}
-#take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:#ececec}
-#take ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;counter-reset:k}
-#take li{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
-#take li::before{counter-increment:k;content:counter(k);font-weight:800;color:#F4D345}
-.land #take{padding:6px 14px;gap:4px}.land #take li{padding:3px 10px;line-height:1.25}
-#cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
-#cmpnote{font:400 14px/1.3 system-ui,sans-serif;color:#8a929c}
+#cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;width:100%}
 #cmp div{background:#ffffff08;border-radius:10px;padding:6px 4px;text-align:center;font:600 14px/1.3 system-ui,sans-serif;color:#c9ced4}
 #cmp b{display:block;color:#ececec;font-size:15px}
-#take li a{color:#58C4DD}
 #cmp svg{display:block;width:100%;height:38px}
-#take nav,#cap nav{display:flex;flex-wrap:wrap;gap:8px}
-#cap nav{margin:0}
+#act:empty{display:none}
+#act nav{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 #app.land.recap #say{display:none}
-.land #take nav,.land #cmpnote{display:none}
-#take nav a,#take nav span,#cap nav a,#cap nav span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #ffffff26;border-radius:14px;color:#ececec;text-decoration:none;font:600 15px/1.2 system-ui,sans-serif}
-#take nav .next,#cap nav .next{border-color:#58C4DD}
-#take nav span,#cap nav span{color:#8a929c;border-style:dashed}
-#app.recap #take{display:flex}
+.land #take .nav,.land #cmpnote{display:none}
+#act nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;color:var(--fg);text-decoration:none;font:600 15px/1.2 system-ui,sans-serif}
 #app.recap #stage,#app.recap:not(.land) #cap{visibility:hidden}
-#cap .f a{color:#58C4DD}
+#formula a{color:var(--accent)}
 .unr{color:#8a929c;font-weight:400;white-space:nowrap}
 .note{display:block;color:#8a929c;font-weight:400}
 .rb{display:grid;grid-template-columns:10.6em 1fr auto;white-space:nowrap;align-items:center;gap:8px}
@@ -61,12 +50,12 @@ a,button{cursor:pointer}
   <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>GQA and MQA</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Steps"></nav>
   <canvas id="stage" class="zone" aria-label="Query heads, their K and V heads, and the KV cache shelf. Swipe for next or previous beat."></canvas>
-  <section id="take" class="zone" aria-label="Takeaways"><h2>Takeaways</h2><ol>
+  <section id="take" class="zone take" aria-label="Takeaways" hidden><h2>Takeaways</h2><ol>
     <li><span>The KV cache stores a <b class="k-k">K</b> and a <b class="k-v">V</b> for every KV head, every token, every layer.</span></li>
     <li><span><b>MQA</b>, <b>GQA</b>: every <b class="k-q">query head</b> stays; fewer <b class="k-k">K</b>/<b class="k-v">V</b> heads. Llama 2 70B: 64 query, 8 KV.</span></li>
     <li><span>In the <a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>'s tests (summarization, translation, QA), GQA scored close to MHA and decoded nearly as fast as MQA.</span></li>
-  </ol><span id="cmpnote">Stored numbers, toy: 5 tokens, 1 layer, 3 per K or V</span><div id="cmp"></div><nav id="tnav"></nav></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
+  </ol><figure class="fig"><div id="cmp"></div><figcaption id="cmpnote">Stored numbers, toy: 5 tokens, 1 layer, 3 per K or V</figcaption></figure><nav class="nav" id="tnav"></nav></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div><div id="act"></div></section>
   <div id="try" class="zone" hidden></div>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -181,7 +170,7 @@ function layout() {
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
   MAIN = [12, 60, sw - 24, sh - 66];
-  setCaption(); showChip(); render();
+  setCaption(); render();
 }
 
 // ---------- geometry for a resting state; beats interpolate between two of these ----------
@@ -214,21 +203,10 @@ function geo(X) {
 let texts = [];
 const fontPx = (px, w) => INK.font(px, w), rr = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
-// Draw text only if its whole box sits on the stage; record the box in client pixels for the checker.
-function text(str, x, y, px, color, { align = 'center', weight = 700, kind = 'label', sub = '', alpha = 1 } = {}) {
-  if (alpha < .05 || !str) return 0;
-  sub = String(sub); ctx.font = fontPx(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .7);
-  ctx.font = fontPx(sp, weight); const w = w1 + (sub ? ctx.measureText(sub).width + 1 : 0), h = px * 1.2;
-  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
-  if (!inside(box, [0, 0, L.stage[2], L.stage[3]])) return 0;
-  ctx.globalAlpha = clamp(alpha); ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.font = fontPx(px, weight); ctx.fillText(str, x0, y);
-  if (sub) { ctx.font = fontPx(sp, weight); ctx.fillText(sub, x0 + w1 + 1, y + px * .3); }
-  ctx.globalAlpha = 1;
-  const r = cv.getBoundingClientRect(), k = S;
-  texts.push({ s: str + sub, kind, x: r.left + OX + box[0] * k, y: r.top + OY + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sub ? sp : px) * k });
-  return w;
-}
+// every INK text box, in client px, for the checker
+ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };
+// INK.text, drawn only if its whole box sits on the stage; returns its width (0 when not drawn)
+const text = (str, x, y, px, color, o = {}) => INK.text(ctx, String(str), x, y, px, color, { weight: 700, fit: [0, 0, L.stage[2], L.stage[3]], ...o })?.[2] || 0;
 const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
 // G = geometry (possibly between two resting states), s = scene scalars, la = labels with their alpha, n = cache count to show
 function drawDiag(G, s, la, n) {
@@ -332,13 +310,13 @@ function setCaption(old = false) {
   $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say;
   const desk = app.classList.contains('desk'), act = f.b.pick || f.b.quiz; $('try').hidden = !(desk && act);
-  $('formula').innerHTML = desk || !act ? b.f || (f.si === STEPS.length - 1 && !desk ? `<nav>${NAV}</nav>` : '') : '';
+  $('formula').innerHTML = b.f || ''; $('act').innerHTML = !desk && f.si === STEPS.length - 1 ? `<nav>${NAV}</nav>` : ''; // phones: controls in the card, worked numbers in "Why?"
   if (f.b.pick) {
-    $(desk ? 'try' : 'formula').innerHTML = `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`;
+    $(desk ? 'try' : 'act').innerHTML = `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (+b.dataset.g === slVal) return; slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
     pickOut();
   } else if (f.b.quiz) {
-    $(desk ? 'try' : 'formula').innerHTML = `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>`;
+    $(desk ? 'try' : 'act').innerHTML = `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>`;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (slVal === 1) return quizOut(+b.dataset.a); slPrev = 2; slVal = 1; slT0 = performance.now(); playing = false; setPlay(); quizOut(+b.dataset.a); kick(); });
   }
   $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;
@@ -348,7 +326,6 @@ function setCaption(old = false) {
 const still = () => !!fl().b.still || RM.matches;
 function setPlay() { const b = $('play'); b.disabled = still(); b.textContent = still() || !playing && p >= 1 ? '↺ Replay' : playing ? '❚❚ Pause' : '▶ Play'; }
 const chips = STEPS.map((st, k) => { const b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${st.name}`; b.onclick = () => go(FLAT.findIndex(f => f.si === k), 0); $('chips').append(b); return b; });
-function showChip() { const b = chips[fl().si], c = $('chips'); c.scrollLeft = b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; }
 // q = 0: arrive and play the beat once; q = 1: show it finished and still (Back, seek)
 function go(k, q) {
   const old = fl().si; cur = clamp(k, 0, FLAT.length - 1);
@@ -357,7 +334,8 @@ function go(k, q) {
   chips.forEach((b, i) => i === fl().si ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (old !== fl().si || !location.hash) history.replaceState(null, '', '#step-' + STEPS[fl().si].id);
   app.classList.toggle('recap', fl().si === STEPS.length - 1);
-  setCaption(); showChip(); render(); kick();
+  $('take').hidden = fl().si !== STEPS.length - 1;
+  setCaption(); render(); kick(); // shell.js keeps the current pill in view
 }
 // Next: a beat still moving (or paused) first jumps to its end; the next press moves on. Back: previous beat, finished.
 function next() { if (p < 1) { p = 1; playing = false; setPlay(); render(); } else if (cur < FLAT.length - 1) go(cur + 1, 0); }

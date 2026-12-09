@@ -4,18 +4,27 @@
 // "Why? · math" (the worked numbers, collapsed), Back / Play / Next. Phones keep each lesson's own PORT / LAND zones.
 const deskOn = (W, H) => W > H && W >= 900 && H >= 600;
 
+// "Why? · math": a <details id="why"> that holds the worked numbers (#formula). Laptop: its own zone under the caption card;
+// phones: a toggle in the caption head (deskOff). Both open above the card.
+function whyBox() {
+  let why = document.getElementById('why');
+  if (!why) { why = document.createElement('details'); why.id = 'why'; why.innerHTML = '<summary>Why?<span> · math</span></summary>'; }
+  why.append(document.getElementById('formula')); return why;
+}
+// Height of the caption card (#cap) at width w for the longest of says (CSS px), so the picture never jumps between beats.
+function capH(w, says) {
+  const cap = document.getElementById('cap'), say = document.getElementById('say'), old = say.innerHTML, hid = cap.hidden, vis = cap.style.visibility;
+  const name = cap.querySelector('.head > span'), oldName = name.textContent; name.textContent ||= 'Step'; // the head may still be empty on the first layout
+  cap.hidden = false; Object.assign(cap.style, { width: w + 'px', height: 'auto', visibility: 'hidden' });
+  let h = 0; for (const s of says) { say.innerHTML = s; h = Math.max(h, Math.ceil(cap.getBoundingClientRect().height)); }
+  say.innerHTML = old; name.textContent = oldName; cap.hidden = hid; cap.style.visibility = vis; return h;
+}
 // Zones in CSS px. says: every caption of the lesson; the card is as tall as the longest, so the picture never jumps.
 function deskZones(W, H, says, hasTry) {
-  const $ = id => document.getElementById(id), app = $('app'), cap = $('cap'), say = $('say');
-  let why = $('why');
-  if (!why) { why = document.createElement('details'); why.id = 'why'; why.className = 'zone'; why.innerHTML = '<summary>Why?<span> · math</span></summary>'; app.append(why); }
-  why.append($('formula'));
+  const app = document.getElementById('app'), why = whyBox();
+  why.className = 'zone'; app.append(why);
   app.classList.add('desk');
-  const cw = Math.min(720, W - 32), cx = (W - cw) / 2, bw = Math.min(560, W - 32), old = say.innerHTML, hid = cap.hidden;
-  const name = cap.querySelector('.head > span'), oldName = name.textContent; name.textContent ||= 'Step'; // the head may still be empty on the first layout
-  cap.hidden = false; Object.assign(cap.style, { width: cw + 'px', height: 'auto' });
-  let ch = 0; for (const s of says) { say.innerHTML = s; ch = Math.max(ch, Math.ceil(cap.getBoundingClientRect().height)); }
-  say.innerHTML = old; name.textContent = oldName; cap.hidden = hid;
+  const cw = Math.min(720, W - 32), cx = (W - cw) / 2, bw = Math.min(560, W - 32), ch = capH(cw, says);
   const bar = [(W - bw) / 2, H - 60, bw, 48], whyZ = [cx, H - 96, cw, 32], tryZ = hasTry ? [cx, whyZ[1] - 64, cw, 56] : null;
   // capY: caption top with the Try-it card shown, and without it (the card's room then goes to the picture)
   const capY = [(tryZ ? tryZ[1] : whyZ[1]) - 8 - ch, whyZ[1] - 8 - ch];
@@ -29,23 +38,31 @@ function deskCap(L, tryOn) {
   if (cap.style.top !== top) { cap.style.top = top; document.getElementById('why').style.setProperty('--up', L.why[1] + L.why[3] - L.capY[tryOn ? 0 : 1] + 6 + 'px'); }
   return tryOn ? 0 : (L.capY[1] - L.capY[0]) / 2;
 }
-// back to the phone layout: worked numbers return under the caption
+// phone layout: "Why? · math" becomes a toggle in the caption head, after the beat dots; it opens above the card
 function deskOff() {
-  const $ = id => document.getElementById(id);
-  $('say').after($('formula')); $('why')?.remove(); $('app').classList.remove('desk');
+  const $ = id => document.getElementById(id), why = whyBox();
+  why.className = ''; why.removeAttribute('style'); $('dots').after(why); $('app').classList.remove('desk');
 }
 // Thumb bar "Next" names what it does: "Next ›" (beat: the picture continues), "Next step ›" (blue, like the dashed step
 // pill and the "›" after the dots it leads to), and at the end of the lesson a "Next lesson" link (topics.js order).
 // Reads only the DOM each lesson already draws (step pills with aria-current, #dots .on); lessons need no code for it.
+// The end link says "Next lesson" unless the thumb bar sets another label: <nav id="bar" data-end="Start lesson">.
+// It also keeps the current step pill scrolled into view (deep links on phones, where the pills scroll sideways).
 function nextKinds() {
   const $ = id => document.getElementById(id), nx = $('next'), dots = $('dots'), pills = $('chips') || $('steps');
   if (!nx || $('nextlesson') || typeof TOPICS === 'undefined') return;
   const here = location.href.split(/[#?]/)[0], me = TOPICS.find(t => topicUrl(t) === here), next = me && topicNeighbors(me.id).next;
   const go = Object.assign(document.createElement('a'), { id: 'nextlesson', hidden: true, href: next ? topicUrl(next) : new URL('index.html', SITE_ROOT).href });
-  go.innerHTML = next ? `<b>Next lesson ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Course map</small>';
-  go.setAttribute('aria-label', next ? 'Next lesson: ' + next.title : 'All lessons: back to the course map');
+  const endLabel = nx.parentElement.dataset.end || 'Next lesson';
+  go.innerHTML = next ? `<b>${endLabel} ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Course map</small>';
+  go.setAttribute('aria-label', next ? endLabel + ': ' + next.title : 'All lessons: back to the course map');
   nx.after(go);
   const set = (o, k, v) => { if (o[k] !== v) o[k] = v; }, bar = nx.parentElement, back = $('back'), backText = back?.textContent;
+  let shown = null; // the pill last scrolled into view
+  const showPill = p => { // center the current pill in its sideways-scrolling row
+    if (!p || !pills.clientWidth) return; const r = p.getBoundingClientRect(), pr = pills.getBoundingClientRect();
+    pills.scrollLeft += r.left - pr.left - (pr.width - r.width) / 2; shown = p;
+  };
   if (back && !back.hasAttribute('aria-label')) back.setAttribute('aria-label', 'Back');
   const up = () => {
     const ds = dots ? [...dots.children] : [], ps = pills ? [...pills.querySelectorAll('button')] : [], at = ps.findIndex(p => p.hasAttribute('aria-current'));
@@ -58,9 +75,11 @@ function nextKinds() {
     const label = step ? 'Next step' + (to ? ': ' + to.textContent.trim() : '') : 'Next beat';
     if (nx.getAttribute('aria-label') !== label) nx.setAttribute('aria-label', label);
     ps.forEach(p => p.classList.toggle('up', p === to)); dots?.classList.toggle('end', step && ds.length > 1);
+    if (ps[at] !== shown) showPill(ps[at]);
   };
   const mo = new MutationObserver(up), watch = { attributes: true, attributeFilter: ['disabled', 'aria-current', 'class'], childList: true, subtree: true };
   [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); new ResizeObserver(up).observe(bar); up();
+  if (pills) new ResizeObserver(() => showPill(pills.querySelector('button[aria-current]'))).observe(pills); // after the layout sizes the row
 }
 // Controls spec: the middle button's label for each state of the current beat. Lessons call setMid(btn, state):
 // 'playing' = ❚❚ Pause, 'paused' = ▶ Play (resumes), 'done' = ↺ Replay (this beat from its start),

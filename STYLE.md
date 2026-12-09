@@ -20,16 +20,23 @@ Laptop (`deskOn`: landscape, ≥ 900x600; `shell.js deskZones` gives the zones):
 └ thumb bar (≤ 560 wide): [‹ Back] [▶ Play / ↺ Replay] [Next ›]┘
 ```
 
-Phone portrait: same order, full width. Top bar 52, pills 52 (scroll sideways), stage, caption card (head, sentence,
-worked numbers `.f` under it), thumb bar 84 at the bottom. Phone landscape: pills move into the top bar, stage left,
-caption + thumb bar right (see multihead `layout()`).
+Phone portrait: same order, full width. Top bar 52, pills 52 (scroll sideways; `shell.js` keeps the current pill in view,
+also on deep links), stage, caption card (head, sentence), thumb bar 84 at the bottom. The card is as tall as the longest
+caption (`capH()`), so the picture gets the rest. Phone landscape: pills move into the top bar, stage left, caption + thumb
+bar right (see multihead `layout()`).
+
+"Why? · math" on phones, one pattern on every page: a toggle in the caption head, right after the beat dots
+(`shell.js deskOff()` puts `#why` there; the label is "Why?" on narrow and landscape screens). It opens a box above the
+card, over the bottom of the picture (landscape: left of the card, over the picture), and closes with the same toggle.
+It is not modal. The worked numbers never sit in the card itself; controls a beat needs (slider, guess buttons) do.
 
 Fixed rules:
 - Top bar: `Home › chapter › Title`, plain links (no outlined pill). Chapter truncates first; the title never does.
 - Progress = step pills + beat dots in the caption head. No progress bars.
 - Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4".
 - Thumb bar: exactly three buttons, in this order: `‹ Back` · middle (`❚❚ Pause` / `▶ Play` / `↺ Replay`) · `Next ›`.
-  `shell.js` turns Next into blue `Next step ›` and, at the end, the teal `Next lesson ›` link. No other buttons in the bar.
+  `shell.js` turns Next into blue `Next step ›` and, at the end, the teal `Next lesson ›` link (another label:
+  `<nav id="bar" data-end="Start lesson">`, as the tour). No other buttons in the bar.
 - Extra actions (Focus, deeper-lesson link, Generate) go in the "Why? · math" row on laptop and as the last line of the
   caption card on phone. Never in the thumb bar.
 
@@ -37,7 +44,7 @@ Fixed rules:
 
 | tour part | becomes |
 |---|---|
-| top bar "Home" pill + "› a tour" + "illustrative numbers" | `Home › Introduction › The whole model: a tour`, ⌖ hidden, ✕ to home |
+| top bar "Home" pill + "› a tour" + "illustrative numbers" | `Home › Introduction › The whole model: a tour` (`crumb` in `topics.js`, read with `crumbOf()`), ⌖ hidden, ✕ to home |
 | 8 blue progress bars | 8 step pills: Big picture, Tokens, Vectors, Blocks, Attention, Feed-forward, Probabilities, Pick |
 | "4 · INSIDE A BLOCK: ATTENTION" | caption head `STEP 5/8 · ATTENTION` (one dot: the main view has one beat per step) |
 | Focus · Back · Replay · Next step | thumb bar `‹ Back · ↺ Replay · Next step ›`; `⤢ Close up` + "Lesson: Self-attention ›" in the Why? row |
@@ -61,8 +68,11 @@ Fixed rules:
 | mask | `#8a929c` grey | `--c-mask` / `k-mask` | `INK.C.mask` | masked, later, not used |
 | pos / neg | `#58C4DD` / `#FC6255` | `--c-pos` `--c-neg` | `INK.C.pos/neg`, `INK.sign(v)` | sign of a number only |
 | heads | `#FF79B4`, `#83C167` | `--c-h1` `--c-h2` | `INK.C.heads[i]` | which parallel copy (head, group) |
+| slot | `#DDB98E` sand | `--c-slot` / `k-slot` | `INK.C.slot` | a position: word slot, position vector, a turn by position, a gap between slots |
 
 - Blue and red show sign only. Never use them for a named thing ("score", "Transformer", a block).
+- Positions use `slot` only. Never borrow key violet or score yellow for a slot, a position vector or a turn angle.
+  (`pos` is the sign "+" color, not position.)
 - A signed vector is cells or bars colored by sign, not by its role. The role color goes on the outline or bracket.
 - Text in a caption has the same color as the drawn element it names (`<b class="k-q">query</b>`).
 - In-canvas titles are `fg` (white). Only the named thing inside them gets a role color.
@@ -84,21 +94,24 @@ is < 58 wide) · sublabel / axis / note 14/500. Nothing below 14 logical px. Fon
 - Fill the frame: the picture uses ≥ 70 % of its width or height. No half-empty stage.
 - "toy numbers": `toyLabel(ctx, DPR, texts)`, top-right, 14 px grey, on every stage with made-up numbers. Use
   "real numbers" only for real model numbers. No other wording ("illustrative numbers", "new toy numbers…").
+  When the stage is only part of the canvas, pass its corner: `toyLabel(ctx, DPR, texts, 'toy numbers', {right, top})`
+  (canvas CSS px; the attention lesson's canvas also spans the top bar and the side dock).
 
 ## 5. Shapes (`draw.js`, all logical px)
 
 | shape | call | look |
 |---|---|---|
 | number cell | `INK.cell(ctx, x, y, w, h, v, {outline, str, nums, alpha})` | square inset 2, radius 7, fill sign color α .18–.58 by abs(v)/1.5, 2 px outline white α .25 or role color, number white 15/700 when w ≥ 48 |
-| token chip | `INK.chip(ctx, str, x, y, {w, on, ring, later, alpha})` | 36 tall, radius 10, fill white α .05, 1 px white α .2; `on` = followed token: q fill α .18 + 2 px q outline + q text; `later` = dashed, grey |
+| token chip | `INK.chip(ctx, str, x, y, {w, color, on, ring, later, alpha, opaque})` | 36 tall, radius 10, fill white α .05, 1 px white α .2; `on` = followed token: fill α .18 + 2 px outline + text in `color` (q by default); `later` = dashed, grey; `opaque` = stage color under it, so lines behind stay hidden |
 | label + sublabel | `INK.label(ctx, 'key', 'what it offers', x, y, INK.C.k)` | name 16/700 in role color, plain-English meaning 14/500 grey 19 px below |
 | bar | `INK.bar(ctx, x, y, len, color, {h})` | 26 tall, radius 5, from an axis; negative `len` goes left; value label 15/700 beside it |
 | wire (flow) | `INK.wire(ctx, x0, y0, x1, y1, {color, alpha})` | 2 px, filled head 8, white α .5 |
 | vector arrow (geometry) | `INK.arrow(ctx, x0, y0, x1, y1, color)` | 4 px, head ≤ 15 |
 | matrix bracket | `INK.bracket(ctx, x, y, w, h, color)` | [ ] 1.5 px, role color α .55, ears 7 |
-| plain text | `INK.text(ctx, str, x, y, px, color, {align, weight, alpha, kind})` | middle baseline; returns the box |
+| plain text | `INK.text(ctx, str, x, y, px, color, {align, weight, alpha, kind, sub, bg, fit})` | middle baseline; `sub` = subscript after it (W_Q, z₁, x_the), ≥ 14 px; `align` (left / center / right) covers text + subscript; `bg` = stage-color patch behind; `fit` = [x, y, w, h], drawn only if the box fits; returns the box or null |
 
-Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to record every INK text for the checks
+Pages do not wrap `INK.text` for subscripts or fitting; a page wrapper is only for page logic (RoPE keeps labels clear of
+arrows). Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to record every INK text for the checks
 (example: `lessons/multihead.html`, next to `let texts`). Other helpers: `INK.rgba`, `INK.fmt` (true minus "−"),
 `INK.ease`, `INK.sign`, `INK.rr`.
 
@@ -116,6 +129,8 @@ Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to record e
 - One sentence, ≤ 20 words, class `.say`. One idea per beat.
 - Keywords colored with the `k-*` class of what they name. Numbers in a caption are the numbers on screen.
 - Plain words first; the formula, rounding and honesty notes go in "Why? · math".
+- Rounded numbers that do not add up as shown get "≈" (or "rounded" in a heading), plus a note in "Why? · math"
+  (kv-cache: weights 18% + … add to 99%, "weight, rounded").
 - The caption card is as tall as the longest caption of the page, so the picture never jumps (`deskZones` does this).
 
 ## 8. Simplest picture
@@ -123,8 +138,15 @@ Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to record e
 - One idea per beat; show only what that idea needs. Fade the rest to α ≤ .3 or remove it.
 - Prefer the shared shapes over new ones. A new shape needs a reason no shared shape covers.
 - Same thing, same shape and color on every page ("sat" is the same teal chip in the tour and in the lessons).
-- Takeaways: heading "Takeaways" (19/800, white), 3–5 numbered cards of ≤ 25 words with keyword colors, then an optional
-  quiz (`.qz` buttons, 44 px). No other takeaway layouts.
+- Takeaways: one shared layout, `ui.css .take` (the page only places the section):
+  ```html
+  <section class="take" hidden><h2>Takeaways</h2><ol><li><span>…</span></li> …</ol>
+    <figure class="fig">optional small recap picture, ≤ 200 px tall</figure>
+    <div class="qz"><span>Question?</span><button>…</button><span class="fb"></span></div>   (optional, 44 px buttons)
+    <div class="nav">optional links</div></section>
+  ```
+  Heading "Takeaways" (19/800, white), 3–5 numbered cards of ≤ 25 words with keyword colors, up to 880 px wide (two
+  columns when there is room). Show and hide it with `hidden`. No other takeaway layouts, no page copies of these rules.
 
 ## 9. Apply to a page (phase-2 checklist)
 

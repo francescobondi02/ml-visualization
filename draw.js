@@ -12,6 +12,7 @@ const INK = (() => {
     pos: '#58C4DD', neg: '#FC6255',           // sign of a number only, never a named thing
     tok: '#ECECEC', mask: '#8a929c',          // plain token; masked / later / not used
     heads: ['#FF79B4', '#83C167'],            // identity of parallel copies (head 1, head 2, group 1, ...)
+    slot: '#DDB98E',                          // a position: word slot, position vector, turn angle by position, gap between slots
   };
   const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
   const T = { title: 18, label: 16, chip: 16, num: 15, numTight: 14, sub: 14 }; // 14 = floor for any text
@@ -23,14 +24,22 @@ const INK = (() => {
   const sign = v => v >= 0 ? C.pos : C.neg;
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
 
-  // one line of text, vertically centered on y; returns its box [x, y, w, h]
-  function text(ctx, str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, kind = 'label' } = {}) {
-    if (alpha < .05) return null;
-    ctx.font = font(px, weight); const w = ctx.measureText(str).width, h = px * 1.2;
-    const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-    ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    ctx.fillText(str, x0, y); ctx.globalAlpha = 1;
-    const box = [x0, y - h / 2, w, h]; ctx.rec?.(str, box, px, kind); return box;
+  // one line of text, vertically centered on y; returns its box [x, y, w, h], or null when not drawn.
+  // sub: a subscript after str (W_Q, z_1, x_the), ≥ 14 px; align covers str + sub. bg: a patch of the stage color behind it.
+  // fit: [x, y, w, h]; draw only if the whole box sits inside it.
+  function text(ctx, str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, kind = 'label', sub = '', bg = false, fit } = {}) {
+    if (alpha < .05 || str === '') return null;
+    sub = String(sub); const sp = Math.max(T.sub, px * .72);
+    ctx.font = font(sp, weight); const ws = sub ? ctx.measureText(sub).width + 1 : 0;
+    ctx.font = font(px, weight); const w1 = ctx.measureText(str).width, w = w1 + ws, h = px * 1.2;
+    const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
+    if (fit && !(x0 >= fit[0] - .01 && box[1] >= fit[1] - .01 && x0 + w <= fit[0] + fit[2] + .01 && box[1] + h <= fit[1] + fit[3] + .01)) return null;
+    ctx.globalAlpha = clamp(alpha);
+    if (bg) { rr(ctx, x0 - 4, box[1], w + 8, h, 6); ctx.fillStyle = C.bg; ctx.fill(); }
+    ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(str, x0, y);
+    if (sub) { ctx.font = font(sp, weight); ctx.fillText(sub, x0 + w1 + 1, y + px * .3); }
+    ctx.globalAlpha = 1;
+    ctx.rec?.(str + sub, box, sub ? Math.min(px, sp) : px, kind); return box;
   }
   // name in its color, plain-English meaning under it in grey: "key" / "what it offers"
   function label(ctx, str, sub, x, y, color, { align = 'center', alpha = 1 } = {}) {
@@ -38,10 +47,12 @@ const INK = (() => {
     if (sub) text(ctx, sub, x, y + 19, T.sub, C.mute, { align, weight: 500, alpha, kind: 'sub' });
     return a;
   }
-  // a token: 36 tall, radius 10. on = the token we follow (query color); ring = picked; later = masked / not yet seen
-  function chip(ctx, str, x, y, { w, color = C.q, on = false, ring = false, later = false, alpha = 1 } = {}) {
+  // a token: 36 tall, radius 10. on = the token we follow (query color); ring = picked; later = masked / not yet seen;
+  // opaque = the stage color under the chip first, so lines behind it stay hidden
+  function chip(ctx, str, x, y, { w, color = C.q, on = false, ring = false, later = false, alpha = 1, opaque = false } = {}) {
     if (alpha < .02) return null;
     ctx.font = font(T.chip); w ??= ctx.measureText(str).width + 24;
+    if (opaque) { ctx.globalAlpha = alpha; rr(ctx, x - w / 2, y - 18, w, 36, 10); ctx.fillStyle = C.bg; ctx.fill(); }
     ctx.globalAlpha = alpha * (later ? .45 : 1); rr(ctx, x - w / 2, y - 18, w, 36, 10);
     ctx.fillStyle = on ? rgba(color, .18) : '#ffffff0d'; ctx.fill();
     if (later) ctx.setLineDash([4, 4]);
@@ -87,12 +98,14 @@ const INK = (() => {
   return { C, T, FONT, font, rgba, ease, fmt, sign, rr, text, label, chip, cell, bar, wire, arrow, bracket };
 })();
 
-// "toy numbers" (or another short note): 14 px grey, top-right of the stage, the same place on every page.
+// "toy numbers" (or another short note): 14 px grey, 12 px in from the stage's top-right corner, the same place on every page.
 // Draws in CSS px of the canvas (ignores the stage scale); texts gets the box in client px for the checkers.
-function toyLabel(ctx, DPR, texts, s = 'toy numbers') {
-  const cv = ctx.canvas, W = cv.width / DPR, r = cv.getBoundingClientRect();
+// right, top: that corner in canvas CSS px, when the stage is only part of the canvas (default: the canvas corner).
+function toyLabel(ctx, DPR, texts, s = 'toy numbers', { right = ctx.canvas.width / DPR, top = 0 } = {}) {
+  const r = ctx.canvas.getBoundingClientRect(), x = right - 12, y = top + 16;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
   ctx.font = INK.font(14, 500); ctx.fillStyle = INK.C.mute; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText(s, W - 12, 16); const w = ctx.measureText(s).width; ctx.restore();
-  texts.push({ s, kind: 'toy', x: r.left + W - 12 - w, y: r.top + 16 - 8.4, w, h: 16.8, px: 14 });
+  ctx.fillText(s, x, y); const w = ctx.measureText(s).width; ctx.restore();
+  texts.push({ s, kind: 'toy', x: r.left + x - w, y: r.top + y - 8.4, w, h: 16.8, px: 14 });
+  return w;
 }
