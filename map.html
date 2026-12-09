@@ -223,11 +223,11 @@ function geom(L) {
 }
 const pt = (m, c) => horiz ? [m, c] : [c, m];
 const rect = (ma, mb, ca, cb) => horiz ? { x: ma, y: ca, w: mb - ma, h: cb - ca } : { x: ca, y: ma, w: cb - ca, h: mb - ma };
-const MAXV = 7; // at most 7 tokens visible; older ones stay in the text box
+const MAXV = 7; // at most 7 slots; with more tokens the first slot is a "+N earlier" marker: those tokens are still read
 function slots(n) {
-  const { s0, s1 } = GEO, nv = Math.min(n, MAXV), s = Math.min(horiz ? 56 : 92, (s1 - s0) / nv), st = (s0 + s1) / 2 - s * nv / 2, map = new Map();
-  for (let i = n - nv; i < n; i++) map.set(i, st + s * (i - (n - nv) + .5));
-  return { map, s };
+  const { s0, s1 } = GEO, nv = Math.min(n, MAXV), more = n > MAXV ? n - MAXV + 1 : 0, s = Math.min(horiz ? 56 : 92, (s1 - s0) / nv), st = (s0 + s1) / 2 - s * nv / 2, map = new Map();
+  for (let i = n - nv + (more ? 1 : 0); i < n; i++) map.set(i, st + s * (i - (n - nv) + .5));
+  return { map, s, more, mc: st + s * .5 };
 }
 
 // ---------- drawing primitives (draw on whichever canvas `g` points to)
@@ -318,11 +318,12 @@ function draw() {
 
   // headers
   header('in', 'Text', pres('in') * Math.max(.5, L.a_in));
-  header('tok', 'Tokens', pres('tok') * Math.max(.5, L.a_tok));
+  header('tok', cur.more && !horiz ? `Tokens · first ${cur.more} not drawn, still read` : 'Tokens', pres('tok') * Math.max(.5, L.a_tok));
   header('vec', 'Vectors', pres('vec') * Math.max(.5, L.a_vec), C.teal);
   header('tf', 'Transformer', L.bl * Math.max(.5, L.a_tf), C.blue);
   const softT = s == 6 ? seg(A(6), .66, .9) : 1;   // bars morph from scores to probabilities; the header follows
-  if (genA && distT < .5) header('sc', 'Previous prediction', pres('sc') * Math.max(.5, L.a_sc), C.mute, 'Previous');   // the old bars belong to the text before the new token
+  const condI = BASE.length - 1 + (distT < .5 ? kdPrev : kd), condC = cross(condI); FX.cond = { at: ctx[condI][0].trim(), last: ctx[n - 1][0].trim(), more: cur.more };   // the shown bars were predicted at this token, from the text up to it
+  if (condI < n - 1) header('sc', `Previous prediction (made at “${ctx[condI][0].trim()}”)`, pres('sc') * Math.max(.5, L.a_sc), C.mute, 'Previous prediction');   // the old bars belong to the text before the new token
   else header('sc', softT < .5 ? 'Next-token scores' : 'Next-token probabilities', pres('sc') * Math.max(.5, L.a_sc), softT < .5 ? C.blue : C.yellow, softT < .5 ? 'Scores' : 'Probabilities');
   header('out', 'Next token', pres('out') * Math.max(.5, L.a_out));
 
@@ -360,6 +361,14 @@ function draw() {
       g.globalAlpha = idA; if (twoLine) txt(ctx[i][1], x, y + 11, 14, C.mute, 'center', 500); else if (side) txt(ctx[i][1], x + w / 2 - 10, y, 14, C.mute, 'right', 500);
       g.globalAlpha = 1;
     });
+    if (cur.more) {   // older tokens: not drawn, still read
+      const ma = ta * (prv.more ? 1 : appendT), [cx, cy] = pt(mid('tok'), cur.mc), side = horiz && Math.min(lsz('tok') - 8, 130) >= 100;
+      const w = horiz ? Math.min(lsz('tok') - 8, 130) : Math.min(sl - 6, 110), h = horiz ? Math.min(sl - 6, 36) : Math.min(lsz('tok') - 4, 52);
+      g.globalAlpha = ma; rr(cx - w / 2, cy - h / 2, w, h, 9); g.setLineDash([4, 3]); g.strokeStyle = '#ffffff55'; g.lineWidth = 1.3; g.stroke(); g.setLineDash([]);
+      txt(side ? `+${cur.more} tokens` : `+${cur.more}`, cx, cy, 14, C.mute, 'center', 600);
+      if (side && cy - h / 2 - 12 > GEO.c0 + 34) txt('earlier, still read', cx, cy - h / 2 - 12, 14, C.mute, 'center', 500);
+      g.globalAlpha = 1;
+    }
     hits.push({ id: 'tok', r: rect(lane.tok[0], lane.tok[1], GEO.box0, GEO.c1) });
   }
 
@@ -385,6 +394,7 @@ function draw() {
   let att, ffn;
   if (L.bl > .01) {
     vis.forEach(i => { g.globalAlpha = .22 * L.bl * Math.max(L.a_tf, L.inner * .8) * tokA(i); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...pt(ta + 4, cross(i))); g.lineTo(...pt(tb - 4, cross(i))); g.stroke(); });
+    if (cur.more) { g.globalAlpha = .22 * L.bl * L.a_tf * (prv.more ? 1 : appendT); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(...pt(ta + 4, cur.mc)); g.lineTo(...pt(tb - 4, cur.mc)); g.stroke(); g.setLineDash([]); }
     g.globalAlpha = 1;
     const bw = [L.b1, 1, 1], tot = bw[0] + 2, inA = ta + 10, inB = tb - 10, gap = 10, span = inB - inA - 2 * gap;
     const ca = horiz ? GEO.box0 + 8 : GEO.c0 + 6, cb = GEO.c1 - (horiz ? 8 : 6);
@@ -465,7 +475,7 @@ function draw() {
   if (pres('sc') > .02) {
     const SR = rect(lane.sc[0], lane.sc[1], GEO.box0, GEO.c1), sa = pres('sc') * L.a_sc, p6 = A(6);
     box(SR, C.yellow, sa, .03); hits.push({ id: 'sc', r: SR });
-    const linkA = sa * (s == 6 ? seg(p6, .2, .35) : 1), Pa = pt(tb + 3, lastC), Pb = horiz ? [SR.x - 3, SR.y + SR.h / 2] : [SR.x + SR.w / 2, SR.y - 3];
+    const linkA = sa * (s == 6 ? seg(p6, .2, .35) : 1) * (condI < n - 1 ? .6 : 1), Pa = pt(tb + 3, condC), Pb = horiz ? [SR.x - 3, SR.y + SR.h / 2] : [SR.x + SR.w / 2, SR.y - 3];
     g.globalAlpha = linkA; g.strokeStyle = C.blue; g.lineWidth = 2; g.beginPath(); g.moveTo(...Pa);
     if (horiz) g.bezierCurveTo(Pa[0] + 18, Pa[1], Pb[0] - 18, Pb[1], ...Pb); else g.bezierCurveTo(Pa[0], Pa[1] + 14, Pb[0], Pb[1] - 14, ...Pb);
     g.stroke(); g.globalAlpha = 1;
@@ -806,7 +816,7 @@ const FOCUS = [
       // out comes "mat"; then it flies up into the slot and the dashed path stays as the loop
       const oa = seg(b1, .4, .7), fly = seg(b2, .05, .6);
       if (b1 > 0 && b1 < .5) dot(lerp(bx + bw / 2 - 12, ox, seg(b1, 0, .45)), by, 6, C.yellow);
-      g.globalAlpha = oa * (1 - fly); txt('one new token', ox, by - R.h / 2 - 14, 14, C.mute, 'center', 500);
+      g.globalAlpha = oa * (1 - fly); txt('one new token', Math.min(ox, FW - tw('one new token', 14, 500) / 2 - 8), by - R.h / 2 - 14, 14, C.mute, 'center', 500);   // stays inside a 390 px phone
       if (b2 > 0) {
         const lp = [[bx + bw / 2 + 4, by], [ox, by], [X(5), rb + 4]];
         g.setLineDash([5, 5]); polyline(lp, seg(b2, 0, .35), C.yellow, .6, 2); g.setLineDash([]);
@@ -884,7 +894,7 @@ const FOCUS = [
       });
       g.globalAlpha = ta; txt('1 row of 50,257', T.x + T.w / 2, y0 + 7 * rh + 12, 14, C.mute, 'center', 500); g.globalAlpha = 1;
       // bars: token (teal) on top, position (violet) below starting at its tip, white tick = the sum
-      const lab = 70, L = Math.min(560, G.w - lab - 10), k = L / 1.5, ax = G.x + 10 + .6 * k, rH = Math.min(84, (G.h - 34) / 4), bh = Math.min(24, rH * .3), Y = i => G.y + 34 + (G.h - 34 - 4 * rH) / 2 + rH * (i + .5);
+      const lab = 70, L = Math.min(560, G.w - lab - 10), k = Math.min(L / 1.5, (G.w - 130) / 1.4), ax = G.x + 10 + .6 * k, rH = Math.min(84, (G.h - 34) / 4), bh = Math.min(24, rH * .3), Y = i => G.y + 34 + (G.h - 34 - 4 * rH) / 2 + rH * (i + .5);
       const head = b2 > .6 ? ['token + position = x, what enters block 1', C.fg] : b2 > 0 ? ['+ position 2 (counting from 0)', C.violet] : b1 > 0 ? ['“sat” vector: 4 numbers', C.teal] : null;
       if (head) txt(head[0], G.x + 10, Math.max(G.y + 10, Y(0) - rH / 2 - 8), 15, head[1], 'left', 650);
       if (b1 > 0) { g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, Y(0) - rH / 2 + 6); g.lineTo(ax, Y(3) + rH / 2 - 6); g.stroke(); g.globalAlpha = seg(b1, 0, .3); txt('0', ax, Y(3) + rH / 2 + 4, 14, C.mute); g.globalAlpha = 1; }
@@ -1032,12 +1042,12 @@ const FOCUS = [
       if (two) { two2('added to “sat”: block 1’s attention', '', FW / 2, zy + cs / 2 + 18, C.fg, na, 'center'); two2('change in step 3', '', FW / 2, zy + cs / 2 + 38, C.fg, na, 'center'); }
       else { const s = 'added to “sat”: the block 1 attention change in step 3', w = tw(s, 14); g.globalAlpha = na; txt(s, clamp(zx + 2 * vw, pad + w / 2, FW - pad - w / 2), zy + cs / 2 + 18, 14, C.fg, 'center', 600); g.globalAlpha = 1; }
     } },
-  { title: 'Inside a block: feed-forward', hon: 'toy 4 → 16 → 4 network, made-up weights · “sat” after attention', topic: 'block', durs: [4, 3.6, 2.4, 2.4, 3], beats: [
+  { title: 'Inside a block: feed-forward', hon: 'toy 4 → 16 → 4 network, made-up weights · “sat” after attention', topic: 'block', durs: [4, 3.6, 2.4, 2.4, 4], beats: [
       'The <b class="k-ffn">feed-forward</b> network changes <b class="k-w">“sat”</b> alone: old “sat” + change = new “sat”.',
       'Inside: the same network for every token. “sat” goes in <b class="k-ln">normalized</b> (rescaled); the old x waits aside.',
       'One <b class="k-ffn">neuron</b>: a weighted sum of all 4 numbers, then <b>GELU</b> (a smooth on/off rule) sets its output.',
       'Every number feeds all <b class="k-ffn">16 neurons</b>: 4× wider. Size = strength; <b class="k-neg">red</b> = negative output.',
-      'They mix back into 4 numbers, the <b class="k-ffn">change</b>, added (+) to the original x.'],
+      'Follow one path: neuron × weight, + 15 other neurons = the <b class="k-ffn">change</b>, added (+) to the original x.'],
     draw(B) {
       if (fb == 0) return ffnUpdate(B(0));
       // one dense network along the flow: "sat" → 4 inputs → 16 neurons → 4 changes; then change + "sat" = new "sat"
@@ -1074,7 +1084,9 @@ const FOCUS = [
       // input → hidden weights: one neuron first, then all 16; hidden → change: all, output 1 lit. They fade once the change is added.
       const w1fade = 1 - .8 * seg(b3, 0, .3), w2a = seg(b3, 0, .3) * (1 - .7 * seg(b3, .55, .85));
       F.W1.forEach((w, j) => { const [hm, hc] = hP(j); w.forEach((v, i) => line(M[1], cI(i), hm, hc, v, 1, Math.max(j == best ? .8 * seg(b1, 0, .35) * (1 - .45 * seg(b2, 0, .3)) : 0, .35 * seg(b2, .05 + .3 * j / 16, .3 + .4 * j / 16)) * w1fade)); });
-      F.W2.forEach((w, i) => w.forEach((v, j) => line(...hP(j), M[3], cI(i), v, .2, (i ? .18 : .8) * w2a)));
+      F.W2.forEach((w, i) => w.forEach((v, j) => { if (i || j != best) line(...hP(j), M[3], cI(i), v, .2, .12 * w2a); }));   // all paths dim; one traced in yellow
+      const tr = seg(b3, 0, .3), [tm, tc0] = hP(best), cA = +F.a[best].toFixed(2), wT = F.W2[0][best], cT = +(cA * wT).toFixed(2), rest = +(F.y[0] - cT).toFixed(2);
+      if (tr > 0) { g.globalAlpha = tr; g.strokeStyle = C.yellow; g.lineWidth = 3; g.beginPath(); g.moveTo(...P(tm, tc0)); g.lineTo(...P(lerp(tm, M[3], tr), lerp(tc0, cI(0), tr))); g.stroke(); }
       const t1 = seg(b1, .1, .45), [bm, bc] = hP(best);
       for (let i = 0; i < 4; i++) if (t1 > 0 && t1 < 1) dot(...P(lerp(M[1], bm, t1), lerp(cI(i), bc, t1)), 4, C.blue);
       // input nodes: the 4 numbers of "sat", then LayerNorm turns them into the normalized numbers the network reads
@@ -1094,7 +1106,10 @@ const FOCUS = [
         if (fhz) label(s, M[2] + (grid ? g2 : 0) + rH + 10, bc, C.fg, 'left'); else label(s, clamp(bc, pad + w / 2 + 4, FW - pad - w / 2 - 4), M[2] + g2 + rH + 16, C.fg);
       }
       g.globalAlpha = seg(b2, .5, .9); if (g.globalAlpha > 0) label('fully connected', ...P((M[1] + M[2]) / 2, cm), C.mute);
-      g.globalAlpha = seg(b3, .35, .6); if (g.globalAlpha > 0) label('fully connected', ...P((M[2] + M[3]) / 2, cm), C.mute);
+      // the traced path: this neuron's output × its weight is one part of the first change; the other 15 neurons give the rest
+      const clampX = (s, x) => { const w = tw(s, 14); return clamp(x, pad + w / 2 + 4, FW - pad - w / 2 - 4); };
+      const sA = `${fmt(cA, 2)} × ${fmt(wT, 2)} = ${fmt(cT, 2)}`, sB = `+ 15 others: ${fmt(rest, 2)}`, [ax, ay] = P(lerp(tm, M[3], .5), lerp(tc0, cI(0), .5)), [bx, by] = P(M[3], cI(0)), bo = rO + 16;
+      FX.ffnTrace = { a: cA, w: wT, c: cT, rest, change: F.y[0] };
       if (ln < .5) rowLabel(['“sat” x'], M[1], C.yellow, ia * (1 - 2 * ln)); else rowLabel(fhz ? ['normalized (LayerNorm)'] : ['normalized'], M[1], C.violet, 2 * ln - 1);
       rowLabel(b2 > .3 ? ['16 neurons', '= 4 × 4'] : ['neurons'], M[2], b2 > .3 ? FG : C.mute, Math.max(seg(b0, .7, 1), seg(b2, .3, .6)));
       rowLabel(['change'], M[3], FG, seg(b3, .3, .6));
@@ -1110,7 +1125,25 @@ const FOCUS = [
       });
       // real scale
       const s1 = 'GPT-2 small: 768 → 3,072 → 768', s2 = 'Per block: FFN ≈4.7M weights; attention ≈2.4M.', ra = seg(b3, .75, 1);
-      if (fhz) foot(`${s1} · ${s2}`, 0, ra); else { foot(s1, 0, ra); foot(s2, 1, ra); }
+      // the traced path's numbers: the first spot clear of the settled picture (fixed geometry, so they never jump mid-beat)
+      const obs = [], box2 = (x, y, w, h) => obs.push({ x, y, w, h }), circ = ([x, y], r) => box2(x - r, y - r, 2 * r, 2 * r);
+      for (let i = 0; i < 4; i++) { circ(P(M[1], cI(i)), rI); circ(P(M[3], cI(i)), rO); circ(P(M[5], cI(i)), rO); const [x, y] = P(M[4], cI(i)), w = tw('+ (−0.00)', 14) + 8; box2(x - w / 2, y - 10, w, 20); }
+      for (let j = 0; j < 16; j++) circ(P(...hP(j)), rH);
+      { const [x, y] = P((M[1] + M[2]) / 2, cm), w = tw('fully connected', 14) + 8; box2(x - w / 2, y - 10, w, 20); }
+      if (fhz) { box2(0, 0, FW, pad + 22); box2(0, FH - pad - 20, FW, 40); box2(0, 0, M[0] + 40, FH); } else { box2(LX - 4, 0, FW, FH); box2(0, FH - pad - 42, FW, 60); box2(0, 0, FW, M[0] + 22); }
+      const free = (str, x, y) => { const w = tw(str, 14), x0 = x - w / 2; return x0 > 4 && x0 + w < FW - 4 && y > 14 && y < FH - 14 && !obs.some(b => x0 - 5 < b.x + b.w && b.x < x0 + w + 5 && y - 11 < b.y + b.h && b.y < y + 11); };
+      const spot = (str, cands) => { const f = cands.map(([x, y]) => [clampX(str, x), y]).find(([x, y]) => free(str, x, y)), w = tw(str, 14); if (f) box2(f[0] - w / 2 - 4, f[1] - 10, w + 8, 20); return f; };
+      const onPath = [.5, .35, .65, .25, .75].flatMap(t => { const [x, y] = P(lerp(tm, M[3], t), lerp(tc0, cI(0), t)); return [[x, y], [x, y - 22], [x, y + 22]]; });
+      const pA = spot(sA, fhz ? onPath : [[bx, by - bo - 21], ...onPath]), pB = pA && spot(sB, [[bx, by - bo], [pA[0], pA[1] + 21], [pA[0], pA[1] - 21], [bx, by + bo], ...onPath]);
+      if (pA && pB) {
+        g.globalAlpha = seg(b3, .15, .35); if (g.globalAlpha > 0) label(sA, ...pA, C.yellow);
+        g.globalAlpha = seg(b3, .35, .5); if (g.globalAlpha > 0) label(sB, ...pB, C.fg);
+        if (fhz) foot(`${s1} · ${s2}`, 0, ra); else { foot(s1, 0, ra); foot(s2, 1, ra); }
+      } else {   // no room beside the path (small phones): the traced sum takes the footer
+        const fl = fhz ? [`traced: ${sA}, ${sB} → change ${fmt(F.y[0], 2)}`] : [`traced: ${sA}`, `${sB} → ${fmt(F.y[0], 2)}`];
+        fl.forEach((t, k) => { g.globalAlpha = seg(b3, .15 + .2 * k, .35 + .2 * k); const y = fhz ? FH - pad - 8 : FH - pad - 28 + 19 * k, w = tw(t, 14, 600); txt(t, FW / 2, y, 14, k ? C.fg : C.yellow, 'center', 600); keep(t, FW / 2 - w / 2, y - 9, w, 18); });
+      }
+      g.globalAlpha = 1;
       g.globalAlpha = 1;
     } },
   { title: 'Scores → probabilities', hon: 'illustrative numbers · real softmax', topic: 'generation', durs: [3.4, 4.6, 3, 2.4, 2.4, 2.4], beats: [
@@ -1126,8 +1159,8 @@ const FOCUS = [
       // own layout: the vector as a narrow column at the left; an e^x curve and the bars share the rest
       const n = SM.toks.length, rows = n + 1, EL = '#d7dde5', pad = 14, a0 = seg(B(0), .05, .5), p1 = B(1), p2 = B(2), p3 = B(3);
       const S = fhz ? Math.min(110, FW * .13) : Math.min(78, FW * .2), cs = Math.min(fhz ? 52 : 44, S - 18, (FH - 70) / 5);
-      const vx = pad + S / 2, vy = FH / 2; txt('“the”', vx, vy - 2 * cs - 16, 15, C.fg, 'center', 650); vcells(vx, vy, vecs(' the', 4)[3], cs, 1, false);
-      txt('last vector', vx, vy + 2 * cs + 16, 14, C.mute, 'center', 500); arrow(vx + cs / 2 + 6, vy, pad + S + 8, vy, '#ffffff', .35, 2);
+      const vx = pad + S / 2, vy = FH / 2; txt('“the”', vx, vy - 2 * cs - 16, 15, C.fg, 'center', 650); vcells(vx, vy, LN_H, cs, 1, false, C.violet); FX.smVec = LN_H;   // the normalized vector of beats 1-2, not the raw one
+      txt('LayerNorm', vx, vy + 2 * cs + 16, 14, C.violet, 'center', 600); txt('× output rows', Math.max(vx, tw('× output rows', 14) / 2 + 4), vy + 2 * cs + 34, 14, C.orange, 'center', 600); arrow(vx + cs / 2 + 6, vy, pad + S + 8, vy, '#ffffff', .35, 2);
       const x0 = pad + S + 20, x1 = FW - pad, y0 = pad, y1 = FH - pad, W = x1 - x0, H = y1 - y0, wide = W > 1.5 * H;
       const P = wide ? { x: x0 + W * .62, y: y0 + 10, w: W * .38, h: H - 20 } : { x: x0, y: y0, w: W, h: Math.min(180, H * .32) };
       const Cr = wide ? { x: x0, y: y0, w: W * .58, h: H } : { x: x0, y: P.y + P.h + 16, w: W, h: y1 - P.y - P.h - 16 };
