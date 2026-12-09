@@ -62,6 +62,7 @@ a{cursor:pointer}
 </div>
 <script src="../topics.js"></script>
 <script src="../shell.js"></script>
+<script src="../draw.js"></script>
 <script>
 'use strict';
 // ---------- palette and toy numbers ----------
@@ -143,6 +144,7 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
 
 // ---------- drawing primitives; every text box is recorded (client px) for the checker ----------
 let texts = [], hits = [];
+ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); }; // INK (draw.js) text boxes, same records as text()
 const font = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, subStr = '', bg = false, kind = 'label' } = {}) {
@@ -160,30 +162,24 @@ function text(str, x, y, px, color, { align = 'center', weight = 650, alpha = 1,
   texts.push({ s: str + subStr, kind, x: r.left + OX + x0 * k, y: r.top + OY + (y - h / 2) * k, w: w * k, h: h * k, px: Math.min(px, subStr ? sp : px) * k });
   return w;
 }
-// a vector as a row of cells, numbers inside when there is room; outline per cell (lane colors)
+// a vector as a row of cells (INK.cell, draw.js), numbers inside when there is room; outline per cell (lane colors)
 function cells(cx, cy, v, cs, { alpha = 1, outline, gap = 0, gapAt = -1, nums = true, ch = cs } = {}) { // ch: cell height (cs is the width)
   const n = v.length, x0 = cx - (n * cs + (gapAt >= 0 ? gap : 0)) / 2, out = [];
   v.forEach((val, j) => {
-    const x = x0 + j * cs + (gapAt >= 0 && j >= gapAt ? gap : 0), y = cy - ch / 2;
-    const al = Array.isArray(alpha) ? alpha[j] : alpha; if (al < .02) { out.push([x + cs / 2, cy]); return; }
-    ctx.globalAlpha = al; rr(x + 2, y + 2, cs - 4, ch - 4, 7);
-    ctx.fillStyle = rgba(val >= 0 ? BLUE : RED, .18 + .4 * Math.min(1, Math.abs(val) / 1.5)); ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = outline ? (Array.isArray(outline) ? outline[j] : outline) : rgba(WHITE, .25); ctx.stroke();
-    if (nums && cs >= 48) text(fmt(Array.isArray(nums) ? nums[j] : val), x + cs / 2, cy, cs >= 58 ? 15 : 14, WHITE, { weight: 700, alpha: al, kind: 'cell' });
+    const x = x0 + j * cs + (gapAt >= 0 && j >= gapAt ? gap : 0);
+    INK.cell(ctx, x, cy - ch / 2, cs, ch, val, { alpha: Array.isArray(alpha) ? alpha[j] : alpha, outline: Array.isArray(outline) ? outline[j] : outline, nums: !!nums, str: fmt(Array.isArray(nums) ? nums[j] : val) });
     out.push([x + cs / 2, cy]);
   });
-  ctx.globalAlpha = 1; return out;
+  return out;
 }
 // the sentence as chips; returns chip centers
 function tokens(y, { q = QI, alpha = 1, glow = -1, tap = false } = {}) {
   const sp = Math.min(SW - 16, 460) / 5, cw = sp - 8, xs = TOK.map((_, i) => SW / 2 + (i - 2) * sp);
   xs.forEach((x, i) => {
-    ctx.globalAlpha = alpha; rr(x - cw / 2, y - 18, cw, 36, 10); ctx.fillStyle = i === q ? rgba(TEAL, .18) : '#ffffff0d'; ctx.fill();
-    ctx.lineWidth = i === q || i === glow ? 2 : 1; ctx.strokeStyle = i === q ? TEAL : i === glow ? WHITE : '#ffffff33'; ctx.stroke();
-    text(TOK[i], x, y, 16, i === q ? TEAL : WHITE, { alpha, kind: 'token' });
+    INK.chip(ctx, TOK[i], x, y, { w: cw, on: i === q, ring: i === glow, alpha });
     if (tap && i > 0) hits.push({ kind: 'tok', i, b: [x - cw / 2, y - 22, cw, 44] });
   });
-  ctx.globalAlpha = 1; return { xs, sp };
+  return { xs, sp };
 }
 // attention from the query to each visible token as arcs: thickness = weight; label at the arc top when the weight is not tiny
 function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {

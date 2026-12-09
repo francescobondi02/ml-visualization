@@ -1,57 +1,68 @@
+/* Style tokens (STYLE.md). Colors keep one meaning each; draw.js INK.C has the same hex for the canvas. */
+:root{
+  --bg:#0b0d10;--panel:#12161b;--raise:#1b2128;--chip:#151a20;--hair:#ffffff14;--edge:#ffffff26;
+  --fg:#ececec;--fg2:#c9ced4;--mute:#9aa3ad;--dim:#8a929c;
+  --c-q:#5CD0B3;--c-k:#B189FF;--c-v:#FF862F;--c-w:#F4D345;--c-out:#F4D345;--c-pos:#58C4DD;--c-neg:#FC6255;
+  --c-tok:#ececec;--c-mask:#8a929c;--c-h1:#FF79B4;--c-h2:#83C167;
+  --accent:#F4D345;--step:#58C4DD;--go:#5CD0B3;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fs-say:17px;--fs-ui:15px;--fs-small:14px;--fs-btn:17px;--fs-title:16px;
+}
 /* Shared caption style: short phrases, color tied to what is drawn on screen.
    Use <b class="k-q">query</b> etc. so a word in the text has the same color as its element. */
-.say{font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em;color:#ececec;max-width:62ch;text-wrap:balance}
-.say .lead{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa3ad;margin-bottom:2px}
+.say{font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em;color:var(--fg);max-width:62ch;text-wrap:balance}
+.say .lead{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
 .say b{font-weight:700}
-.say .num{font-variant-numeric:tabular-nums;font-weight:700;padding:0 4px;border-radius:5px;background:#ffffff14}
-.k-tok{color:#ececec}  .k-emb{color:#5CD0B3} .k-q{color:#5CD0B3} .k-k{color:#B189FF} .k-v{color:#FF862F}
-.k-w{color:#F4D345}    .k-out{color:#F4D345} .k-ln{color:#B189FF} .k-ffn{color:#5CD0B3} .k-neg{color:#FC6255} .k-pos{color:#58C4DD}
+.say .num{font-variant-numeric:tabular-nums;font-weight:700;padding:0 4px;border-radius:5px;background:var(--hair)}
+.k-tok{color:var(--c-tok)} .k-emb{color:var(--c-q)} .k-q{color:var(--c-q)} .k-k{color:var(--c-k)} .k-v{color:var(--c-v)}
+.k-w{color:var(--c-w)} .k-out{color:var(--c-out)} .k-ln{color:var(--c-k)} .k-ffn{color:var(--c-q)} .k-neg{color:var(--c-neg)} .k-pos{color:var(--c-pos)}
+.k-mask{color:var(--c-mask)} .k-h1{color:var(--c-h1)} .k-h2{color:var(--c-h2)}
 @media (max-width:600px){.say{font-size:15px}}
 
 /* One lesson shell (body.shell): top bar, step pills, caption card head, thumb bar. Sizes are CSS px on every screen;
    only the diagram scales. Breadcrumb: Home › chapter (truncates first) › lesson title (never truncated). */
-.shell #top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14;background:#0b0d10;font:600 15px/1 system-ui,sans-serif;white-space:nowrap;box-sizing:border-box}
-.shell #top a{color:#ececec;text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
-.shell #top a:hover,.shell #top a:focus-visible{background:#ffffff14}
+.shell #top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid var(--hair);background:var(--bg);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;box-sizing:border-box}
+.shell #top a{color:var(--fg);text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
+.shell #top a:hover,.shell #top a:focus-visible{background:var(--hair)}
 .shell #top .trail{display:flex;align-items:center;min-width:0;overflow:hidden}
-.shell #top .crumb{display:flex;color:#9aa3ad;font-weight:500;min-width:0;flex:0 100 auto;margin:0 2px}
+.shell #top .crumb{display:flex;color:var(--mute);font-weight:500;min-width:0;flex:0 100 auto;margin:0 2px}
 .shell #top #chap{overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0 4px}
 .shell #top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0 0 0 4px;flex:none}
 .shell #top .sp{flex:1 0 4px}
-.shell #top #where{color:#9aa3ad}
+.shell #top #where{color:var(--mute)}
 .shell #top #close{font-size:20px}
 .shell :is(#chips,#steps){display:flex;align-items:center;gap:6px;margin:0;padding:0 10px;list-style:none;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
 .shell :is(#chips,#steps)::-webkit-scrollbar{display:none}
 .shell :is(#chips,#steps) li{flex:none}
-.shell :is(#chips,#steps) button{flex:none;height:44px;min-width:44px;padding:0 14px;border:1px solid #ffffff26;border-radius:999px;background:#151a20;color:#c9ced4;font:600 15px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
-.shell :is(#chips,#steps) button small{color:#8a929c;font-size:15px}
-.shell :is(#chips,#steps) button[aria-current]{border-color:#F4D345;color:#fff;background:#F4D3451a}
-.shell #cap{padding:12px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
+.shell :is(#chips,#steps) button{flex:none;height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:var(--chip);color:var(--fg2);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+.shell :is(#chips,#steps) button small{color:var(--dim);font-size:15px}
+.shell :is(#chips,#steps) button[aria-current]{border-color:var(--accent);color:#fff;background:#F4D3451a}
+.shell #cap{padding:12px 16px;background:var(--panel);border-top:1px solid var(--hair);overflow:hidden;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 .shell #cap[hidden]{display:none}
 .shell #cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
-.shell #cap .say a{color:#F4D345}
-.shell #cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
+.shell #cap .say a{color:var(--accent)}
+.shell #cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--fg2);overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
 .shell #cap .f:empty{display:none}
 .shell #cap .lead{font-size:14px;letter-spacing:.06em}
-.shell #cap .head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa3ad;white-space:nowrap}
+.shell #cap .head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .shell #cap .dots{display:flex;gap:5px}
-.shell #cap .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff26}
-.shell #cap .dots i.on{background:#ececec}
-.shell :is(#bar,#nav){display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b;box-sizing:border-box}
-.shell :is(#bar,#nav) button{flex:1;height:48px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.shell #cap .dots i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
+.shell #cap .dots i.on{background:var(--fg)}
+.shell :is(#bar,#nav){display:flex;gap:10px;align-items:center;padding:0 16px;background:var(--panel);box-sizing:border-box}
+.shell :is(#bar,#nav) button{flex:1;height:48px;min-width:44px;border:1px solid var(--edge);border-radius:16px;background:var(--raise);color:var(--fg);font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .shell :is(#bar,#nav) :is(#play,#replay){flex:1.4;border-color:#F4D34599}
 .shell :is(#bar,#nav) button:active{background:#252d36}
 .shell :is(#bar,#nav) button:disabled{opacity:.35;cursor:default}
-.shell :is(#top a,#chips button,#steps button,#bar button,#nav button,#nextlesson):focus-visible{outline:2px solid #F4D345;outline-offset:2px}
+.shell :is(#top a,#chips button,#steps button,#bar button,#nav button,#nextlesson):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* shell.js nextKinds: plain "Next ›" = next beat; blue "Next step ›" = new step (its pill gets a dashed blue ring, the dots a blue "›");
    end of the lesson: "Next lesson" replaces Next as the main action */
-.shell :is(#bar,#nav) #next.step{flex:1.4;border-color:#58C4DD;background:#58C4DD24;color:#fff;font-size:15px;white-space:nowrap;padding:0 4px;min-width:max-content}
+.shell :is(#bar,#nav) #next.step{flex:1.4;border-color:var(--step);background:#58C4DD24;color:#fff;font-size:15px;white-space:nowrap;padding:0 4px;min-width:max-content}
 .shell .desk :is(#bar,#nav) #next.step{font-size:16px}
-.shell :is(#chips,#steps) button.up:not([aria-current]){border:1px dashed #58C4DD}
-.shell #cap .dots.end::after{content:'›';margin-left:2px;font:700 16px/8px system-ui,sans-serif;color:#58C4DD}
+.shell :is(#chips,#steps) button.up:not([aria-current]){border:1px dashed var(--step)}
+.shell #cap .dots.end::after{content:'›';margin-left:2px;font:700 16px/8px system-ui,sans-serif;color:var(--step)}
 .shell :is(#bar,#nav).end #next{display:none}
 .shell :is(#bar,#nav).end button{white-space:nowrap}
-.shell #nextlesson{flex:1.8;min-width:0;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 12px;border-radius:16px;background:#5CD0B3;color:#10261f;text-decoration:none;box-sizing:border-box;touch-action:manipulation}
+.shell #nextlesson{flex:1.8;min-width:0;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 12px;border-radius:16px;background:var(--go);color:#10261f;text-decoration:none;box-sizing:border-box;touch-action:manipulation}
 .shell #nextlesson[hidden]{display:none}
 .shell #nextlesson b{font:700 17px/1.1 system-ui,sans-serif;white-space:nowrap}
 .shell #nextlesson small{max-width:100%;font:600 15px/1.1 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -66,18 +77,18 @@
 
 /* Laptop (shell.js deskZones sets #app.desk): the anatomy of lessons/attention.html. Step pills on their own row,
    centered caption card under the picture, an optional Try-it card, "Why? · math" for the worked numbers, a centered thumb bar. */
-.shell .desk #chips{border-bottom:1px solid #ffffff14;background:#0b0d10}
-.shell .desk #cap{background:none;border-top:1px solid #ffffff14;padding:10px 16px 0;align-items:center;text-align:center;gap:6px}
+.shell .desk #chips{border-bottom:1px solid var(--hair);background:var(--bg)}
+.shell .desk #cap{background:none;border-top:1px solid var(--hair);padding:10px 16px 0;align-items:center;text-align:center;gap:6px}
 .shell .desk #cap .head{justify-content:center;gap:12px}
 .shell .desk #cap .say{max-width:62ch;text-wrap:balance}
 .shell .desk #try{position:absolute}
-.shell .desk #try:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;padding:0 16px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1a;font:600 15px/1.3 system-ui,sans-serif;color:#9aa3ad;box-sizing:border-box}
+.shell .desk #try:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;padding:0 16px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff1a;font:600 15px/1.3 system-ui,sans-serif;color:var(--mute);box-sizing:border-box}
 .shell .desk #try input{flex:0 1 360px}
-.shell #why{display:flex;justify-content:center;align-items:center;font:500 14px/1 system-ui,sans-serif;color:#8a929c}
+.shell #why{display:flex;justify-content:center;align-items:center;font:500 14px/1 system-ui,sans-serif;color:var(--dim)}
 .shell #why:has(.f:empty){visibility:hidden}
 .shell #why summary{cursor:pointer;padding:8px 12px;border-radius:999px}
-.shell #why summary:hover,.shell #why summary:focus-visible{color:#ececec;outline:none;background:#ffffff0d}
-.shell #why .f{position:absolute;bottom:var(--up,calc(100% + 6px));left:50%;transform:translateX(-50%);width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px;border-radius:12px;background:#12161b;border:1px solid #ffffff26;box-shadow:0 10px 40px #0009;font:500 16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;text-align:center;overflow-wrap:anywhere}
+.shell #why summary:hover,.shell #why summary:focus-visible{color:var(--fg);outline:none;background:#ffffff0d}
+.shell #why .f{position:absolute;bottom:var(--up,calc(100% + 6px));left:50%;transform:translateX(-50%);width:max-content;max-width:100%;box-sizing:border-box;padding:10px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 40px #0009;font:500 16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--fg2);text-align:center;overflow-wrap:anywhere}
 .shell #why :is(sup,sub){font-size:14px}
 .shell .desk #bar{background:none;padding:0}
 .shell .desk :is(#take,#recap){padding-inline:max(16px,calc(50% - 360px));justify-content:center;align-content:center}

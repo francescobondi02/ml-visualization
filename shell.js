@@ -72,11 +72,4 @@ function setMid(btn, state) {
   btn.disabled = s === 'static'; btn.dataset.state = s;
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextKinds); else queueMicrotask(nextKinds);
-// "toy numbers" (or another note): 14px, top-right of the stage, the same place in every lesson
-function toyLabel(ctx, DPR, texts, s = 'toy numbers') {
-  const cv = ctx.canvas, W = cv.width / DPR, r = cv.getBoundingClientRect();
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
-  ctx.font = '500 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; ctx.fillStyle = '#8a8f98'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText(s, W - 12, 16); const w = ctx.measureText(s).width; ctx.restore();
-  texts.push({ s, kind: 'toy', x: r.left + W - 12 - w, y: r.top + 16 - 8.4, w, h: 16.8, px: 14 });
-}
+// toyLabel() lives in draw.js (shared with the tour).

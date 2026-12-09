@@ -1,0 +1,98 @@
+'use strict';
+// Shared canvas look for every lesson and the tour (STYLE.md). Classic script: one global, INK, plus toyLabel().
+// All sizes are logical stage px (before the stage scale S). Every function takes the 2D context first.
+// Text recording: set ctx.rec = (str, [x, y, w, h], px, kind) => ... once; INK calls it for each text it draws,
+// so a page's checker keeps seeing every label (box in logical px, before S).
+const INK = (() => {
+  // Colors: one meaning each. Same hex as ui.css --c-* (keep them in sync).
+  const C = {
+    bg: '#0b0d10', fg: '#ECECEC', mute: '#8a929c',
+    q: '#5CD0B3', k: '#B189FF', v: '#FF862F', // query (and the token we follow), key, value
+    w: '#F4D345', out: '#F4D345',             // attention weights / scores, and the output they make
+    pos: '#58C4DD', neg: '#FC6255',           // sign of a number only, never a named thing
+    tok: '#ECECEC', mask: '#8a929c',          // plain token; masked / later / not used
+    heads: ['#FF79B4', '#83C167'],            // identity of parallel copies (head 1, head 2, group 1, ...)
+  };
+  const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const T = { title: 18, label: 16, chip: 16, num: 15, numTight: 14, sub: 14 }; // 14 = floor for any text
+  const font = (px, weight = 650) => `${weight} ${px}px ${FONT}`;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
+  const ease = t => t * t * (3 - 2 * t); // the one easing curve
+  const fmt = (v, d = 2) => { const r = Math.round(v * 10 ** d) / 10 ** d; return (r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(d); };
+  const sign = v => v >= 0 ? C.pos : C.neg;
+  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+
+  // one line of text, vertically centered on y; returns its box [x, y, w, h]
+  function text(ctx, str, x, y, px, color, { align = 'center', weight = 650, alpha = 1, kind = 'label' } = {}) {
+    if (alpha < .05) return null;
+    ctx.font = font(px, weight); const w = ctx.measureText(str).width, h = px * 1.2;
+    const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(str, x0, y); ctx.globalAlpha = 1;
+    const box = [x0, y - h / 2, w, h]; ctx.rec?.(str, box, px, kind); return box;
+  }
+  // name in its color, plain-English meaning under it in grey: "key" / "what it offers"
+  function label(ctx, str, sub, x, y, color, { align = 'center', alpha = 1 } = {}) {
+    const a = text(ctx, str, x, y, T.label, color, { align, weight: 700, alpha });
+    if (sub) text(ctx, sub, x, y + 19, T.sub, C.mute, { align, weight: 500, alpha, kind: 'sub' });
+    return a;
+  }
+  // a token: 36 tall, radius 10. on = the token we follow (query color); ring = picked; later = masked / not yet seen
+  function chip(ctx, str, x, y, { w, color = C.q, on = false, ring = false, later = false, alpha = 1 } = {}) {
+    if (alpha < .02) return null;
+    ctx.font = font(T.chip); w ??= ctx.measureText(str).width + 24;
+    ctx.globalAlpha = alpha * (later ? .45 : 1); rr(ctx, x - w / 2, y - 18, w, 36, 10);
+    ctx.fillStyle = on ? rgba(color, .18) : '#ffffff0d'; ctx.fill();
+    if (later) ctx.setLineDash([4, 4]);
+    ctx.lineWidth = on || ring ? 2 : 1; ctx.strokeStyle = on ? color : ring ? C.fg : '#ffffff33'; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    text(ctx, str, x, y, T.chip, on ? color : later ? C.mute : C.fg, { alpha: alpha * (later ? .7 : 1), kind: 'token' });
+    return [x - w / 2, y - 18, w, 36];
+  }
+  // a number in a rounded square: fill = sign (blue +, red −), stronger for bigger |v|; outline = the vector's role color.
+  // (x, y, w, h) is the slot; the square sits 2 px inside it. Number only when the slot is ≥ 48 wide.
+  function cell(ctx, x, y, w, h, v, { outline, str = fmt(v), nums = true, alpha = 1, vmax = 1.5 } = {}) {
+    if (alpha < .02) return;
+    ctx.globalAlpha = alpha; rr(ctx, x + 2, y + 2, w - 4, h - 4, 7);
+    ctx.fillStyle = rgba(sign(v), .18 + .4 * Math.min(1, Math.abs(v) / vmax)); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = outline || rgba(C.fg, .25); ctx.stroke(); ctx.globalAlpha = 1;
+    if (nums && w >= 48) text(ctx, str, x + w / 2, y + h / 2, w >= 58 ? T.num : T.numTight, C.fg, { weight: 700, alpha, kind: 'cell' });
+  }
+  // a horizontal bar from (x, y) along len px (negative = leftwards), 26 tall, centered on y
+  function bar(ctx, x, y, len, color, { h = 26, alpha = 1 } = {}) {
+    if (alpha < .02) return;
+    ctx.globalAlpha = alpha; rr(ctx, Math.min(x, x + len), y - h / 2, Math.max(2, Math.abs(len)), h, Math.min(5, h / 2));
+    ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // flow between things ("goes into"): 2 px, filled head 8
+  function wire(ctx, x0, y0, x1, y1, { color = C.fg, alpha = .5, w = 2, head = 8, dash } = {}) {
+    const l = Math.hypot(x1 - x0, y1 - y0); if (l < 1 || alpha < .02) return;
+    const ux = (x1 - x0) / l, uy = (y1 - y0) / l, bx = x1 - ux * head, by = y1 - uy * head;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(bx - uy * head * .55, by + ux * head * .55); ctx.lineTo(bx + uy * head * .55, by - ux * head * .55); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // a vector as an arrow in a plane (geometry, not flow): 4 px, head up to 15
+  const arrow = (ctx, x0, y0, x1, y1, color, { w = 4, alpha = 1 } = {}) =>
+    wire(ctx, x0, y0, x1, y1, { color, alpha, w, head: Math.min(15, Math.hypot(x1 - x0, y1 - y0) * .45) });
+  // [ ] around a matrix or vector at (x, y, w, h), in its role color
+  function bracket(ctx, x, y, w, h, color, { alpha = 1, ear = 7 } = {}) {
+    if (alpha < .02) return;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = rgba(color, .55); ctx.lineWidth = 1.5; ctx.lineCap = 'butt';
+    for (const [x0, dx] of [[x, ear], [x + w, -ear]]) { ctx.beginPath(); ctx.moveTo(x0 + dx, y - 2); ctx.lineTo(x0, y - 2); ctx.lineTo(x0, y + h + 2); ctx.lineTo(x0 + dx, y + h + 2); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  return { C, T, FONT, font, rgba, ease, fmt, sign, rr, text, label, chip, cell, bar, wire, arrow, bracket };
+})();
+
+// "toy numbers" (or another short note): 14 px grey, top-right of the stage, the same place on every page.
+// Draws in CSS px of the canvas (ignores the stage scale); texts gets the box in client px for the checkers.
+function toyLabel(ctx, DPR, texts, s = 'toy numbers') {
+  const cv = ctx.canvas, W = cv.width / DPR, r = cv.getBoundingClientRect();
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
+  ctx.font = INK.font(14, 500); ctx.fillStyle = INK.C.mute; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, W - 12, 16); const w = ctx.measureText(s).width; ctx.restore();
+  texts.push({ s, kind: 'toy', x: r.left + W - 12 - w, y: r.top + 16 - 8.4, w, h: 16.8, px: 14 });
+}
