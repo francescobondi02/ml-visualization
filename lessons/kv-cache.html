@@ -131,7 +131,7 @@ const STEPS = [
   { id: 'memory', name: 'Memory cost', beats: [
     { dur: 5, say: () => `The price is memory. One token keeps ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 768 numbers × 2 bytes = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
     { dur: 5, say: () => `Every new token adds one more column. 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}` },
-    { dur: 4, say: () => `Try it: drag the length. Memory grows in a straight line. Shrinking it: <span data-topic="gqa-mla">GQA and MLA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}` },
+    { dur: 4, say: () => `Try it: drag the length. Memory grows in a straight line. Shrinking it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}` },
   ] },
   { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 1, say: () => 'Four ideas to keep.', f: () => '' }] },
 ];
@@ -139,7 +139,7 @@ const IDEAS = [
   `No cache: every step recomputes all past ${KW}, ${VW}. 1 + 2 + … + n rows.`,
   `Past ${KW}, ${VW} never change (mask). The ${B('k-w', 'KV cache')} keeps them: n rows.`,
   `Cost: layers × 2 × tokens × d<sub>model</sub> × bytes. GPT&#8209;2 small: ≈ ${size(PER_TOK * 1000)} per 1,000 tokens.`,
-  `Same prediction, less recomputation, more memory. Shrinking that memory: <span data-topic="gqa-mla">GQA and MLA</span>.`,
+  `Same prediction, less recomputation, more memory. Shrinking that memory: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
 
 // ---------- layout: portrait and landscape designs in logical units, scaled uniformly ----------

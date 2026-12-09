@@ -426,7 +426,7 @@ app.addEventListener('pointerup', e => {
   if (c) $('chap').textContent = c.title; else $('chap').hidden = $('chap-sep').hidden = true; }
 
 // takeaways: next/previous live topics from the learning path
-{ const n = topicNeighbors('multihead'), a = (t, c) => `<a class="${c}" href="${topicUrl(t)}">Next: ${t.title}</a>`;
+{ const n = topicNeighbors('multihead'), a = (t, c) => `<a class="${c}" href="${topicUrl(t)}">Next: ${t.chapter !== topicById('multihead').chapter ? 'optional upgrade · ' : ''}${t.title}</a>`;
   $('tnav').innerHTML = (n.next ? a(n.next, 'next') : n.upcoming ? `<span>Next: ${n.upcoming.title} (coming later)</span>` : ''); }
 
 // ---------- test hook ----------
