@@ -218,16 +218,16 @@ const SCENES = {
   },
 };
 
-const STILL = { tour: 5, tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, mla: 1.6, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
+const STILL = { tour: 5, tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, mla: 1.6, moe: 1.2, flash: 4.6 }; // the hold frame per scene (seconds): where the one play ends, and the only frame under reduced motion
 const SIZE = { big: 'Overview', deep: 'Core lesson', short: 'Focused lesson' }, cvs = [];
 const meta = t => `<span class="size">${SIZE[t.size]}</span>${t.year ? `<span class="year">${t.year}</span>` : ''}`;
-const scene = (c, t, i) => { c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
+const scene = (c, t) => { c.draw = SCENES[t.id] || (() => {}); c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
 const hero = topicById('tour'), heroA = document.getElementById('cta'), path = document.getElementById('path');
 // the beginner route: every available lesson in path order, the tour first (= the next thing to open)
 TOPICS.filter(topicUrl).forEach((t, i, all) => document.getElementById('jump').insertAdjacentHTML('beforeend',
   `${t.chapter !== 'base' && all[i - 1].chapter === 'base' ? '<span class="lead opt">then optional:</span>' : ''}<a href="${topicUrl(t)}" class="${i ? '' : 'now'}"${i ? '' : ' aria-current="step"'}><b>${i + 1}</b>${t.short || t.title}</a>`));
 heroA.href = topicUrl(hero); heroA.querySelector('h3').textContent = hero.title; heroA.querySelector('p').textContent = hero.blurb; heroA.querySelector('.meta').innerHTML = meta(hero);
-scene(heroA.querySelector('canvas'), hero, 0);
+scene(heroA.querySelector('canvas'), hero);
 // the base chapter stands alone; every other chapter goes inside one "Beyond the base model" section.
 // Chapters list only available lessons; every "Coming later" lesson goes in one last section, below all of them.
 const upgrades = document.createElement('section'), later = document.createElement('section'), laterList = document.createElement('div');
@@ -243,7 +243,7 @@ function lessons(list, ht) {
     if (url) card.href = url; else if (!t.tour) card.setAttribute('aria-disabled', 'true');
     const tour = !url && t.tour ? `<a class="intour" href="${new URL('map.html#' + t.tour, SITE_ROOT).href}">In the tour now ›</a>` : '';
     card.innerHTML = `<canvas aria-hidden="true"></canvas><div><${ht}>${t.title}</${ht}><p>${t.blurb}</p>${t.fix ? `<p class="fix"><span><b class="base">${lb}</b> ${t.fix[0]}</span><span><b class="up">${lu}</b> ${t.fix[1]}</span></p>` : ''}<div class="meta">${meta(t)}<span class="tag">${url ? 'Open ›' : 'Coming later'}</span>${tour}</div></div>`;
-    li.append(card); ul.append(li); scene(card.querySelector('canvas'), t, TOPICS.indexOf(t));
+    li.append(card); ul.append(li); scene(card.querySelector('canvas'), t);
   });
   return ul;
 }
@@ -259,8 +259,9 @@ CHAPTERS.forEach((ch, n) => {
 });
 later.append(laterList); path.append(upgrades, later);
 
-// draw only cards on screen, ~30 fps (~20 on touch devices, to save battery); stop when none is visible or the tab is hidden; reduced motion: one still frame each
-const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), seen = new Set();
+// every preview shows its hold frame; the first time one enters the view it plays once from 0 up to that frame, then holds (no loop).
+// ~30 fps (~20 on touch devices, to save battery), only cards on screen; reduced motion: the hold frame at once, never played
+const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), seen = new Set(), playing = new Set();
 let minCanvasPx = Infinity; // smallest canvas text on screen, CSS px (timelinecheck reads it)
 function paint(c, s) {
   const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
@@ -270,19 +271,20 @@ function paint(c, s) {
   g.rec = (str, b, px) => { minCanvasPx = Math.min(minCanvasPx, px * S); };
   g.setTransform(d * S, 0, 0, d * S, 0, 0); g.clearRect(0, 0, w / S, h / S); c.draw(g, w / S, h / S, s);
 }
-const stillFrame = () => cvs.forEach(c => paint(c, c.still));
-const moving = () => !still.matches && !document.hidden && seen.size > 0;
+const at = (c, now) => Math.min(c.still, (now - c.start) / 1000);
+const stillFrame = () => cvs.forEach(c => paint(c, playing.has(c) ? at(c, performance.now()) : c.still));
 let last = 0, running = false;
 function tick(now) {
-  if (!moving()) { running = false; return; }
-  if (now - last > (coarse.matches ? 45 : 33)) { last = now; seen.forEach(c => paint(c, now / 1000 + c.t0)); }
+  if (!playing.size) { running = false; return; }
+  if (now - last > (coarse.matches ? 45 : 33)) { last = now; playing.forEach(c => { const t = at(c, now); if (t >= c.still) playing.delete(c); if (seen.has(c) || t >= c.still) paint(c, t); }); }
   requestAnimationFrame(tick);
 }
-const kick = () => { if (moving() && !running) { running = true; requestAnimationFrame(tick); } };
-const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); kick(); });
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { const c = e.target; if (!e.isIntersecting) return seen.delete(c); seen.add(c); if (!c.played && !still.matches) { c.played = true; c.start = performance.now(); playing.add(c); } });
+  if (playing.size && !running) { running = true; requestAnimationFrame(tick); }
+});
 cvs.forEach(c => io.observe(c));
-still.addEventListener('change', () => { stillFrame(); kick(); });
-document.addEventListener('visibilitychange', kick);
+still.addEventListener('change', () => { if (still.matches) playing.clear(); stillFrame(); });
 addEventListener('resize', stillFrame);
 stillFrame();
 </script>
