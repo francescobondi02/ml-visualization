@@ -20,6 +20,10 @@ a{color:inherit}
 #recap.on{display:block}
 #recap h2{margin:0 0 8px;font:800 19px/1.2 system-ui,sans-serif;color:#F4D345}
 #recap ul{margin:0 0 14px;padding-left:20px}
+.land #recap{padding-top:8px;padding-bottom:6px}
+.land #recap h2{margin-bottom:4px}
+.land #recap ul{margin-bottom:6px}
+.land #recap li{margin-bottom:1px}
 #recap li{margin:0 0 5px}
 .qz{margin:0 0 12px;font:500 15px/1.4 system-ui,sans-serif}
 .qz[hidden]{display:none}
@@ -39,8 +43,13 @@ a{color:inherit}
 .desk #qz b:empty{display:none}
 .desk #qz[hidden]{display:none}
 /* phone: controls sit at the bottom of the caption card, so a wrapping line above never moves them */
-#app:not(.desk) #cap :is(#try,#qz){position:absolute;left:16px;right:16px;bottom:10px;margin:0}
+#app:not(.desk) #cap :is(#try,#qz,#rq){position:absolute;left:16px;right:16px;bottom:10px;margin:0}
 
+#rq p{margin:0 0 6px}
+#rq span{flex-wrap:nowrap}
+#rq button{flex:1 1 0;min-width:0;height:auto;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;line-height:1.2}
+#rq svg{width:156px;height:46px;flex:none;overflow:visible}
+.desk #rq{max-width:520px;margin-top:16px}
 .nw{white-space:nowrap}
 .unr{color:#8a929c;font-weight:400;font-size:14px}
 #cap sup,#cap sub{font-size:14px}
@@ -58,6 +67,7 @@ a{color:inherit}
     <p class="say" id="say" aria-live="polite"></p>
     <div class="f" id="formula"></div>
     <div class="qz" id="qz" hidden><span><button>each arrow</button><button>the score</button><button>both</button></span><b id="qa" aria-live="polite"></b></div>
+    <div class="qz" id="rq" hidden></div>
     <div id="try" hidden><label><span id="try-l"></span><input type="range" id="rng"><output id="try-v"></output></label><label id="sl2"><span>“sat” in slot</span><input type="range" id="rng2" min="0" max="12" step="1"><output id="try-v2"></output></label></div>
   </section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
@@ -100,7 +110,7 @@ const posAt = v => { const i = Math.min(Math.floor(v), 3), u = v - i; return [le
 // ---------- the scene for each step: one picture, drawn from (beat, t, v) ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, OX = 0, OY = 0, OY0 = 0, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
+let rqSay = '', whyFit = false, L, S = 1, DPR = 1, OX = 0, OY = 0, OY0 = 0, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
 const fontPx = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
 // does a drawn arrow pass through box b (padded by 3px)?
@@ -234,7 +244,8 @@ const SCENES = {
     const corners = [[x + 2, y + 10, 'left'], [x + w - 2, y + 10, 'right'], [x + 2, y + h - rul - 34, 'left'], [x + w - 2, y + h - rul - 34, 'right']];
     const sc = s0 >= 0 ? YELLOW : RED, was = dot2(rot(Q, m0), rot(K, n0));
     place('score ' + fmt(s0), corners, 18, sc, { weight: 800, alpha: a, kind: 'score' });
-    if (b > 1) place('before ' + fmt(was), corners.map(([cx, cy, al]) => [cx, cy + 24, al]), 15, GREY, { weight: 600, kind: 'score' });
+    place('one raw pair dot product', corners.map(([cx, cy, al]) => [cx, cy + 22, al]), 14, GREY, { weight: 500, alpha: a, kind: 'score' });
+    if (b > 1) place('before ' + fmt(was), corners.map(([cx, cy, al]) => [cx, cy + 44, al]), 15, GREY, { weight: 600, kind: 'score' });
     // the word slots: both words slide, the gap between them is what counts
     const ry = y + h - 18, x0 = x + 18, x1 = x + w - 18, P = i => lerp(x0, x1, i / 12);
     line(x0, ry, x1, ry, '#ffffff', 1, .3);
@@ -341,7 +352,7 @@ const STEPS = [
     { head: [() => apart(NUM.v), PURPLE], v: t => lerp(6, 30, ease(lin(t, .05, .9))), try: { label: 'slots apart', min: 0, max: 30 },
       say: () => `Fast and slow pairs give different clues about the gap. All add into one score.`, f: pairF },
   ] },
-  { id: 'recap', name: 'Recap', scene: 'recap', beats: [{ head: ['', WHITE], still: true, say: () => `${B('k-q', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
+  { id: 'recap', name: 'Recap', scene: 'recap', beats: [{ head: ['', WHITE], still: true, say: () => rqSay || `${B('k-q', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
 const PORT = (W, H) => ({ W, H, land: false, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 276 - 84], cap: [0, H - 360, W, 276], bar: [0, H - 84, W, 84] });
@@ -357,10 +368,14 @@ function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
   const desk = deskOn(vw, vh);
-  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); } // laptop: sliders and the guess get the Try-it card
-  else { deskOff(); $('formula').after($('try')); $('formula').after($('qz')); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); }
+  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); $('recap').append($('rq')); $('why').ontoggle = layout; } // laptop: sliders and the guess get the Try-it card
+  else { deskOff(); $('formula').after($('try')); $('formula').after($('qz')); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); L.land ? $('recap').append($('rq')) : $('formula').after($('rq')); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); } // the recap check: phone portrait in the caption card, landscape in the recap card
   app.classList.toggle('land', !!L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = L.land || L.desk ? [560, 340] : [360, 422];
+  const [x, y, w] = L.stage, [w1, h1] = L.land || L.desk ? [560, 340] : [360, 422];
+  let h = L.picH ?? L.stage[3];
+  // laptop: an open "Why? · math" drawer sits above the caption; the picture shrinks to end above it, so ruler and readouts stay visible
+  whyFit = desk && $('why').open && $('formula').textContent !== '';
+  if (whyFit) h = Math.max(h1, Math.min(L.stage[3], L.capY[bt().try || bt().quiz ? 0 : 1] - 6 - $('formula').offsetHeight - 8 - y));
   S = clamp(Math.min(w / w1, h / h1), 1, 1.6); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
   OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
   L.recap = L.stage; L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
@@ -384,23 +399,23 @@ function render() {
   texts = []; drawn = []; segs = []; missed = [];
   if (b.v) { const v = ov ?? b.v(t); if (typeof v === 'object') Object.assign(NUM, v); else (b.set || s.set)(v);
     if (b.try === 2) { setR('rng', 'try-v', NUM.s); setR('rng2', 'try-v2', M0 + NUM.s - NUM.d); } else if (b.try) setR('rng', 'try-v', v); }
-  OY = OY0 + deskCap(L, !!(b.try || b.quiz));
+  { const dy = deskCap(L, !!(b.try || b.quiz)); OY = OY0 + (whyFit ? 0 : dy); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   const [hd, hc] = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, L.desk ? L.stage[2] / 2 : 16, 22, 18, hc, { align: L.desk ? 'center' : 'left', weight: 800, kind: 'title' }); // laptop: centered over the picture
   if (s.scene !== 'recap' && !b.plain) toyLabel(ctx, DPR, texts);
   ctx.save(); ctx.beginPath(); ctx.rect(0, MAIN[1] - 6, L.stage[2], L.stage[3]); ctx.clip(); SCENES[s.scene](beat, t); ctx.restore();
-  const f = b.f(); if (f !== shownF) $('formula').innerHTML = shownF = f;
+  const f = b.f(); if (f !== shownF) { $('formula').innerHTML = shownF = f; if (L.desk && $('why').open) layout(); }
 }
 function setCaption() {
   const s = st(), b = bt(), say = ov != null && s.live ? s.live() : b.say();
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
   $('dots').innerHTML = s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   if ($('say').innerHTML !== say) $('say').innerHTML = say;
-  $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('sl2').hidden = b.try !== 2;
+  $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('rq').hidden = s.scene !== 'recap'; $('sl2').hidden = b.try !== 2;
   if (b.try) { const o = b.try === 2 ? { label: 'move both by', min: 0, max: 8 } : b.try; Object.assign($('rng'), { min: o.min, max: o.max, step: 1 }); $('try-l').textContent = o.label; }
   // phone: the slider or the guess sits at the card's bottom; the text above keeps clear of it
-  const low = !L?.desk && [$('try'), $('qz')].find(e => !e.hidden); $('cap').style.paddingBottom = low ? low.offsetHeight + 12 + 'px' : '';
+  const low = !L?.desk && [$('try'), $('qz'), $('rq')].find(e => !e.hidden && $('cap').contains(e)); $('cap').style.paddingBottom = low ? low.offsetHeight + 12 + 'px' : '';
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = lastBeat();
   // controls spec: Pause while the beat plays, Play when paused, Replay (this beat) when finished; greyed Replay on still beats
@@ -468,6 +483,14 @@ cv.addEventListener('pointerup', e => {
     <li>RoPE <b class="k-q">turns</b> pairs in q and k by slot × θ, in every layer; v is not turned.</li>
     <li>With the same q and k, the <b class="k-w">score</b> depends only on the gap m − n.</li>
     <li>Each pair adds |q||k| cos(angle); fast and slow pairs give different clues about the gap.</li></ul>`;
+  // recap check: two small rulers, from "the" in slot 4 and "sat" in slot 2 (score S42); which move keeps the score?
+  const S72 = dot2(rot(Q, 7), rot(K, 2)), X = i => 6 + i * 18;
+  const ruler = (m, n) => `<svg viewBox="0 0 156 46" aria-hidden="true"><line x1="0" y1="38" x2="156" y2="38" stroke="#ffffff4d"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<line x1="${X(i)}" y1="34" x2="${X(i)}" y2="42" stroke="#ffffff4d"/>`).join('')}`
+    + [[4, '#8a8f98'], [2, '#8a8f98']].map(([i, c]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/>`).join('')
+    + [[m, TEAL, 'the'], [n, PURPLE, 'sat']].map(([i, c, w]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/><text x="${X(i)}" y="22" fill="${c}" font-size="14" font-weight="700" text-anchor="middle">${w}</text>`).join('') + '</svg>';
+  $('rq').innerHTML = `<p>Grey: score ${fmt(S42)}. Which move keeps it?</p><span><button data-ok="1">${ruler(7, 5)}move both 3 later</button><button>${ruler(7, 2)}move only “the”</button></span>`;
+  const rest = `Move both: gap stays 2, ${B('k-w', 'score')} stays ${fmt(S42)}. Move only “the”: gap 5, ${B('k-w', 'score')} ${fmt(S72)}.`;
+  $('rq').querySelectorAll('button').forEach(b => b.onclick = () => { $('rq').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); rqSay = (b.dataset.ok ? 'Right. ' : 'Not quite. ') + rest; setCaption(); });
   $('qz').querySelectorAll('button').forEach(b => b.onclick = () => { $('qz').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('qa').textContent = `Your guess: ${b.textContent}. Press Next to see.`; });
 }
 
