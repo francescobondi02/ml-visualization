@@ -126,7 +126,7 @@ const INFO = {
   vec: ['Embedding', 'Each token ID selects one row of a big learned table: that row is the token’s vector. We draw 4 numbers; GPT-2 small uses 768. Position information is added here too.', 2],
   tf: ['Transformer', 'A stack of identical blocks. The same number of vectors goes in and comes out, but each vector now carries information from the tokens before it.', 3],
   blk: ['Block', 'Every block has the same design: attention, then feed-forward, each added back to the vectors. Only the learned weights differ. GPT-2 small has 12 blocks; we draw 3. Real blocks also normalize vectors first (LayerNorm).', 3],
-  att: ['Attention', 'Each token compares itself with earlier tokens and takes a weighted mix of their information. The yellow weights sum to 1. A token never looks at later tokens.', 4],
+  att: ['Attention', 'Each token compares itself with earlier tokens and takes a weighted mix of their information. The yellow weights sum to 100%. A token never looks at later tokens.', 4],
   ffn: ['Feed-forward', 'A small two-layer network applied to each vector on its own, with no mixing between tokens. Its output is added to the vector (+).', 5],
   sc: ['Scores and softmax', 'The last vector is compared with every vocabulary entry, giving one score each. Softmax turns the scores into probabilities that sum to 1. Only the last position predicts the next token.', 6],
   out: ['Next token', 'Here we always take the most likely token (greedy decoding); sampling would add variety. The chosen token is appended, and the whole model runs again.', 7] };
@@ -292,14 +292,17 @@ function draw() {
   });
 
   // ---- input text box
-  const fs = horiz ? clamp(lsz('in') / 9, 15, 19) : 17, wrap = wrapTokens(ctx, horiz ? Math.max(60, lsz('in') - 28) : W - 70, fs);
+  // portrait: one line, clear of the headers on the left; a long text shows only its end after "…" (like the "+N" token chip)
+  const fs = horiz ? clamp(lsz('in') / 9, 15, 19) : 17, hdr = 12 + tw('Tokens', 16, 700) + 12, maxW = horiz ? Math.max(60, lsz('in') - 28) : W - 30 - hdr - 28;
+  let cut = 0; while (!horiz && cut < n - 1 && (wrapTokens(cut ? [['…'], ...ctx.slice(cut)] : ctx, maxW, fs).h > fs * 1.5 || cut && ctx[cut][0][0] != ' ')) cut++;   // cut at a word start
+  const wrap = wrapTokens(cut ? [['…'], ...ctx.slice(cut)] : ctx, maxW, fs);
   const ia = pres('in') * L.a_in * (s == 0 ? seg(A(0), 0, .2) : 1);
-  const ib = horiz ? { x: Math.max(4, mid('in') - wrap.w / 2 - 14), y: cMid - wrap.h / 2 - 10, w: wrap.w + 28, h: wrap.h + 20 } : { x: W / 2 - wrap.w / 2 - 14, y: mid('in') - wrap.h / 2 - 9, w: wrap.w + 28, h: wrap.h + 18 };
+  const ib = horiz ? { x: Math.max(4, mid('in') - wrap.w / 2 - 14), y: cMid - wrap.h / 2 - 10, w: wrap.w + 28, h: wrap.h + 20 } : { x: Math.max(hdr, W / 2 - wrap.w / 2 - 14), y: mid('in') - wrap.h / 2 - 9, w: wrap.w + 28, h: wrap.h + 18 };
   box(ib, '#ffffff', ia, .04); hits.push({ id: 'in', r: ib });
   const wordPos = [];
-  wrap.out.forEach((o, i) => {
-    const x = ib.x + 14 + o.x, y = ib.y + 10 + o.y + wrap.lh / 2; wordPos[i] = [x + o.w / 2, y];
-    g.globalAlpha = ia * tokA(i); txt(o.s, x, y, fs, i >= 5 ? C.w : C.fg, 'left', 500); g.globalAlpha = 1;
+  wrap.out.forEach((o, j) => {
+    const i = cut ? j - 1 + cut : j, x = ib.x + 14 + o.x, y = ib.y + 10 + o.y + wrap.lh / 2; if (i >= cut) wordPos[i] = [x + o.w / 2, y];
+    g.globalAlpha = ia * (i < cut ? 1 : tokA(i)); txt(o.s, x, y, fs, i < cut ? C.mute : i >= 5 ? C.w : C.fg, 'left', 500); g.globalAlpha = 1;
   });
 
   // ---- tokens: on step 1 each chip grows out of its own word, so it never covers the sentence
@@ -391,16 +394,16 @@ function draw() {
       vis.forEach(j => {
         const w = ATT[j] ?? 0, cj = cross(j), t = s == 4 ? seg(p4, .25 + .06 * j, .5 + .06 * j) : 1, later = j > q;
         const P0 = pt(mA, cj), P1 = pt(mE, cj), P2 = pt(mE, cq);
-        if (later) { const la = aa * (s == 4 ? seg(p4, .45, .62) : 1); if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill('0', lx, ly, 14, C.mute, la * .8, '#0b0d10', 600); if (horiz && mE - mA > 60) { g.globalAlpha = la * .8; txt(mE - mA > 110 ? 'later: masked' : 'masked', lx + 24, ly, 14, C.mute, 'left', 500); g.globalAlpha = 1; } } return; }
+        if (later) { const la = aa * (s == 4 ? seg(p4, .45, .62) : 1); if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill('0%', lx, ly, 14, C.mute, la * .8, '#0b0d10', 600); if (horiz && mE - mA > 60) { g.globalAlpha = la * .8; txt(mE - mA > 110 ? 'later: masked' : 'masked', lx + 24, ly, 14, C.mute, 'left', 500); g.globalAlpha = 1; } } return; }
         g.globalAlpha = aa * t * Math.min(1, .3 + .7 * w / .41); g.strokeStyle = C.w; g.lineWidth = 1.2 + 9 * w; g.lineCap = 'round';
         g.beginPath(); g.moveTo(...P0); g.quadraticCurveTo(...P1, ...P2); g.stroke(); g.globalAlpha = 1;
         const la = aa * (s == 4 ? seg(p4, .45, .62) : 1);
-        if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill(w.toFixed(2), lx, ly, 14, C.w, la, '#0b0d10', 600); }
+        if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill(`${Math.round(w * 100)}%`, lx, ly, 14, C.w, la, '#0b0d10', 600); }
         if (s == 4 && p4 > .6 && p4 < .86) { const u = seg(p4, .62, .84), x = (1 - u) * (1 - u) * P0[0] + 2 * u * (1 - u) * P1[0] + u * u * P2[0], y = (1 - u) * (1 - u) * P0[1] + 2 * u * (1 - u) * P1[1] + u * u * P2[1]; dot(x, y, 2.5 + 6 * w, C.w, aa); }
       });
       if (s == 4) {
         g.globalAlpha = aa; txt('query', ...(horiz ? pt(mE, cq + 22) : pt(mA - 36, cq)), 14, C.q, 'center', 700);
-        g.globalAlpha = aa * seg(p4, .45, .62); if (horiz) txt('attention weights (sum to 1)', mA - 46, cross(0) - 24, 14, C.w, 'left', 600); g.globalAlpha = 1;
+        g.globalAlpha = aa * seg(p4, .45, .62); if (horiz) txt('weights (sum to 100%)', mA - 46, cross(0) - 24, 14, C.w, 'left', 600); g.globalAlpha = 1;
       }
       // feed-forward boxes, one per token
       const fm = (ffn.a + ffn.b) / 2, fl = Math.min((ffn.b - ffn.a) * .5, 62), fc = Math.min(sl - 8, horiz ? 34 : 56);
@@ -408,7 +411,7 @@ function draw() {
         const c = cross(i), t = s == 5 ? seg(p5, .12 + .08 * i, .5 + .08 * i) : 1, bump = s == 5 && p5 < 1 ? Math.sin(Math.PI * t) : 0;
         const R = rect(fm - fl / 2, fm + fl / 2, c - fc / 2, c + fc / 2);
         g.globalAlpha = fa; rr(R.x, R.y, R.w, R.h, 7); g.fillStyle = rgba(C.q, .12 + .5 * bump); g.fill(); g.strokeStyle = rgba(C.q, .9); g.lineWidth = 1.3; g.stroke();
-        if (R.w >= 38 && R.h >= 22) txt('FFN', R.x + R.w / 2, R.y + R.h / 2 + .5, 14, bump > .5 ? '#0b0d10' : C.q, 'center', 650);
+        if (horiz && R.w >= 38 && R.h >= 22) txt('FFN', R.x + R.w / 2, R.y + R.h / 2 + .5, 14, bump > .5 ? '#0b0d10' : C.q, 'center', 650);
         g.globalAlpha = 1;
         if (s == 5 && t > 0 && t < 1) dot(...pt(lerp(ffn.a + 4, ffn.b - 4, t), c), 4, C.q, fa);
       });
@@ -444,12 +447,12 @@ function draw() {
     const rowsA = s == 6 ? seg(p6, .42, .55) : 1;
     const drawRows = (D, a, hl) => {
       const rows = D.concat([['other', 1 - D.reduce((t, r) => t + r[1], 0)]]), x0 = SR.x + 10, w = SR.w - 20, rh = Math.min(30, (SR.h - 34) / 6), y0 = SR.y + SR.h / 2 - rh * 3 + 6;
-      const lw = Math.min(70, Math.max(46, w * .3)), vw = 44, bwid = Math.max(16, w - lw - vw - 10);
+      const lw = Math.min(70, Math.max(46, w * .3)), vw = 6 + tw('100%', 14, 600), bwid = Math.max(16, w - lw - vw - 6);
       rows.forEach(([lab, pr], j) => {
         const y = y0 + rh * (j + .5), other = j == 5, logit = D == DIST[0] && !other ? SM.z[j] : Math.log(pr) + Math.log(SM.sum), win = hl && j == 0;
         g.globalAlpha = a; if (win) { rr(x0 - 4, y - rh / 2 + 1, w + 8, rh - 2, 8); g.fillStyle = rgba(C.w, .14 * pickT); g.fill(); }
         txt(lab, x0 + lw - 6, y, 14, other ? C.mute : win && pickT > .5 ? C.w : C.fg, 'right', win ? 700 : 500);
-        const lenL = other ? 0 : bwid * logit / 5, lenP = bwid * pr / .6, len = lerp(lenL, lenP, softT), bx = x0 + lw;
+        const lenL = other ? 0 : bwid * logit / 5, lenP = bwid * pr, len = lerp(lenL, lenP, softT), bx = x0 + lw;
         rr(bx, y - rh * .28, Math.max(2, len), rh * .56, 4); g.fillStyle = softT < .5 ? rgba(C.pos, .75) : rgba(other ? C.mute : C.w, .85); g.fill();
         const val = softT < .5 ? (other ? '…' : logit.toFixed(1)) : `${Math.round(pr * 100)}%`;
         if (a > .5) (FX.main ||= {})[lab] = val;
@@ -559,7 +562,7 @@ function setCaption() {
   if (FON) return fcap();
   const S0 = STEPS[step], [link, later] = lessonLinks(S0.topic), n = BASE.length + (step >= 7 ? k : 0), more = n > MAXV ? n - MAXV + 1 : 0;
   setHead(Math.min(step, 7), 1, 0, step == 8 ? ` · token ${Math.min(k + (running ? 1 : 0), CONT.length)} of ${CONT.length}` : '');
-  $('#say').innerHTML = S0.html; putLinks(link, later, more ? `<b>+${more}</b>: the first ${more} tokens are not drawn, to save room. The model still reads all ${n}.` : '');
+  $('#say').innerHTML = S0.html; putLinks(link, later, more ? `<b>+${more}</b>: the first ${more} tokens are not drawn, to save room. The model still reads all ${n}.` : step == 4 ? `Weights as factors: ${ATT.slice(0, 3).map(w => w.toFixed(2)).join(' + ')} = 1; later tokens get 0.` : '');
   ui();
 }
 function genCaption(p) {

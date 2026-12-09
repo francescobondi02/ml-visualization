@@ -192,7 +192,7 @@ const DRAW = {
     const rows = [], right = [], lines = [];
     if (b < 2) { // the prompt (prefill), then "mat" appended (one decode pass): every old row is redone
       for (let i = 0; i < 5; i++) { const a = b ? 1 : INK.ease(lin(t, .05 + .1 * i, .2 + .1 * i)); rows[i] = { a }; if (!b) right[i] = ['computed', C.mute, a]; }
-      if (b === 0) lines.push(['predicts “mat”', C.q, INK.ease(lin(t, .6, .8)), 5]);
+      if (b === 0) lines.push(['predicts “mat”', C.out, INK.ease(lin(t, .6, .8)), 5]);
       else {
         rows[5] = { a: INK.ease(lin(t, .05, .2)), on: true };
         for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); right[i] = i < 5 ? ['redone', C.fg, INK.ease(lin(t, at, at + .06))] : ['new', C.q, INK.ease(lin(t, at, at + .06))]; }
