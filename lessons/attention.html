@@ -183,6 +183,7 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 .stp,.fold,.close{display:none}
 body.ph{font-size:15px}
 body.ph .say .lead{font-size:14px}
+#cap .lead:has(#dots){display:flex;justify-content:center;align-items:center;gap:12px}
 body.ph #mathd summary span{display:none}
 body.ph button{height:44px;min-width:44px;font-size:15px}
 body.ph .link{height:44px;padding:0 8px;font-size:14px}
@@ -371,6 +372,7 @@ function buildSW() {
     SW.push(m === 'Q' && !r && !j ? [m, i, j, 9.8, 3.05] : [m, i, j, QKV_T[m] + r * QKV_T.row, QKV_T.row]); });
 }
 const qFocus = t => seg(t, 9.2, 9.8) * (1 - seg(t, 12.8, 13.2)); // beat 1: everything but the worked row and column dims
+const qkvRows = t => t < 9 || t >= 13.2 ? 1 : seg(t, 12.8, 13.2); // beat 1: Q, K, V show only the followed token's row, three named cards; the full grids come with beat 2
 const swAt = (m, i, j) => SW.find(w => w[0] === m && w[1] === i && w[2] === j);
 const qkvIn = (m, i, j, t) => { const [, , , at, d] = swAt(m, i, j); return seg(t, at + .5 * d, at + .5 * d + .3); };
 const sAt = (i, j) => i === QI ? 26.8 + j * 1.3 : 33 + (i + j) * .22; // score reveal
@@ -447,7 +449,7 @@ function visBottom() { // lowest point of every layout this step shows, plus roo
 }
 
 // where every block is at time t: tween between layout keyframes
-const extraA = (b, t) => b === 'WQ' ? seg(t, 9, 9.6) * (1 - seg(t, 15, 15.3)) : b === 'WK' ? seg(t, 15.2, 15.5) * (1 - seg(t, 17.6, 17.9)) : b === 'WV' ? seg(t, 17.8, 18.1) * (1 - seg(t, 20.2, 20.5)) : b === 'X' ? seg(t, 1.2, 2) : 'KV'.includes(b) ? seg(t, 12.8, 13.2) : 1;
+const extraA = (b, t) => b === 'WQ' ? seg(t, 9, 9.6) * (1 - seg(t, 15, 15.3)) : b === 'WK' ? seg(t, 15.2, 15.5) * (1 - seg(t, 17.6, 17.9)) : b === 'WV' ? seg(t, 17.8, 18.1) * (1 - seg(t, 20.2, 20.5)) : b === 'X' ? seg(t, 1.2, 2) : 'KV'.includes(b) ? seg(t, 9, 9.6) : 1;
 function scene(t) {
   const n = Math.max(0, KF.findLastIndex(k => t >= k[0])), B = FIT[KF[n][1]], A = n ? FIT[KF[n - 1][1]] : B, k = n ? seg(t, KF[n][0], KF[n][0] + 1.3) : 1, st = {};
   for (const name in BLK) {
@@ -506,12 +508,12 @@ function scoreCell(x, y, s, i, j, t, nums = true) {
     ctx.fillStyle = rgba(sc(v), .62 * (1 - kr)); rrect(bx, by, bw, bh, Math.min(3, bh / 2)); ctx.fill();
     ctx.fillStyle = rgba(YELLOW, .7 * kr); rrect(bx, by, bw, bh, Math.min(3, bh / 2)); ctx.fill();
   }
-  const a0 = ctx.globalAlpha;
+  const a0 = ctx.globalAlpha, fr = i === frow(); // the followed row's weights read as the % of the bars beside it
   if (!nums) return;
-  if (!masked) num(cellStr(kr >= .5 ? p : shown, s), x + s / 2, y + s / 2, s);
+  if (!masked) num(kr >= .5 ? fr ? pct(p) : cellStr(p, s) : cellStr(shown, s), x + s / 2, y + s / 2, s);
   else { // each text fades fully out before the next fades in: never two numbers in one cell
     const out = (k, str, col) => { if (k > 0) { ctx.globalAlpha = a0 * k; num(str, x + s / 2, y + s / 2, s, col); } };
-    out(clamp(1 - 2 * mk), cellStr(shown, s)); out(clamp(2 * mk - 1) * clamp(1 - 2 * kr), '−∞', GREY); out(clamp(2 * kr - 1), '0', GREY);
+    out(clamp(1 - 2 * mk), cellStr(shown, s)); out(clamp(2 * mk - 1) * clamp(1 - 2 * kr), '−∞', GREY); out(clamp(2 * kr - 1), fr ? '0%' : '0', GREY);
     ctx.globalAlpha = a0;
   }
 }
@@ -554,7 +556,7 @@ function render(t) {
     if (b === 'side') continue; // drawn by drawSide
     const [r, c] = BLK[b], cs = s.u * .9, pad = s.u * .05, fl = Math.max(0, ...FLASH.filter(f => f[0] === b).map(f => bump(t, f[1], 1.2)));
     for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
-      const p = cellXY(s, i, j), x = p.x + pad, y = p.y + pad, ct = content(b, i, j, t), dm = (b === 'X' || b === 'tokL') && i !== QI || b === 'WQ' && j ? 1 - .75 * qFocus(t) : 1;
+      const p = cellXY(s, i, j), x = p.x + pad, y = p.y + pad, ct = content(b, i, j, t), dm = ((b === 'X' || b === 'tokL') && i !== QI || b === 'WQ' && j ? 1 - .75 * qFocus(t) : 1) * ('QKV'.includes(b) && i !== QI ? qkvRows(t) : 1);
       if (b.startsWith('tok')) {
         ctx.globalAlpha = s.al * ct.a * (b === 'tokL' ? dm : 1); ctx.fillStyle = WHITE; ctx.font = uiFont(fz(s.u * .34, 10, 20)); ctx.textBaseline = 'middle';
         if (b !== 'tokT') { ctx.textAlign = 'right'; ctx.fillText(TOK[i], s.x + s.u * 1.4 - (1 - ct.a) * 12, p.y + s.u / 2); }
@@ -563,7 +565,7 @@ function render(t) {
       }
       if (b === 'sums') {
         ctx.globalAlpha = s.al * ct.a; ctx.fillStyle = YELLOW; ctx.font = uiFont(fz(s.u * .3, 8, 18)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('Σ ' + fmt(R.A[i].reduce((a, v) => a + v)), x + (1 - ct.a) * 10, p.y + s.u / 2);
+        ctx.fillText('Σ ' + (i === frow() ? pct(R.A[i].reduce((a, v) => a + v)) : fmt(R.A[i].reduce((a, v) => a + v))), x + (1 - ct.a) * 10, p.y + s.u / 2);
         if (i === 0) { ctx.fillStyle = GREY; ctx.font = uiFont(fz(s.u * .24, 11, 13)); const l = ['row sums, from unrounded cells', 'unrounded'].find(l => ctx.measureText(l).width < SX - x - 6); if (l) ctx.fillText(l, x, p.y - s.u * .25); } // a rounded row may add up to 0.99
         continue;
       }
@@ -576,18 +578,20 @@ function render(t) {
     }
     if (b.startsWith('tok') || b === 'sums') continue;
     // brackets and label
-    const d = dims(b), w = lerp(d.w, d.h, s.tr) * s.u, h = lerp(d.h, d.w, s.tr) * s.u, col = COL[b], e = s.u * .14;
-    ctx.globalAlpha = s.al; ctx.strokeStyle = rgba(col, .55 + .45 * fl); ctx.lineWidth = 1.5 + 2 * fl; if (fl) glow(col, 18 * fl);
+    const d = dims(b), w = lerp(d.w, d.h, s.tr) * s.u, h = lerp(d.h, d.w, s.tr) * s.u, col = COL[b], e = s.u * .14, card = 'QKV'.includes(b) ? 1 - qkvRows(t) : 0; // card: beat 1 of Q, K, V, one row named q, k, v of the followed token
+    ctx.globalAlpha = s.al * (1 - card); ctx.strokeStyle = rgba(col, .55 + .45 * fl); ctx.lineWidth = 1.5 + 2 * fl; if (fl) glow(col, 18 * fl);
     for (const [x0, dx] of [[s.x, e], [s.x + w, -e]]) { ctx.beginPath(); ctx.moveTo(x0 + dx, s.y - 2); ctx.lineTo(x0, s.y - 2); ctx.lineTo(x0, s.y + h + 2); ctx.lineTo(x0 + dx, s.y + h + 2); ctx.stroke(); }
     noGlow();
     ctx.fillStyle = col; const f = clamp(s.u * .42, 13, 26);
     const side = s.lab || (b === 'S' ? 'below' : b === 'K' && s.tr > .5 ? 'left' : 'above');
-    const parts = b === 'S' ? [sLabel(t)] : b[0] === 'W' ? ['W', b[1]] : b === 'K' && s.tr > .5 ? ['Kᵀ'] : [b];
+    const parts = b === 'S' ? [sLabel(t)] : b[0] === 'W' ? ['W', b[1]] : b === 'K' && s.tr > .5 ? ['Kᵀ'] : card > .5 ? [b.toLowerCase(), TOK[QI]] : [b];
+    ctx.globalAlpha = s.al; ctx.save(); ctx.translate(0, QI * s.u * card);
     const fs = f * (b === 'S' && side === 'below' ? .8 : 1), pw = plainWords(b, t, s.tr > .5);
     const pf = uiFont(fz(f * .55, 11, 15)), pick = room => (ctx.font = pf, pw.find(p => ctx.measureText(p).width <= room)); // plain-English name beside the symbol, if it fits
     if (side === 'below') { const sw = sym(parts, s.x + w / 2, s.y + h + f * 1.25, fs), p = pick(w / 2 - sw / 2 + s.u * 1.6); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y + h + f * 1.25 - fs * .3, col, pf); }
     else if (side === 'left') { sym(parts, s.x - s.u * .3, s.y + h / 2 + f * .3, f, 'right'); const p = pick(s.u * 1.4); if (p) { plainAt(p, s.x - s.u * .3, s.y + h / 2 + f * 1.2, col, pf, 'right'); } }
     else { const sw = sym(parts, s.x + w / 2, s.y - f * .5, f), p = pick(w / 2 - sw / 2 + s.u * .25); if (p) plainAt(p, s.x + w / 2 + sw / 2 + 8, s.y - f * .5 - f * .3, col, pf); }
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
   drawHighlights(t, st);
@@ -1243,6 +1247,7 @@ document.querySelectorAll('.quiz fieldset').forEach(f => {
 const qt = () => `“${TOK[QI]}”`, para = s => `<p>${s}</p>`;
 const K = (k, s) => `<b class="k-${k}">${s}</b>`, NUM = (s, k) => `<span class="num${k ? ' k-' + k : ''}">${s}</span>`; // caption words in the color of their canvas element
 const mrow = (...a) => `<mrow>${a.join('')}</mrow>`, ij = (a, b = 'i', c = 'j') => sub(mi(a), mi(b) + mi(c));
+const frow = () => STEPS[step].row?.() ?? QI; // the row this step follows
 const rowM = () => visN(QI) > 1 ? QI : 4; // the followed query, or the last token if the query sees only itself
 const phoneNow = () => Math.min(innerWidth, innerHeight) <= 500, best = r => argmax(R.A[r]), edited = i => PS.X[i].some((v, j) => v !== VOCAB[PS.tok[i]][j]);
 const STEPS = [
@@ -1255,8 +1260,8 @@ const STEPS = [
     math: () => M(`${mi('X')}${mo('∈')}${sup(mi('ℝ'), '<mn>5</mn><mo>×</mo><mn>4</mn>')}`) + para('Row i of X is the embedding of token i: d<sub>model</sub> = 4 toy numbers, picked by hand (this lesson starts from them directly). Real models learn hundreds of dimensions.') +
       para('The first two beats preview the whole lesson with its real numbers: the shares are the attention weights a (step 6), each word’s number is dimension 1 of its value v (step 2), and the new number is z = Σ a·v (step 7).') },
   { id: 'qkv', name: 'Q, K, V', ch: [8, QKV_T.end], beats: [12.8],
-    cap: () => !bx() && !edited(QI) ? `One number of the ${K('q', 'query')} of ${K('q', qt())}: its row ${K('emb', 'x')} times one column of a learned recipe, ${K('q', 'W')}.` : edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
-      : `Each token makes a ${K('q', 'query')} (what it seeks), ${K('k', 'key')} (what it offers), ${K('v', 'value')} (what it passes on).`,
+    cap: () => !bx() && !edited(QI) ? `${K('q', qt())} gets a ${K('q', 'query')} (what it seeks), ${K('k', 'key')} (offers), ${K('v', 'value')} (passes on). First query number: ${NUM(fmt(R.Q[QI][0]), 'q')}.` : edited(QI) ? `You moved ${K('emb', 'x ' + qt())}: only its rows of ${K('q', 'Q')}, ${K('k', 'K')}, ${K('v', 'V')} change.`
+      : `The same three recipes make a ${K('q', 'query')}, ${K('k', 'key')} and ${K('v', 'value')} for every token.`,
     ctl: () => [() => PHONE ? `x ${qt()}: drag a cell, or tap it and use − +` : `Drag a cell of x ${qt()} up or down`, XQS],
     math: () => M(`${mi('Q')}${mo('=')}${mi('X')}${sub(mi('W'), mi('Q'))}${mo(',')}${mi('K')}${mo('=')}${mi('X')}${sub(mi('W'), mi('K'))}${mo(',')}${mi('V')}${mo('=')}${mi('X')}${sub(mi('W'), mi('V'))}`) +
       M(`${ij('q')}${mo('=')}${sum(mi('k'))}${ij('x', 'i', 'k')}${sub(mrow(mo('('), sub(mi('W'), mi('Q')), mo(')')), mi('k') + mi('j'))}`) + para('The same three W serve every token, so editing one row of X changes only that row of Q, K and V. Each W is 4 × 3, so every q, k and v has d<sub>k</sub> = 3 numbers.') },
