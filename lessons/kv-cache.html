@@ -28,7 +28,6 @@ a,button{cursor:pointer}
 #take li{font:500 15px/1.4 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a}
 #take .nav{display:flex;flex-wrap:wrap;gap:10px}
 #take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 15px/1.2 system-ui,sans-serif;box-sizing:border-box}
-#take .nav .nexttopic{border-color:#5CD0B3}
 #take .nav span{border-style:dashed;color:#9aa3ad}
 </style>
 </head>
@@ -80,41 +79,43 @@ const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 const KW = B('k-k', 'k'), VW = B('k-v', 'v'), QW = B('k-q', 'q'), MAT = B('k-q', '“mat”');
 const sumLine = (terms, c = 'k-w') => terms.map(t => B(c, t)).join(' + ') + (terms.length > 1 ? ' = ' + B(c, terms.reduce((a, b) => a + b, 0)) : '');
 
-// ---------- lesson script: steps → beats. dur in seconds; gen: generation steps animated in the beat ----------
+// ---------- lesson script: steps → beats. dur in seconds; gen: decode passes animated in the beat ----------
+const pct = a => Math.round(a * 100) + '%', PSUM = A.reduce((s, a) => s + Math.round(a * 100), 0);
 const STEPS = [
   { id: 'recompute', name: 'No cache', beats: [
-    { dur: 5, say: () => `Part 1: the model read “The cat sat on the”, computed each ${KW} and ${VW}, and predicted ${MAT}.`, f: () => `5 tokens: 5 rows of ${KW}, ${VW}` },
-    { dur: 7, say: () => `Append ${MAT} to predict the next word. With no cache, every old row is computed again.`, f: () => `this step: ${B('k-neg', '5')} redone + ${B('k-q', '1')} new = 6 rows` },
-    { dur: 10, gen: [1, 2, 3, 4, 5, 6], say: () => `Every step does this. By ${MAT}, “The” was computed 6 times. Step n redoes n rows.`, f: () => `work: ${sumLine([1, 2, 3, 4, 5, 6])} rows` },
+    { dur: 5, say: () => `Prefill: the model reads “The cat sat on the” in one pass. Each token gets a ${KW} (key: what others match) and ${VW} (value: what it hands on).`, f: () => `prefill: 5 rows of ${KW}, ${VW}, one per token` },
+    { dur: 7, say: () => `Decode: append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `${B('k-neg', '5')} redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
+    { dur: 10, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows` },
   ] },
   { id: 'unchanged', name: 'Same numbers', beats: [
-    { dur: 5, say: () => `The redone rows come out exactly the same ${KW} and ${VW} as before. Wasted work.`, f: () => `${KW}${sub('The')} at step 1 = at step 6 = ${vec(K[0], 'k-k')}` },
-    { dur: 5, say: () => `Why: the mask. Old tokens never read later ones, so ${MAT} cannot change their ${KW}, ${VW}.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} depend only on tokens 1 … i` },
+    { dur: 6, say: () => `The redone rows come out exactly the same. “cat” gets the same ${KW} in both passes: wasted work.`, f: () => `${KW}${sub('cat')} in pass 1 = in pass 2 = ${vec(K[1], 'k-k')}` },
+    { dur: 6, say: () => `Why: the mask. A token reads only older tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
   ] },
   { id: 'cache', name: 'KV cache', beats: [
-    { dur: 4, say: () => `So keep each ${KW} and ${VW} once computed. This shelf is the ${B('k-w', 'KV cache')}.`, f: () => `cache: 5 rows of ${KW} and ${VW}` },
-    { dur: 5, say: () => `New token ${MAT}: compute only its own ${QW}, ${KW}, ${VW}. Add ${KW}, ${VW} to the cache.`, f: () => `work this step: ${B('k-w', '1')} row, not 6` },
-    { dur: 6, say: () => `Its query ${QW} scores every cached key. The ${B('k-w', 'weights')} mix cached ${VW} into the same output as without a cache.`, f: () => `${A.map(a => B('k-w', Math.round(a * 100) + '%')).join(' + ')} ${A.reduce((s, a) => s + Math.round(a * 100), 0) === 100 ? '=' : '≈'} 100%` },
+    { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the ${B('k-w', 'KV cache')} (stored keys and values). Each layer has its own.`, f: () => `stored: 5 rows of ${KW} and ${VW}, in each layer` },
+    { dur: 5, say: () => `New token ${MAT}: compute only its own ${QW} (query: what it looks for), ${KW} and ${VW}. Store ${KW}, ${VW}. ${QW} is used now, not stored.`, f: () => `computed this pass: ${B('k-w', '1')} row, not 6` },
+    { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-q', fmt(s))).join(', ')}` },
+    { dur: 7, say: () => `Softmax makes ${B('k-w', 'weights')}. They mix stored ${VW} into ${MAT}'s output z: same z as no cache. z is not stored.`, f: () => `${A.map(a => B('k-w', pct(a))).join(' + ')} ${PSUM === 100 ? '=' : '≈'} 100% (rounded)` },
   ] },
   { id: 'work', name: 'Work saved', beats: [
-    { dur: 6, say: () => `Without a cache, step t computes t rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) },
-    { dur: 4, say: () => `With the cache, only the ${B('k-w', 'new row')}: one per step. The rest is reused.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) },
-    { dur: 5, say: () => `At 1,000 tokens: ${B('k-neg', '500,500')} versus ${B('k-w', '1,000')} ${KW}, ${VW} rows computed: 500× fewer.`, f: () => `1 + 2 + … + 1,000 = ${int(tri(1000))}. Each new ${QW} still reads all past rows.` },
+    { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
+    { dur: 5, say: () => `With the cache, each pass computes only the ${B('k-w', 'new row')}. Grey rows are not recomputed, only read.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) + ' rows' },
+    { dur: 6, say: () => `At 1,000 tokens: ${B('k-neg', '500,500')} versus ${B('k-w', '1,000')} ${KW}, ${VW} rows computed. 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
+    { dur: 6, say: () => `Not saved: each new ${QW} still reads every stored row. Reads stay ${B('k-q', '500,500')}, cache or not.`, f: () => `pass t reads t rows: 1 + … + 1,000 = ${int(tri(1000))}` },
   ] },
   { id: 'memory', name: 'Memory cost', beats: [
-    { dur: 5, say: () => `The price is memory. One token keeps ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 768 numbers × 2 bytes = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
-    { dur: 5, say: () => `Every new token adds one more column. 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}` },
-    { dur: 4, say: () => `Try it: drag the length. Memory grows in a straight line. Shrinking it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}` },
+    { dur: 6, say: () => `The price is memory. One token stores ${KW} and ${VW} in all 12 layers of GPT&#8209;2 small.`, f: () => `12 layers × 2 (${KW}, ${VW}) × 12 KV heads × 64 × 2 bytes (fp16) = ${int(PER_TOK)} bytes` },
+    { dur: 5, say: () => `Each new token adds one column. The same 1,000 tokens ≈ ${B('k-w', size(PER_TOK * 1000))}, for one sequence.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}` },
+    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. It grows in a straight line. Shrinking it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ ${B('k-w', size(PER_TOK * len()))}` },
   ] },
   { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 1, say: () => 'Four ideas to keep.', f: () => '' }] },
 ];
 const IDEAS = [
-  `No cache: every step recomputes all past ${KW}, ${VW}. 1 + 2 + … + n rows.`,
-  `Past ${KW}, ${VW} never change (mask). The ${B('k-w', 'KV cache')} keeps them: n rows.`,
-  `Cost: layers × 2 × tokens × d<sub>model</sub> × bytes. GPT&#8209;2 small: ≈ ${size(PER_TOK * 1000)} per 1,000 tokens.`,
-  `Same prediction, less recomputation, more memory. Shrinking that memory: <span data-topic="gqa-mla">GQA and MQA</span>.`,
+  `No cache: each decode pass recomputes all past ${KW}, ${VW} rows: 1 + 2 + … + n in all.`,
+  `Past ${KW}, ${VW} never change (mask). The ${B('k-w', 'KV cache')} stores them: n rows computed, but each new ${QW} still reads all.`,
+  `Memory per token = layers × 2 × KV heads × head width × bytes. GPT&#8209;2 small, fp16: ${int(PER_TOK)} bytes; ≈ ${size(PER_TOK * 1000)} per 1,000 tokens.`,
+  `Same prediction, less recomputation, more memory. Fewer KV heads shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
-
 // ---------- layout: the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH ----------
 const PORT = (W, H) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 384], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] });
 const LAND = (W, H) => ({ W, H, top: [0, 0, W, 48], stage: [0, 48, W - 320, H - 48], chips: [250, 0, W - 360, 48], cap: [W - 320, 48, 320, H - 128], bar: [W - 320, H - 80, 320, 80] });
@@ -210,21 +211,30 @@ function shelf({ rows, right = [], cache = 0, cacheRows = 5, q = 0 }) {
 }
 
 // ---------- per-step pictures ----------
-// generation steps inside a beat: which step is running and how far
+// decode passes inside a beat: which pass is running and how far
 const genAt = (b, t) => { const G = STEPS[0].beats[b].gen, k = Math.min(G.length - 1, Math.floor(t * G.length)); return { n: G[k], u: t * G.length - k }; };
+const head = (g, s, color, a = 1) => text(s, Math.max(4, g.x0), g.top - 42, 15, color, { align: 'left', weight: 800, alpha: a }); // top-left: what this picture is
+function arrow(x, y0, y1, k, color) {
+  if (k <= 0) return;
+  const ye = lerp(y0, y1, k), d = Math.sign(y1 - y0);
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+  ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, ye - d * 8); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x, ye); ctx.lineTo(x - 7, ye - d * 12); ctx.lineTo(x + 7, ye - d * 12); ctx.fill();
+}
+const nums = v => '(' + v.map(fmt).join(', ') + ')';
 const DRAW = {
   recompute(b, t) {
     const rows = [], right = [];
     let total = 0, label, ly = 5;
-    if (b < 2) { // Part 1's sentence, then "mat" appended: every old row is redone
-      for (let i = 0; i < 5; i++) rows[i] = { a: b ? 1 : ease(lin(t, .05 + .1 * i, .2 + .1 * i)) };
+    if (b < 2) { // the prompt (prefill), then "mat" appended (one decode pass): every old row is redone
+      for (let i = 0; i < 5; i++) { const a = b ? 1 : ease(lin(t, .05 + .1 * i, .2 + .1 * i)); rows[i] = { a }; if (!b) right[i] = ['computed', GREY, a]; }
       if (b === 0) label = ['predicts “mat”', TEAL, ease(lin(t, .6, .8))];
       else {
         rows[5] = { a: ease(lin(t, .05, .2)), color: TEAL };
         for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); if (t >= at) { right[i] = i < 5 ? ['redone', RED] : ['new', TEAL]; total++; } }
-        label = [`this step: ${total} rows`, YELLOW, 1]; ly = 6;
+        label = [`this pass: ${total} rows · total ${5 + total}`, YELLOW, 1]; ly = 6;
       }
-    } else { // the whole staircase, one generation step after another
+    } else { // a separate toy run: one decode pass after another, from one token
       const { n, u } = genAt(b, t);
       total = tri(n - 1);
       for (let i = 0; i < n; i++) {
@@ -233,31 +243,34 @@ const DRAW = {
         if (times > 0) right[i] = ['×' + times, YELLOW];
         if (u >= at) total++;
       }
-      label = [`step ${n} of 6 · total ${total}`, YELLOW, 1]; ly = n;
+      label = [`pass ${n} of 6 · total ${total}`, YELLOW, 1]; ly = n;
     }
     const g = shelf({ rows, right });
+    head(g, ['prefill', 'decode', 'toy run'][b], YELLOW);
     if (b === 2) text('computed', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
     text(label[0], g.kx + 4, g.y(ly) + g.rowH / 2 + 4, 16, label[1], { align: 'left', weight: 700, alpha: label[2] });
     toyLabel(ctx, DPR, texts);
   },
   unchanged(b, t) {
     const rows = TOK.map((_, i) => ({ a: 1, color: i === N - 1 ? TEAL : WHITE })), right = [];
-    if (b === 0) { const pulse = Math.sin(Math.PI * lin(t, .1, .6)); for (let i = 0; i < 5; i++) { rows[i].glow = pulse; right[i] = ['= same', TEAL, lin(t, .55, .7)]; } }
-    else for (let i = 0; i < 5; i++) right[i] = ['fixed', GREY, 1];
-    const g = shelf({ rows, right });
-    if (b === 1) { // the mask: "The" may not read "mat" (red, blocked); "mat" reads every older row (teal)
-      const yTop = g.y(0) + g.rowH / 2, y6 = g.y(5) + g.rowH / 2, xr = g.rx + g.rightW - 8, xt = g.rx + 62;
-      const arrow = (x, y0, y1, k, color) => {
-        if (k <= 0) return;
-        const ye = lerp(y0, y1, k), d = Math.sign(y1 - y0);
-        ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
-        ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, ye - d * 8); ctx.stroke(); ctx.setLineDash([]);
-        ctx.beginPath(); ctx.moveTo(x, ye); ctx.lineTo(x - 7, ye - d * 12); ctx.lineTo(x + 7, ye - d * 12); ctx.fill();
-      };
-      ctx.globalAlpha = 1 - .6 * lin(t, .55, .7); arrow(xr, yTop, y6, ease(lin(t, .1, .4)), RED);
-      const ym = (yTop + y6) / 2; ctx.globalAlpha = ease(lin(t, .4, .5)) * (1 - .6 * lin(t, .55, .7)); ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(xr - 11, ym - 11); ctx.lineTo(xr + 11, ym + 11); ctx.moveTo(xr + 11, ym - 11); ctx.lineTo(xr - 11, ym + 11); ctx.stroke();
-      ctx.globalAlpha = 1; arrow(xt, y6, yTop, ease(lin(t, .6, .9)), TEAL);
+    if (b === 0) {
+      const pulse = Math.sin(Math.PI * lin(t, .1, .5));
+      for (let i = 0; i < 5; i++) { rows[i].glow = i === 1 ? Math.max(pulse, lin(t, .5, .6)) : pulse; right[i] = ['= same', TEAL, lin(t, .45, .6)]; }
+    } else for (let i = 0; i < 5; i++) right[i] = ['fixed', GREY, 1];
+    if (b === 1) rows[1].glow = rows[5].glow = 1;
+    const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 32;
+    if (b === 0) { // cat's key, written out from both passes
+      text('k', g.kx - 12, (y1 + y2) / 2, 17, PURPLE, { align: 'right', weight: 800, subStr: 'cat', alpha: lin(t, .55, .7) });
+      text('pass 1: ' + nums(K[1]), g.kx, y1, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .55, .7)) });
+      text('pass 2: ' + nums(K[1]), g.kx, y2, 15, PURPLE, { align: 'left', weight: 700, alpha: ease(lin(t, .7, .85)) });
+    } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (red, blocked)
+      const yc = g.y(1) + g.rowH / 2, ym = g.y(5) + g.rowH / 2, xr = g.rx + g.rightW - 8, xt = g.rx + 62, k1 = ease(lin(t, .1, .4)), k2 = ease(lin(t, .55, .85));
+      ctx.globalAlpha = 1; arrow(xr, yc, ym, k1, RED);
+      const yx = (yc + ym) / 2; ctx.globalAlpha = ease(lin(t, .35, .45)); ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xr - 11, yx - 11); ctx.lineTo(xr + 11, yx + 11); ctx.moveTo(xr + 11, yx - 11); ctx.lineTo(xr - 11, yx + 11); ctx.stroke();
+      ctx.globalAlpha = 1; arrow(xt, ym, yc, k2, TEAL);
+      text('“cat” cannot read “mat”', g.kx, y1, 15, RED, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
+      text('“mat” reads “cat”', g.kx, y2, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
     }
     toyLabel(ctx, DPR, texts);
   },
@@ -265,62 +278,96 @@ const DRAW = {
     const rows = [0, 1, 2, 3, 4].map(() => ({ a: 1 }));
     if (b >= 1) rows[5] = { a: b === 1 ? ease(lin(t, .1, .3)) : 1, color: TEAL, glow: b === 1 ? clamp(1 - Math.abs(t - .3) * 4) : 0 };
     const cacheA = b === 0 ? ease(lin(t, .1, .45)) : 1, cacheRows = b === 0 ? 5 : b === 1 ? 5 + ease(lin(t, .35, .6)) : 6;
-    const right = b === 1 ? [, , , , , ['×1', YELLOW, lin(t, .3, .45)]] : [];
+    const right = b === 1 ? [, , , , , ['new ×1', YELLOW, lin(t, .3, .45)]] : [];
     const g = shelf({ rows, right, cache: cacheA, cacheRows, q: b === 0 ? 0 : b === 1 ? ease(lin(t, .15, .35)) : 1 });
-    if (b < 2) text('KV cache', g.rx, g.top + 10, 16, YELLOW, { align: 'left', weight: 800, alpha: cacheA });
-    else { // the query glides up past every cached key and leaves a weight bar at each one
-      const j = lin(t, .05, .5) * N, wmax = Math.max(...A), bw = g.rightW - 46, h = g.rowH - 8, m = ease(lin(t, .58, .85)), xb = g.vx + 3 * g.cw + 6;
-      text('weight', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+    const h = g.rowH - 8, yq = g.qy + h / 2;
+    head(g, 'one layer', GREY, cacheA);
+    if (b < 2) {
+      text('KV cache', g.rx, g.top + 10, 16, YELLOW, { align: 'left', weight: 800, alpha: cacheA });
+      text('stored', g.rx, g.top + 32, 14, YELLOW, { align: 'left', weight: 500, alpha: cacheA });
+      if (b === 1) text('not stored', g.rx, yq, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .45, .6) });
+    } else if (b === 2) { // the query glides past every stored key and leaves a score at each one
+      const j = lin(t, .05, .8) * N;
+      text('score', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
+      for (let i = 0; i < N; i++) { const w = ease(clamp(j - i)); if (w > 0) text(fmt(SC[i]), g.rx, g.y(i) + 4 + h / 2, 16, TEAL, { align: 'left', weight: 700, alpha: w }); }
+      const y = g.y(0) + clamp(j - .5, 0, N - 1) * g.rowH;
+      ctx.globalAlpha = 1 - lin(t, .85, .95); ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; rr(g.kx - 4, y, 3 * g.cw + 8, g.rowH, 8); ctx.stroke(); ctx.globalAlpha = 1;
+      text('read: all 6', g.rx, yq, 15, TEAL, { align: 'left', weight: 700, alpha: lin(t, .8, .9) });
+    } else { // scores morph into weights; weights × values, summed down a bus into one output z below the shelf
+      const wmax = Math.max(...A), bw = g.rightW - 46, mo = ease(lin(t, .18, .32)), mo0 = 1 - lin(t, .04, .16), m = ease(lin(t, .4, .65)), xb = g.vx + 3 * g.cw + 6;
+      text(mo0 > 0 ? 'score' : 'weight', g.rx, g.top - 18, 14, GREY, { align: 'left', weight: 500 });
       for (let i = 0; i < N; i++) {
-        const w = ease(clamp(j - i)); if (w <= 0) continue;
         const y = g.y(i) + 4 + h / 2, bl = Math.max(2, bw * A[i] / wmax);
-        rr(g.rx, y - 7, bl * w, 14, 4); ctx.fillStyle = YELLOW; ctx.fill();
-        text(Math.round(A[i] * 100) + '%', g.rx + bl + 6, y, 15, YELLOW, { align: 'left', weight: 700, alpha: w });
+        text(fmt(SC[i]), g.rx, y, 16, TEAL, { align: 'left', weight: 700, alpha: mo0 });
+        rr(g.rx, y - 7, bl * mo, 14, 4); ctx.globalAlpha = mo; ctx.fillStyle = YELLOW; ctx.fill(); ctx.globalAlpha = 1;
+        text(pct(A[i]), g.rx + bl + 6, y, 15, YELLOW, { align: 'left', weight: 700, alpha: mo });
         if (m > 0) { ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 4, y - .5 - A[i] * 3, g.rx - xb + 4, 1 + A[i] * 6); }
       }
-      const fade = 1 - lin(t, .5, .58), y = g.y(0) + clamp(j - .5, 0, N - 1) * g.rowH;
-      ctx.globalAlpha = fade; ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; rr(g.kx - 4, y, 3 * g.cw + 8, g.rowH, 8); ctx.stroke(); ctx.globalAlpha = 1;
-      if (m > 0) { // weights × values, summed down a bus into one output
-        const yo = g.qy + h / 2;
-        ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 1, g.y(0) + 4 + h / 2, 2, (yo - g.y(0) - 4 - h / 2) * m); ctx.globalAlpha = 1;
-        bars(g.vx, g.qy, OUT, g.cw, h, ORANGE, ease(lin(t, .8, .92)), ease(lin(t, .8, .92)));
-        text('same result', g.rx, yo, 15, YELLOW, { align: 'left', weight: 700, alpha: ease(lin(t, .85, .95)) });
+      ctx.globalAlpha = 1;
+      if (m > 0) {
+        ctx.globalAlpha = m; ctx.fillStyle = YELLOW; ctx.fillRect(xb - 1, g.y(0) + 4 + h / 2, 2, (yq - g.y(0) - 4 - h / 2) * m); ctx.globalAlpha = 1;
+        const za = ease(lin(t, .65, .78));
+        bars(g.vx, g.qy, OUT, g.cw, h, ORANGE, za, za);
+        text('z: output', g.rx, yq, 15, YELLOW, { align: 'left', weight: 700, alpha: za });
+        text('cache: z = ' + nums(OUT), g.x0, g.qy + h + 14, 15, YELLOW, { align: 'left', weight: 700, alpha: ease(lin(t, .78, .88)) });
+        text('no cache: z = ' + nums(OUT), g.x0, g.qy + h + 36, 15, GREY, { align: 'left', weight: 700, alpha: ease(lin(t, .88, .98)) });
       }
     }
     toyLabel(ctx, DPR, texts);
   },
   work(b, t) {
-    // staircase: column = generation step, cell = one token's k,v computed in that step
-    const labW = 52, top = 40, s = Math.min(44, (SW - 24 - labW - 70) / 6, (SH - top - 82) / 6), gx = (SW - labW - 6 * s - 70) / 2 + labW;
-    const fade = b === 2 ? 1 - ease(lin(t, .05, .35)) : 1, cut = b === 1 ? ease(lin(t, .15, .5)) : b === 2 ? 1 : 0;
-    if (fade > .02) {
-      text('step', gx - 10, top - 16, 14, GREY, { align: 'right', weight: 500, alpha: fade });
+    // two staircases side by side: column = decode pass, cell = one token's k (violet) and v (orange) computed in that pass
+    const labW = 48, G = 28, top = 62, s = Math.min(40, (SW - 24 - labW - G) / 12, (SH - top - 104) / 6), gw = 6 * s;
+    const gx = (SW - labW - 2 * gw - G) / 2 + labW, gx2 = gx + gw + G, base = top + gw;
+    const fade = b >= 2 ? 1 - ease(lin(t, .05, .3)) * (b === 2) : 1, hide = b >= 3;
+    const r2 = b === 1 ? ease(lin(t, .05, .3)) : b === 2 ? 1 : 0, cut = b === 1 ? ease(lin(t, .35, .7)) : b === 2 ? 1 : 0;
+    const cell = (x, y, a, grey) => {
+      const d = s - 4; ctx.globalAlpha = a * (grey ? .15 : 1);
+      rr(x, y, d / 2, d, 4); ctx.fillStyle = PURPLE; ctx.fill(); rr(x + d / 2, y, d / 2, d, 4); ctx.fillStyle = ORANGE; ctx.fill();
+      if (grey) { ctx.globalAlpha = a * grey; rr(x, y, d, d, 4); ctx.strokeStyle = GREY; ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    };
+    if (!hide && fade > .02) {
+      text('pass', gx - 10, top - 14, 14, GREY, { align: 'right', weight: 500, alpha: fade });
       for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, 15, WHITE, { align: 'right', alpha: fade });
-      let total = 0;
+      text('no cache', gx + gw / 2, top - 40, 16, RED, { weight: 800, alpha: fade });
+      text('KV cache', gx2 + gw / 2, top - 40, 16, YELLOW, { weight: 800, alpha: fade * r2 });
+      let t1 = 0, t2 = 0;
       for (let c = 0; c < N; c++) {
-        text(String(c + 1), gx + (c + .5) * s, top - 16, 14, GREY, { alpha: fade });
         const show = b === 0 ? ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
+        text(String(c + 1), gx + (c + .5) * s, top - 14, 14, GREY, { alpha: fade });
+        text(String(c + 1), gx2 + (c + .5) * s, top - 14, 14, GREY, { alpha: fade * r2 });
         for (let i = 0; i <= c; i++) {
-          const x = gx + c * s + 2, y = top + i * s + 2, d = s - 4, fresh = i === c, a = fade * show * (fresh ? 1 : 1 - .85 * cut);
-          ctx.globalAlpha = a; rr(x, y, d / 2, d, 4); ctx.fillStyle = PURPLE; ctx.fill(); rr(x + d / 2, y, d / 2, d, 4); ctx.fillStyle = ORANGE; ctx.fill();
-          if (!fresh && cut > 0) { ctx.globalAlpha = fade * cut; rr(x, y, d, d, 4); ctx.strokeStyle = GREY; ctx.lineWidth = 1.5; ctx.stroke(); }
+          cell(gx + c * s + 2, top + i * s + 2, fade * show, 0);
+          if (r2 > 0) cell(gx2 + c * s + 2, top + i * s + 2, fade * r2, i < c ? cut : 0);
         }
-        const cnt = cut > .5 ? 1 : c + 1; if (show > .5) total += cnt;
-        text(String(cnt), gx + (c + .5) * s, top + 6 * s + 20, 16, YELLOW, { weight: 700, alpha: fade * show });
+        if (show > .5) t1 += c + 1;
+        t2 += cut > .5 ? 1 : c + 1;
+        text(String(c + 1), gx + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * show });
+        text(String(cut > .5 ? 1 : c + 1), gx2 + (c + .5) * s, base + 18, 15, YELLOW, { weight: 700, alpha: fade * r2 });
       }
-      text('= ' + total, gx + 6 * s + 10, top + 6 * s + 20, 17, YELLOW, { align: 'left', weight: 800, alpha: fade });
-      text(cut > .5 ? 'new rows per step' : 'rows per step', gx + 3 * s, top + 6 * s + 46, 14, GREY, { weight: 500, alpha: fade });
-      text('grey: reused from the cache', gx + 3 * s, top + 6 * s + 68, 14, GREY, { weight: 500, alpha: fade * cut });
+      text('= ' + t1, gx + gw / 2, base + 42, 17, RED, { weight: 800, alpha: fade });
+      text('= ' + t2, gx2 + gw / 2, base + 42, 17, YELLOW, { weight: 800, alpha: fade * r2 });
+      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v computed', 14, 500) / 2 + 12;
+      cell(lx - 26, ly - s / 2 + 2, fade, 0);
+      text('one token’s k, v computed', lx, ly, 14, GREY, { align: 'left', weight: 500, alpha: fade });
+      text('grey: reused from the cache', SW / 2, ly + 22, 14, GREY, { weight: 500, alpha: fade * cut });
     }
-    if (b === 2) { // real scale: two bars for 1,000 tokens
-      const a = ease(lin(t, .3, .6)), x = 24, w = SW - 48, y1 = SH * .32, y2 = SH * .62, full = w * ease(lin(t, .35, .8));
+    if (b >= 2) { // real scale, 1,000 tokens: rows computed (b 2), then rows read (b 3); bars drawn to scale
+      const a = b === 2 ? ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = SH * .3, y2 = SH * .52, y3 = SH * .8;
+      const full = w * (b === 2 ? ease(lin(t, .35, .8)) : 1), r = b === 3 ? ease(lin(t, .1, .6)) : 0;
+      text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', SW / 2, 22, 15, WHITE, { weight: 700, alpha: a });
       text('no cache', x, y1 - 26, 16, RED, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 26, 16, RED, { align: 'right', weight: 700, alpha: a });
       ctx.globalAlpha = a; rr(x, y1 - 10, Math.max(3, full), 20, 5); ctx.fillStyle = RED; ctx.fill();
       text('KV cache', x, y2 - 26, 16, YELLOW, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 26, 16, YELLOW, { align: 'right', weight: 700, alpha: a });
       ctx.globalAlpha = a; ctx.fillStyle = YELLOW; ctx.fillRect(x, y2 - 10, full * 1000 / tri(1000), 20); // to scale: under one pixel
       ctx.beginPath(); ctx.moveTo(x, y2 + 13); ctx.lineTo(x - 6, y2 + 23); ctx.lineTo(x + 6, y2 + 23); ctx.fill(); ctx.globalAlpha = 1;
       text('≈ 0.2% of the red bar', x + 12, y2 + 22, 14, GREY, { align: 'left', weight: 500, alpha: a });
-      text('1,000 tokens · bars to scale', SW / 2, SH - 18, 14, GREY, { weight: 500, alpha: a });
+      if (b === 3) {
+        text('read (cache or not)', x, y3 - 26, 16, TEAL, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 26, 16, TEAL, { align: 'right', weight: 700, alpha: r });
+        ctx.globalAlpha = r; rr(x, y3 - 10, Math.max(3, w * r), 20, 5); ctx.fillStyle = TEAL; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      text('1,000 tokens, one per pass · bars to scale', SW / 2, SH - 18, 14, GREY, { weight: 500, alpha: a });
     }
   },
   memory(b, t) {
@@ -337,27 +384,28 @@ const DRAW = {
     text('layer 1', x0 - 10, T + sh / 2, 14, GREY, { align: 'right', weight: 500, alpha: a });
     text('layer 12', x0 - 10, Bt - sh / 2, 14, GREY, { align: 'right', weight: 500, alpha: a });
     if (b === 0) text('zoomed in: 1 token', x0, Bt + 22, 14, GREY, { align: 'left', weight: 500, alpha: a });
-    else {
+    else { // axis, and the k / v colour key kept in the wide view
       ctx.globalAlpha = .4; ctx.fillStyle = WHITE; ctx.fillRect(x0, Bt + 6, full, 1); ctx.fillRect(xEnd - 1, Bt + 2, 1, 9); ctx.globalAlpha = 1;
-      text('0', x0, Bt + 22, 14, GREY, { weight: 500 });
-      text('1,024 tokens (GPT-2 max)', xEnd, Bt + 22, 14, GREY, { align: 'right', weight: 500 });
+      const kw = text('k keys', x0, Bt + 22, 14, PURPLE, { align: 'left', weight: 700 });
+      text('v values', x0 + kw + 14, Bt + 22, 14, ORANGE, { align: 'left', weight: 700 });
+      text('1,024 tokens max', xEnd, Bt + 22, 14, GREY, { align: 'right', weight: 500 });
     }
     if (b === 0) { // what one column holds
-      const la = ease(lin(t, .35, .6));
-      text('k: 768 numbers', x0 + col + 12, T + sh / 4, 14, PURPLE, { align: 'left', weight: 700, alpha: la });
-      text('v: 768 numbers', x0 + col + 12, Bt - sh / 4, 14, ORANGE, { align: 'left', weight: 700, alpha: la });
-      text('× 12 layers', x0 + col + 12, (T + Bt) / 2 - 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
-      text('× 2 bytes each (fp16)', x0 + col + 12, (T + Bt) / 2 + 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
+      const la = ease(lin(t, .35, .6)), lx = x0 + col + 12;
+      const ko = { align: 'left', weight: 700, alpha: la };
+      text('k: 12 heads × 64 = 768 numbers', lx, T + sh / 4, 14, PURPLE, ko) || text('k: 12 heads × 64 = 768', lx, T + sh / 4, 14, PURPLE, ko);
+      text('v: 768 numbers', lx, Bt - sh / 4, 14, ORANGE, { align: 'left', weight: 700, alpha: la });
+      text('× 12 layers', lx, (T + Bt) / 2 - 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
+      text('× 2 bytes each (fp16)', lx, (T + Bt) / 2 + 13, 15, WHITE, { align: 'left', weight: 600, alpha: la });
     }
     const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, 17, 800), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
     text(lab, lx, T - 22, 17, YELLOW, { align: 'right', weight: 800, alpha: b === 0 ? ease(lin(t, .6, .8)) : 1 });
-    toyLabel(ctx, DPR, texts, 'GPT-2 small · approximate');
+    toyLabel(ctx, DPR, texts, 'GPT-2 small · fp16 · 1 sequence');
   },
   takeaways() {},
 };
 
-// ---------- state and timeline ----------
-const HOLD = .9;
+// ---------- state and timeline: Play runs one beat, then stops; Next moves on and plays ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let step = 0, beat = 0, p = 0, playing = false, last = 0;
 const beats = () => STEPS[step].beats;
@@ -369,16 +417,15 @@ function render() {
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   DRAW[STEPS[step].id](beat, RM.matches ? 1 : clamp(p));
 }
-const atStepEnd = () => beat === beats().length - 1 && p >= 1;
 function setCaption() {
   const s = STEPS[step], bt = s.beats[beat], take = s.id === 'takeaways';
   $('stepname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
   $('dots').innerHTML = take ? '' : s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = bt.say(); $('formula').innerHTML = bt.f(); linkTopics($('cap'));
   $('back').disabled = step === 0 && beat === 0;
-  $('next').disabled = take;
+  $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
   $('play').disabled = take; $('play').hidden = RM.matches; // reduced motion: every beat is already its end state
-  $('play').textContent = playing ? '❚❚ Pause' : atStepEnd() ? '↺ Replay' : '▶ Play';
+  $('play').textContent = playing ? '❚❚ Pause' : p >= 1 ? '↺ Replay' : '▶ Play';
   $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take;
 }
 function go(st, b = 0, q = RM.matches ? 1 : 0) {
@@ -389,27 +436,27 @@ function go(st, b = 0, q = RM.matches ? 1 : 0) {
   if (STEPS[step].id === 'takeaways') { playing = false; $('take').focus({ preventScroll: true }); }
   setCaption(); render();
 }
-function move(d) { // next/back beat, across steps
+// show a beat and play it from the start (reduced motion: its end state, still)
+function playAt(s, b) { go(s, b); playing = !RM.matches && STEPS[step].id !== 'takeaways'; last = performance.now(); setCaption(); }
+function move(d) { // Next plays the next beat; Back shows the previous beat's end state, still
   let s = step, b = beat + d;
   if (b < 0) { if (!s) return; s--; b = STEPS[s].beats.length - 1; } else if (b >= STEPS[s].beats.length) { if (s === STEPS.length - 1) return; s++; b = 0; }
-  go(s, b);
+  if (d > 0) playAt(s, b); else { playing = false; go(s, b, 1); }
 }
 function togglePlay() {
-  if (!playing && atStepEnd()) { go(step); playing = true; } // Replay this step
-  else playing = !playing;
-  if (playing && p >= 1) p = 0;
+  if (!playing && p >= 1) p = 0; // Replay this beat
+  playing = !playing;
   last = performance.now(); setCaption();
 }
 function tick(now) {
   if (playing) {
-    const d = beats()[beat].dur;
-    p += (now - last) / 1000 / d;
-    if (p >= 1 + HOLD / d) { if (beat < beats().length - 1) { beat++; p = 0; setCaption(); } else { p = 1; playing = false; setCaption(); } }
+    p += (now - last) / 1000 / beats()[beat].dur;
+    if (p >= 1) { p = 1; playing = false; setCaption(); } // stop after each idea: nothing moves while the learner reads
     render();
   }
   last = now; requestAnimationFrame(tick);
 }
-const chips = STEPS.map((s, k) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${s.name}`; b.setAttribute('aria-label', `Step ${k + 1}: ${s.name}`); b.onclick = () => go(k); li.append(b); $('chips').append(li); return b; });
+const chips = STEPS.map((s, k) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${s.name}`; b.setAttribute('aria-label', `Step ${k + 1}: ${s.name}`); b.onclick = () => playAt(k, 0); li.append(b); $('chips').append(li); return b; });
 $('back').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 $('play').onclick = togglePlay;
@@ -419,7 +466,6 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
   else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
 });
-
 // ---------- touch: swipe on the stage = next/back beat ----------
 let down = null;
 cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
@@ -433,8 +479,8 @@ cv.addEventListener('pointerup', e => {
 // ---------- takeaways and the next topic ----------
 $('ideas').innerHTML = IDEAS.map(s => `<li>${s}</li>`).join('');
 {
-  const { prev, next, upcoming } = topicNeighbors('kv-cache'), a = (href, txt, cls = '') => `<a class="${cls}" href="${href}">${txt}</a>`;
-  $('tnav').innerHTML = [next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'nexttopic') : upcoming && `<span>Up next: ${upcoming.title} (coming later)</span>`,
+  const { prev, next, upcoming } = topicNeighbors('kv-cache'), a = (href, txt) => `<a href="${href}">${txt}</a>`;
+  $('tnav').innerHTML = [!next && upcoming && `<span>Up next: ${upcoming.title} (coming later)</span>`, // the next lesson is the thumb bar's main button
     prev && a(topicUrl(prev), `← ${prev.title}`)].filter(Boolean).join('');
   linkTopics($('take'));
 }
@@ -448,7 +494,7 @@ window.proto = {
   seek(s, b, q = 1) { playing = false; go(s, b, q); return texts; },
 };
 const fromHash = () => Math.max(0, STEPS.findIndex(s => s.id === location.hash.replace(/^#step-/, '')));
-addEventListener('hashchange', () => go(fromHash()));
+addEventListener('hashchange', () => playAt(fromHash(), 0));
 addEventListener('resize', layout);
 RM.addEventListener?.('change', render);
 layout(); go(fromHash()); playing = !RM.matches && STEPS[step].id !== 'takeaways'; setCaption();
