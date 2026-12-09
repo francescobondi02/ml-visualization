@@ -14,25 +14,6 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-ta
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 a{color:inherit}
 .zone{position:absolute;box-sizing:border-box}
-#top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14;background:#0b0d10;font:600 15px/1 system-ui,sans-serif;white-space:nowrap}
-#top .crumbs{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto}
-#app.land #top .crumbs{flex:0 1 auto;max-width:232px}
-#app.land #chips button{padding:0 9px}
-#top .home{min-width:44px;height:44px;display:inline-grid;place-items:center;padding:0 6px;box-sizing:border-box;border-radius:12px;text-decoration:none;flex:none}
-#top .home:hover,#top .home:focus-visible{background:#ffffff14}
-#top .chap{color:#9aa3ad;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-#top .sep{color:#9aa3ad;flex:none}
-#top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-#top .sp{flex:1 0 0}
-.icon{width:44px;height:44px;display:grid;place-items:center;color:#ececec;text-decoration:none;font-size:22px;border-radius:12px;cursor:pointer;flex:none}
-.icon:hover,.icon:focus-visible{background:#ffffff14}
-#chips{display:flex;gap:6px;align-items:center;margin:0;padding:0 8px;list-style:none;overflow-x:auto;scrollbar-width:none}
-#chips::-webkit-scrollbar{display:none}
-#chips li{flex:1 0 auto}
-#chips button{width:100%;height:44px;border:1px solid #ffffff1f;border-radius:999px;background:#151a20;color:#9aa3ad;font:600 15px/1 system-ui,sans-serif;cursor:pointer;padding:0 12px;white-space:nowrap}
-#chips button small{font-size:14px;color:#8a929c;margin-right:5px}
-#chips button.seen{color:#c9ced4}
-#chips button[aria-current]{border-color:#F4D345;color:#ececec;background:#F4D3451a}
 #stage{display:block;touch-action:none}
 #recap{display:none;padding:12px 18px;overflow:auto;font:500 15px/1.4 system-ui,sans-serif;color:#ececec;background:#0b0d10}
 #recap.on{display:block}
@@ -42,14 +23,6 @@ a{color:inherit}
 #recap .links{display:flex;gap:10px;flex-wrap:wrap}
 #recap .links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #ffffff26;background:#1b2128;text-decoration:none;font-weight:700;cursor:pointer}
 #recap .links a.next{border-color:#F4D34599}
-#cap{padding:10px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:7px}
-#cap .head{display:flex;justify-content:space-between;align-items:center;font:700 14px/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#9aa3ad}
-#cap .dots{display:flex;gap:5px}
-#cap .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff26}
-#cap .dots i.on{background:#ececec}
-#cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
-#cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:5px 10px}
-#cap .f:empty{display:none}
 #try{display:flex;align-items:center;gap:10px;font:600 15px/1 system-ui,sans-serif;color:#9aa3ad;min-height:44px}
 #try[hidden]{display:none}
 #try input{flex:1;height:44px;margin:0;accent-color:#F4D345;cursor:pointer}
@@ -57,22 +30,12 @@ a{color:inherit}
 .nw{white-space:nowrap}
 .unr{color:#8a929c;font-weight:400;font-size:14px}
 #cap sup,#cap sub{font-size:14px}
-#bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
-#bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#bar button#play{flex:1.4;border-color:#F4D34599}
-#bar button:active{background:#252d36}
-#bar button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
-<body>
+<body class="shell">
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone">
-    <span class="crumbs"><a class="home" href="../index.html">Home</a><span class="sep">›</span><span class="chap" id="chap"></span><span class="sep" id="chapsep">›</span><h1>RoPE</h1></span>
-    <span class="sp"></span>
-    <a class="icon" href="../map.html#step-2" aria-label="Where this sits in the model" title="Where this sits in the model"><svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a>
-    <a class="icon" href="../index.html" aria-label="Close, back to Home">✕</a>
-  </header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>RoPE</h1></span><span class="sp"></span><a id="where" href="../map.html#step-2" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Arrows that rotate with position. Swipe for next or previous beat."></canvas>
   <div id="recap" class="zone"></div>
@@ -336,20 +299,30 @@ const STEPS = [
   ] },
   { id: 'recap', name: 'Recap', scene: 'recap', beats: [{ head: ['', WHITE], say: () => `${B('k-q', 'Rotate')}, do not add: position becomes an angle, and scores see the offset.`, f: () => '' }] },
 ];
-// ---------- layout: portrait and landscape designs in fixed logical units, scaled uniformly ----------
-const PORT = H => ({ W: 360, H, land: false, top: [0, 0, 360, 54], chips: [0, 54, 360, 52], stage: [0, 106, 360, H - 106 - 248 - 84], cap: [0, H - 332, 360, 248], bar: [0, H - 84, 360, 84] });
-const LAND = W => ({ W, H: 390, land: true, top: [0, 0, W, 50], chips: [236, 0, W - 236 - 96, 50], stage: [0, 50, W - 340, 340], cap: [W - 340, 50, 340, 258], bar: [W - 340, 308, 340, 82] });
+// ---------- layout: the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
+const PORT = (W, H) => ({ W, H, land: false, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 248 - 84], cap: [0, H - 332, W, 248], bar: [0, H - 84, W, 84] });
+const LAND = (W, H) => ({ W, H, land: true, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 48 - 82], bar: [W - 340, H - 82, 340, 82] });
+// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
+function topChips(land, W) {
+  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
+  if (!land || !e) return;
+  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
+  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
+}
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  L = vw > vh ? LAND(clamp(vw * 390 / vh, 800, 900)) : PORT(clamp(vh * 360 / vw, 740, 860));
-  S = Math.min(vw / L.W, vh / L.H, 1.6);
-  app.classList.toggle('land', L.land); app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
-  app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
-  for (const z of ['top', 'chips', 'stage', 'recap', 'cap', 'bar']) { const [x, y, w, h] = L[z === 'recap' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  L = vw > vh ? LAND(vw, vh) : PORT(vw, vh);
+  app.classList.toggle('land', L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
+  const [x, y, w, h] = L.stage, [w1, h1] = L.land ? [560, 340] : [360, 422];
+  S = clamp(Math.min(w / w1, h / h1), 1, 1.6); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
+  L.recap = L.stage; L.canvas = [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'recap', 'cap', 'bar']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  { const [x, y, w, h] = L.canvas; Object.assign(cv.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  topChips(L.land, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(L.stage[2] * S * DPR); cv.height = Math.round(L.stage[3] * S * DPR);
-  MAIN = [14, 44, L.stage[2] - 28, L.stage[3] - 54];
+  cv.width = Math.round(sw * S * DPR); cv.height = Math.round(sh * S * DPR);
+  MAIN = [14, 44, sw - 28, sh - 54];
   render();
 }
 
@@ -367,7 +340,7 @@ function render() {
   ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   ctx.fillStyle = BG; ctx.fillRect(0, 0, L.stage[2], L.stage[3]);
   const [hd, hc] = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, 16, 22, 18, hc, { align: 'left', weight: 800, kind: 'title' });
-  if (s.scene !== 'recap' && !b.plain) text('toy numbers', L.stage[2] - 12, 22, 14, GREY, { align: 'right', weight: 500, kind: 'title' });
+  if (s.scene !== 'recap' && !b.plain) text('toy numbers', L.stage[2] - 12, 16, 14, GREY, { align: 'right', weight: 500, kind: 'title' });
   ctx.save(); ctx.beginPath(); ctx.rect(0, MAIN[1] - 6, L.stage[2], L.stage[3]); ctx.clip(); SCENES[s.scene](beat, t); ctx.restore();
   const f = b.f(); if (f !== shownF) $('formula').innerHTML = shownF = f;
 }
@@ -428,7 +401,7 @@ cv.addEventListener('pointerup', e => {
 
 // breadcrumb: Home › chapter › lesson
 { const ch = typeof chapterOf === 'function' ? chapterOf('position') : undefined;
-  if (ch) $('chap').textContent = ch.title; else { $('chap').remove(); $('chapsep').remove(); } }
+  if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
 
 // recap card: takeaways and the next topic
 {

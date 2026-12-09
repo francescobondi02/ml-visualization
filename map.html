@@ -59,13 +59,13 @@ a{color:var(--blue)}
 #femb{pointer-events:none} /* focus views are watch-only: no taps inside the lesson */
 #fv footer{display:grid;justify-items:center;gap:8px;padding:6px 16px calc(14px + env(safe-area-inset-bottom))}
 #fcap{margin:0;min-height:2.9em;text-align:center}
-#flink{margin:0}
 @media (max-width:480px){#top .long{display:none}#top em .long,.btns .long{display:none}.btns button{padding:0 14px}}
 @media (max-width:600px),(max-height:500px){
   #fv{width:100vw;height:100dvh;border:0;border-radius:0;margin:0}
   #fv header{padding:8px 58px 2px 14px}#fv h2{font-size:17px}
   #fv .x{top:4px;right:6px}
 }
+@media (max-width:600px) and (min-height:501px){#fv{height:calc(100dvh - 44px);margin:44px 0 0;border-radius:16px 16px 0 0}} /* phones: a backdrop strip to tap out of Focus */
 @media (max-height:500px) and (orientation:landscape){
   #top{padding:2px 10px}
   #dock{grid-template-columns:1fr auto;align-items:center;gap:4px 14px;padding:6px 12px 8px}
@@ -79,7 +79,6 @@ a{color:var(--blue)}
   #fv footer{grid-template-columns:1fr auto;align-items:center;gap:4px 14px;padding:4px 14px 8px}
   #fv footer .prog{grid-column:1/-1;width:100%}
   #fcap{min-height:0;text-align:left;font-size:15px;justify-self:start}
-  #flink{grid-column:1/-1;justify-self:start}
 }
 </style>
 </head>
@@ -103,7 +102,6 @@ a{color:var(--blue)}
       <div id="fprog" class="prog" aria-hidden="true"></div>
       <p id="fcap" class="say" aria-live="polite"></p>
       <div class="btns"><button id="fback" aria-label="Previous beat">←<span class="long"> Back</span></button><button id="fplay" aria-pressed="false">▶ Play</button><button id="fnext" class="main">Next →</button></div>
-      <p id="flink" class="more"></p>
     </footer>
   </div>
 </dialog>
@@ -575,9 +573,9 @@ function caption() {
   cap.style.opacity = 0; capTimer = setTimeout(put, 180);
 }
 function endText() {
-  if (step < 7 || k < CONT.length || running) return '';
-  const t = topicNeighbors('tour').next;
-  return t ? `Tour done. <a href="${topicUrl(t)}">Next topic: ${t.title} →</a>` : 'Tour done.';
+  if (step < 7) return ''; // from "Pick and repeat" on
+  const t = topicNeighbors('tour').next, done = k >= CONT.length && !running;
+  return (done ? 'Tour done. ' : '') + (t ? `<a href="${topicUrl(t)}">Next topic: ${t.title} →</a>` : '');
 }
 function genCaption(p) {
   const i = GEN_STAGES.findLastIndex(([a]) => p >= a); if (i == genStage) return; genStage = i;
@@ -1041,7 +1039,6 @@ function openFocus(s = Math.min(step, 7)) {
   setAuto(false); closeCard(); fs = s; const F = FOCUS[s];
   $('#ft').innerHTML = `<span>${s ? s + ' ·' : ''}</span>${F.title}`; $('#fhon').textContent = F.hon;
   $('#fprog').innerHTML = '<i><b></b></i>'.repeat(F.beats.length);
-  $('#flink').innerHTML = lessonLink(F.topic); linkTopics($('#flink'));
   fcv.hidden = !!F.embed; femb.hidden = !F.embed; if (F.embed && !femb.src) femb.src = F.embed;
   if (!fv.open) fv.showModal();
   fitFocus(); setPlay(false); beat(0); $('#fplay').focus(); setHash();

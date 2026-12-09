@@ -8,29 +8,19 @@
 <title>Self-attention, step by step</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
-/* caption colors = canvas colors in this lesson: X and Z are white (Q teal comes from ui.css) */
-.k-emb,.k-out{color:var(--fg)}
 :root{--bg:#0b0d10;--blue:#58C4DD;--yellow:#F4D345;--teal:#5CD0B3;--red:#FC6255;--orange:#FF862F;--fg:#ececec}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:pan-y pinch-zoom;outline:none}
 canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-#top{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(11,13,16,.88);border-bottom:1px solid rgba(255,255,255,.08)}
-#top>a{flex:none;color:rgba(236,236,236,.8);text-decoration:none;font-size:13px;padding:5px 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px}
-#top>a:hover,#top>a:focus-visible{color:#fff;border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
-#top>span{flex:none;color:rgba(236,236,236,.5);font-size:13px}
-#top>a.where{padding:5px 2px;border:0;color:#8a8f98;font-size:12px;text-decoration:underline}
-#top>a.where:hover{color:#fff;box-shadow:none}
-#top>a.where svg{vertical-align:-2px}
+.shell #top{position:fixed;left:0;right:0;top:0;z-index:3;flex-wrap:wrap}
+.shell #steps{flex:0 0 calc(100% + 10px);height:46px;margin:0 -4px 0 -6px}
+.shell #nav{width:100%;max-width:560px;padding:0;background:none}
+.shell #top .trail{flex:1 1 0}
+.shell #top .sp{flex:0 0 4px}
 #cap a,.lead a{color:var(--blue)}
 body.embed #top,body.embed #dock{display:none} /* ?embed: only the animation, driven by map.html */
 .soon{color:#8a8f98;font-size:.85em}
-#steps{flex:1;display:flex;gap:4px;margin:0;padding:2px;list-style:none;overflow-x:auto;scrollbar-width:none}
-#steps::-webkit-scrollbar{display:none}
-#steps button{height:30px;white-space:nowrap;border-color:transparent;font-size:13px;color:rgba(236,236,236,.6)}
-#steps button small{margin-right:5px;color:#8a8f98}
-#steps button.seen{color:rgba(236,236,236,.85)}
-#steps button[aria-current=step]{color:#fff;background:rgba(88,196,221,.16);border-color:var(--blue)}
 button{background:none;border:1px solid rgba(255,255,255,.2);color:var(--fg);border-radius:999px;height:34px;min-width:34px;padding:0 10px;font:inherit;cursor:pointer}
 button:hover,button:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
 button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,255,255,.2)}
@@ -50,11 +40,9 @@ button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:rgba(255,
 #mathd summary{cursor:pointer;text-align:center}
 #mathb{padding:4px 0;font-size:16px;max-height:30vh;overflow:auto}
 #mathd p{margin:4px 0;text-align:center}
-#nav{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-#nav #next{color:#fff;border-color:rgba(88,196,221,.7)}
 .link{height:auto;padding:0;border:0;color:#8a8f98;font-size:12.5px;text-decoration:underline}
 .link:hover,.link:focus-visible{box-shadow:none;color:#fff}
-@media (max-width:600px){#top{gap:6px;padding:6px 8px}#top>span{font-size:12px}#top>a.where{padding:5px 4px}#top>a.where span,#next span{display:none}#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
+@media (max-width:600px){#mathb{max-height:18vh}#dock{--cs:30px;gap:6px;padding:6px 8px 8px}#try{gap:6px;padding:5px 8px}#try select{padding:0;font-size:13px}#try #task{padding:6px 8px}#try #task h3{font-size:13px}#try #guess button{height:30px;font-size:13px;padding:0 8px}}
 #pop{position:fixed;z-index:4;max-width:min(380px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.95);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
 #pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
 .still #pop{transition:none}
@@ -178,17 +166,14 @@ h2.sec{margin:20px 0 10px;font-size:16px}
 .stp,.fold,.close{display:none}
 body.ph{font-size:15px}
 body.ph .say .lead{font-size:14px}
-body.ph #top{gap:6px;padding:5px 8px}
-body.ph #top>a{display:inline-flex;align-items:center;height:44px;font-size:14px}
-body.ph #top>a.where{justify-content:center;width:44px;padding:0}
-body.ph #top>a.where span{display:none}body.ph #top>span{font-size:14px;white-space:nowrap}
+body.ph #mathd summary span{display:none}
 body.ph button{height:44px;min-width:44px;font-size:15px}
-body.ph #steps button{height:44px;font-size:14px}
-body.ph #steps button small{font-size:14px}
 body.ph .link{height:44px;padding:0 8px;font-size:14px}
-body.ph #dock{--cs:44px;gap:6px;padding:4px 8px calc(8px + env(safe-area-inset-bottom))}
-body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y pinch-zoom}
-body.ph #try{width:100%;gap:6px 8px;padding:6px 8px}
+body.ph #dock{--cs:44px;gap:4px;padding:2px 8px calc(6px + env(safe-area-inset-bottom))}
+body.ph #cap{min-height:0;font-size:15px;touch-action:pan-y pinch-zoom;padding:2px 6px;gap:0}
+body.ph>#mathd{position:fixed;left:8px;z-index:2}
+body.embed #mathd{display:none}
+body.ph #try{width:100%;gap:4px 8px;padding:4px 8px}
 body.ph #try .pill,body.ph .lbl,body.ph .g .h,body.ph .g .r,body.ph .g .sum,body.ph .st h4 small,body.ph .arr,body.ph .bars>div,body.ph .facts,body.ph #chal li,body.ph #chal details,body.ph #chal .st8,body.ph #strip,body.ph .vis .col,body.ph .fb,body.ph .soon,body.ph #try #task h3{font-size:14px}
 body.ph #try .g .h,body.ph .g .h{height:18px}
 body.ph .g i{font-size:14px}
@@ -203,14 +188,8 @@ body.ph input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30
 body.ph input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
 body.ph input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--yellow);border:0}
 body.ph #temp{width:150px}
-body.ph #nav{width:100%;max-width:560px;flex-wrap:nowrap;gap:8px}
-body.ph #nav>:not([hidden]){flex:1 1 0;min-width:0}
-body.ph #nav #next{flex-grow:1.4}
-body.ph #next span{display:none}
-body.ph :is(#replay,#mathd summary) span{display:none}
-body.ph #replay{flex-grow:.7}
 body.ph #mathd{font-size:14px}
-body.ph #mathd summary{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);white-space:nowrap;list-style:none}
+body.ph #mathd summary{display:flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:var(--fg);white-space:nowrap;list-style:none}
 body.ph #mathd summary::-webkit-details-marker{display:none}
 body.ph .sheet,body.ph #pop{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:none;max-height:62vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));background:#12151a;border:0;border-top:1px solid rgba(88,196,221,.4);border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
 body.ph #mathb{max-height:none;overflow:visible}
@@ -242,9 +221,9 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
 @media (prefers-reduced-motion:reduce){:is(.panel,#dock) *{transition:none !important}}
 </style>
 </head>
-<body>
+<body class="shell">
 <canvas id="c" tabindex="0" role="application" aria-label="Self-attention picture for this step. Arrow keys move between matrix cells, Enter shows a cell's value and formula."></canvas>
-<header id="top"><a href="../index.html">Home</a><span>› Self-attention</span><ol id="steps" aria-label="Lesson steps"></ol><a class="where" href="../map.html#attention" aria-label="Where this sits in the model" title="Where this sits in the model"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg> <span>Where this sits in the model</span></a></header>
+<header id="top"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>Self-attention</h1></span><span class="sp"></span><a id="where" href="../map.html#attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a><ol id="steps" aria-label="Lesson steps"></ol></header>
 <section id="playp" class="panel" aria-label="Free play" tabindex="-1" hidden><div class="wrap">
   <h2>Free play: break it, fix it, see why</h2>
   <div class="card" id="task"><h3>Predict: which weights change when you turn the mask off?</h3>
@@ -307,7 +286,8 @@ body.ph .nav a,body.ph .nav .upnext{height:44px}
   <p id="cap" class="say"></p>
   <div id="try"></div>
   <details id="mathd"><summary>Why?<span> · math</span></summary><div class="sheet"><button class="close">Close</button><div id="mathb"></div></div></details>
-  <div id="nav"><button id="back">‹ Back</button><button id="replay">↺ Replay</button><button id="next"></button><button id="reset0" class="link" hidden>Reset to the original sentence</button></div>
+  <div id="nav"><button id="back">‹ Back</button><button id="replay">▶ Play</button><button id="next">Next ›</button></div>
+  <button id="reset0" class="link" hidden>Reset to the original sentence</button>
 </div>
 <script src="../topics.js"></script>
 <script>
@@ -373,7 +353,7 @@ const bump = (t, a, d) => Math.sin(Math.PI * lin(t, a, a + d));
 
 // ---------- blocks and layouts ----------
 const BLK = { tokL: [5, 1], tokT: [1, 5], X: [5, 4], WQ: [4, 3], WK: [4, 3], WV: [4, 3], Q: [5, 3], K: [5, 3], V: [5, 3], S: [5, 5], sums: [5, 1], Z: [5, 3] };
-const COL = { X: WHITE, WQ: TEAL, WK: PURPLE, WV: ORANGE, Q: TEAL, K: PURPLE, V: ORANGE, S: YELLOW, Z: WHITE };
+const COL = { X: TEAL, WQ: TEAL, WK: PURPLE, WV: ORANGE, Q: TEAL, K: PURPLE, V: ORANGE, S: YELLOW, Z: YELLOW };
 const KF = [[0, 'L1'], [8, 'L2'], [24, 'L3'], [61, 'L7'], [76, 'L8'], [85, 'L9']];
 function layouts(pt, ph) { // block → [x, y, transposed, label side] in cell units
   return {
@@ -408,10 +388,10 @@ function layout() {
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   PHONE = Math.min(VW, VH) <= 500; const side = PHONE && VW > VH, bd = document.body.classList; // phone landscape: dock at the right, scene uses the width
   bd.toggle('ph', PHONE); bd.toggle('side', side);
-  if (PHONE !== ($('mathd').parentElement === $('nav'))) PHONE ? $('nav').insertBefore($('mathd'), $('next')) : $('dock').insertBefore($('mathd'), $('nav')); // phone: "Why?" sits in the bottom bar
-  const dk = $('dock'), sd = side && mode === 'watch';
+  placeWhy(); const dk = $('dock'), sd = side && mode === 'watch';
   const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
   if (EMBED) { TB = 0; H = VH; SX = VW; }
+  $('mathd').style.top = PHONE ? TB + 2 + 'px' : '';
   document.body.style.setProperty('--tb', th + 'px'); document.body.style.setProperty('--dock', (sd ? 0 : VH - H) + 'px');
   portrait = PHONE ? SX < H : VW < VH;
   const L = layouts(portrait, PHONE); FIT = {};
@@ -519,6 +499,7 @@ function render(t) {
   const sn = scene(t), { st } = sn;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH);
+  ctx.font = '500 14px system-ui,sans-serif'; ctx.fillStyle = GREY; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('toy numbers', SX - 12, TB + 16); // same label, place and size as the other lessons
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SX, H); ctx.clip();
 
   // operator glyphs between blocks
@@ -631,7 +612,7 @@ function drawGhosts(t, st) { // value rows fly into the output, scaled by their 
 const E = (s, c = WHITE, at = -1, sub) => ({ s, c, at, sub });
 function eqLines(t) {
   const L = [], add = (from, to, parts, big) => { if (t >= from && t < to) L.push({ a: seg(t, from, from + .35) * (1 - lin(t, to - .25, to)), parts, big }); };
-  add(2, 7.6, [E('X', WHITE), E(': 5 tokens × d', GREY, -1, 'model'), E(' = 4 numbers each (toy values)', GREY)]);
+  add(2, 7.6, [E('X', TEAL), E(': 5 tokens × d', GREY, -1, 'model'), E(' = 4 numbers each (toy values)', GREY)]);
   add(8.6, 9.8, [E('Q', TEAL), E(' = X W', GREY, -1, 'Q'), E('     K', PURPLE), E(' = X W', GREY, -1, 'K'), E('     V', ORANGE), E(' = X W', GREY, -1, 'V')]);
   { // one worked dot product, held long enough to read; the rest of Q fills in fast
     const at = 9.8, p = [E('q', TEAL, at, TOK[0] + ',1'), E(' = ', GREY, at)];
@@ -654,21 +635,22 @@ function eqLines(t) {
   add(44.4, 50.9, PS.mask ? [E('M', GREY, -1, 'ij'), E(' = 0  if j ≤ i,    −∞  if j > i (the future)', GREY)] : [E('Mask off: M = 0, every token sees every key', GREY)]);
   add(51.4, 60.9, [E('a', YELLOW, -1, 'ij'), E(' = exp(s', GREY), E('', GREY, -1, 'ij'), E(PS.temp === 1 ? ') / Σ' : ' / τ) / Σ', GREY), E('', GREY, -1, PS.mask ? 'k≤i' : 'k'), E(' exp(s', GREY), E('', GREY, -1, 'ik'), E(PS.temp === 1 ? ')' : ' / τ)', GREY), E(PS.mask ? '  for j ≤ i' : '', GREY)]);
   add(51.4, 60.9, [E('a', YELLOW, -1, 'ij'), E((PS.mask ? ' = 0  for j > i;   ' : ' > 0  for every key;   ') + (PS.temp === 1 ? '' : `τ = ${fmt(PS.temp)};   `) + 'each row sums to 1', GREY)]);
-  add(61.6, 63, [E('z', WHITE, -1, 'i'), E(' = Σ', GREY), E('', GREY, -1, 'j'), E(' a', YELLOW, -1, 'ij'), E(' v', ORANGE, -1, 'j'), E(':  a weighted sum of values', GREY)]);
-  add(63, 69.3, [E('z', WHITE, 63, TOK[QI]), E(' = ', GREY, 63), ...range(NT()).flatMap(j => [E((j ? ' + ' : '') + fmt(R.A[QI][j]), YELLOW, TERM(j)), E('·v', ORANGE, TERM(j), TOK[j])])]);
-  add(69.3, 75.9, [E('Z', WHITE), E(' = ', GREY), E('A', YELLOW), E(' V', ORANGE), E(':  all rows at once', GREY)]);
+  add(61.6, 63, [E('z', YELLOW, -1, 'i'), E(' = Σ', GREY), E('', GREY, -1, 'j'), E(' a', YELLOW, -1, 'ij'), E(' v', ORANGE, -1, 'j'), E(':  a weighted sum of values', GREY)]);
+  add(63, 69.3, [E('z', YELLOW, 63, TOK[QI]), E(' = ', GREY, 63), ...range(NT()).flatMap(j => [E((j ? ' + ' : '') + fmt(R.A[QI][j]), YELLOW, TERM(j)), E('·v', ORANGE, TERM(j), TOK[j])])]);
+  add(69.3, 75.9, [E('Z', YELLOW), E(' = ', GREY), E('A', YELLOW), E(' V', ORANGE), E(':  all rows at once', GREY)]);
   { const tau = PS.temp !== 1; // the switches you set: ÷√dₖ, mask, τ
     add(77.4, 99, [E('Attention(Q, K, V)', WHITE, 77.6), E(' = ', GREY, 78.2), E(tau ? 'softmax((' : 'softmax(', YELLOW, 78.4), E('Q', TEAL, 79), E('K', PURPLE, 79.6), E('ᵀ', PURPLE, 79.6), ...PS.scale ? [E('/√d', WHITE, 80.2, 'k')] : [], ...PS.mask ? [E(' + M', GREY, 80.8)] : [], ...tau ? [E(')/τ', WHITE, 81.1)] : [], E(')', YELLOW, 81.4), E(' V', ORANGE, 82)], 1); }
   add(88.2, 99, [E('MultiHead(X) = Concat(head', GREY), E('', GREY, -1, '1'), E(', head', GREY), E('', GREY, -1, '2'), E(') W', GREY), E('', GREY, -1, 'O')]);
   return L;
 }
+const TOYW = 92; // room kept free on each side of the equation line for the "toy numbers" label
 function drawEq(t) {
   let y = TB + (portrait || PHONE ? 16 : 14);
   for (const ln of eqLines(t)) {
     let fs = (ln.big ? 30 : 21) * (portrait || PHONE ? .7 : 1);
     if (ln.big && !portrait && !PHONE) y = TB + 26;
     const measure = () => ln.parts.reduce((s, p) => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return s + w; }, 0);
-    const maxW = SX - (PHONE ? 20 : 40), pw = p => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return w; };
+    const maxW = SX - (PHONE ? 20 : 40) - 2 * TOYW, pw = p => { ctx.font = mathFont(fs); let w = ctx.measureText(p.s).width; if (p.sub) { ctx.font = mathFont(fs * .65); w += ctx.measureText(p.sub).width; } return w; };
     let tw = measure();
     if (tw > maxW) { fs = Math.max(PHONE ? 12 : 0, fs * maxW / tw); tw = measure(); }
     const rows = [[]]; let rw = 0; // phones: wrap at part boundaries rather than shrink below 12px
@@ -735,8 +717,8 @@ let t = 0, playing = false, last = 0, dirty = true, sel = null, mode = 'watch', 
 const span = () => STEPS[step].ch || [0, 0];
 function setPlaying(v) {
   playing = v; if (v) hidePop();
-  const [a, e] = span();
-  const [g, w] = v ? ['❚❚', 'Pause'] : t > a && t < e - 1e-6 ? ['▶', 'Resume'] : ['↺', 'Replay']; $('replay').innerHTML = `${g}<span> ${w}</span>`; $('replay').setAttribute('aria-label', w); // phones show the glyph only
+  const e = span()[1];
+  $('replay').textContent = v ? '❚❚ Pause' : t < e - 1e-6 ? '▶ Play' : '↺ Replay';
 }
 $('replay').onclick = () => { const [a, e] = span(); if (!playing && t >= e - 1e-6) t = a; setPlaying(!playing); };
 window.seek = s => { t = s; setPlaying(false); dirty = true; hidePop(); }; // test hook: any time of the scene
@@ -931,7 +913,7 @@ const GQ = mkGrid(5, 3), GK = mkGrid(5, 3), GV = mkGrid(5, 3), GS = mkGrid(5, 5,
 const qkv = el('div', 'qkv'); qkv.append(stage('Q', TEAL, 'queries', GQ.g), stage('K', PURPLE, 'keys', GK.g), stage('V', ORANGE, 'values', GV.g));
 const SS = stage('', YELLOW, '', GS.g), SA = stage('', YELLOW, '', GA.g), A1 = arrow(), A2 = arrow(), A3 = arrow(), A4 = arrow();
 A1.lastChild.innerHTML = '× W'; A4.lastChild.textContent = '× V';
-const GXS = stage('X', WHITE, 'drag a cell', GX.g); $('pipe').append(GXS, A1, qkv, A2, SS, A3, SA, A4, stage('Z', WHITE, 'output = A·V', GZ.g));
+const GXS = stage('X', TEAL, 'drag a cell', GX.g); $('pipe').append(GXS, A1, qkv, A2, SS, A3, SA, A4, stage('Z', YELLOW, 'output = A·V', GZ.g));
 let curSl = null;
 function stepper(G, def) { // touch: tap a cell, then − / + by 0.1 (dragging still works)
   const g = el('span', 'stp'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Change the selected cell');
@@ -1113,10 +1095,14 @@ function mountTry(s) {
   }, kids = (s.ctl?.() || []).map(one);
   $('try').replaceChildren(...(kids.length ? [el('b', 'pill', 'Try it'), ...kids] : []));
 }
+const MATHD = $('mathd');
+function placeWhy() { // phones: "Why?" sits at the top left of the picture (room for it); never in the bottom bar
+  if (PHONE) document.body.append(MATHD); else if (MATHD.parentElement !== $('dock')) $('dock').insertBefore(MATHD, $('nav'));
+}
 function dockText() {
   const r = STEPS[step].row?.(), mk = STEPS[step].id === 'mask' && PS.mask;
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
-  $('cap').innerHTML = `<span class="lead">${STEPS[step].name}</span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap')); // captions may hold topic hooks (tokens come from the fixed vocabulary)
+  $('cap').innerHTML = `<span class="lead">Step ${step + 1}/${STEPS.length} · ${STEPS[step].name}</span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap')); // captions may hold topic hooks (tokens come from the fixed vocabulary)
   if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
@@ -1127,7 +1113,7 @@ function go(k) {
   mode = s.ch ? 'watch' : s.id; document.body.dataset.mode = mode;
   $('playp').hidden = s.id !== 'play'; $('takep').hidden = s.id !== 'takeaways';
   chips.forEach((b, i) => { i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('seen', i < k); });
-  $('back').disabled = !k; $('next').disabled = !nx; $('next').innerHTML = nx ? `Next<span>: ${nx.name}</span> ›` : 'Next ›';
+  $('back').disabled = !k; $('next').disabled = !nx; $('next').setAttribute('aria-label', nx ? `Next: ${nx.name}` : 'Next');
   mountTry(s); $('mathd').open = false; $('mathd').hidden = !s.math; $('mathb').innerHTML = s.math?.() || '';
   dockText(); history.replaceState(null, '', '#step-' + s.id);
   t = s.ch ? s.ch[+still] : 0; setPlaying(!!s.ch && !still); // reduced motion: no autoplay, the end state at once
@@ -1149,6 +1135,7 @@ document.querySelector('.nav a[href="#step-play"]').onclick = e => { e.preventDe
     : upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
   linkTopics($('takep'));
 }
+{ const ch = typeof chapterOf === 'function' && chapterOf('attention'); if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
 new ResizeObserver(() => layout()).observe($('dock'));
 const setStill = () => { still = RMQ.matches; document.body.classList.toggle('still', still); if (still && playing) seek(span()[1]); }; // switched on mid-step: hold the step's end state
 setStill(); RMQ.onchange = setStill;

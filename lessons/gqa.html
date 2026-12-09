@@ -15,19 +15,6 @@ body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-sele
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a,button{cursor:pointer}
-#top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14;font:600 15px/1 system-ui,sans-serif;white-space:nowrap}
-#top a{color:#ececec;text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
-#top a:hover,#top a:focus-visible{background:#ffffff14;outline:none}
-#top .crumb{color:#9aa3ad;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 100 auto}
-#top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0 0 0 4px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-#top .sp{flex:1}
-#top #where{color:#9aa3ad}
-#top #close{font-size:20px}
-#chips{display:flex;align-items:center;gap:6px;padding:0 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #ffffff14}
-#chips::-webkit-scrollbar{display:none}
-#chips button{flex:none;height:44px;padding:0 14px;border:1px solid #ffffff26;border-radius:99px;background:none;color:#c9ced4;font:600 14px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;touch-action:manipulation}
-#chips button small{color:#8a929c;font-size:14px}
-#chips button[aria-current=step]{color:#fff;background:#58C4DD29;border-color:#58C4DD}
 #stage{display:block}
 #take{display:none;padding:18px 20px;overflow:hidden}
 #take h2{margin:0 0 10px;font:800 20px/1.2 system-ui,sans-serif}
@@ -44,14 +31,6 @@ a,button{cursor:pointer}
 #take nav span,#cap nav span{color:#8a929c;border-style:dashed}
 #app.recap #take{display:block}
 #app.recap #stage,#app.recap:not(.land) #cap{visibility:hidden}
-#cap{padding:12px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:8px}
-#cap .head{display:flex;justify-content:space-between;align-items:center;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa3ad}
-#cap .dots{display:flex;gap:5px}
-#cap .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff26}
-#cap .dots i.on{background:#ececec}
-#cap .say{margin:0;max-width:none;font-size:16px;text-wrap:pretty;overflow-wrap:anywhere}
-#cap .f{font:500 14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
-#cap .f:empty{display:none}
 #cap .f a{color:#58C4DD}
 .unr{color:#8a929c;font-weight:400;white-space:nowrap}
 .note{display:block;color:#8a929c;font-weight:400}
@@ -61,18 +40,13 @@ a,button{cursor:pointer}
 .pick{display:flex;align-items:center;gap:6px;font-weight:700;color:#ececec}
 .pick button{width:44px;height:44px;border:1px solid #ffffff26;border-radius:12px;background:#1b2128;color:#ececec;font:700 16px/1 system-ui,sans-serif;touch-action:manipulation}
 .pick button[aria-pressed=true]{border-color:#F4D345;color:#F4D345;background:#F4D3451a}
-#bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
-#bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;touch-action:manipulation}
-#bar button#play{flex:1.4;border-color:#F4D34599}
-#bar button:active{background:#252d36}
-#bar button:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){#take li{animation:none;opacity:1}}
 </style>
 </head>
-<body>
+<body class="shell">
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><a href="../index.html">Home</a><span class="crumb" id="crumb">›</span><h1>GQA and MQA</h1><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>GQA and MQA</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Steps"></nav>
   <canvas id="stage" class="zone" aria-label="Query heads, their K and V heads, and the KV cache shelf. Swipe for next or previous beat."></canvas>
   <section id="take" class="zone"><h2>Takeaways</h2><ul>
@@ -137,7 +111,7 @@ const STEPS = [
     { to: { gs: 2 }, h: ['Cache 4× smaller', YELLOW],
       say: `The shelf keeps 2 ${K} and 2 ${V} per token: 4× smaller than MHA.`,
       f: `5 × 2 heads × 2 × 3 = <b>60</b> numbers = 240 ÷ 4` },
-    { to: {}, h: ['A real model: Llama 2 70B', WHITE], toy: 'Toy: 8 Q / 2 KV',
+    { to: {}, h: ['A real model: Llama 2 70B', WHITE],
       say: `Llama 2 70B: 64 ${QH} share 8 KV heads, in groups of 8.`,
       f: bars([['Hypothetical MHA', L70M, KiB(L70M), PURPLE], ['Actual Llama 2 70B', L70, KiB(L70), TEAL]], 'per token, 80 layers, fp16: 8× smaller') },
   ] },
@@ -164,22 +138,31 @@ const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 
 // ---------- layout: fixed logical zones, scaled uniformly; phones use their own width (scale 1) so text keeps its size ----------
-const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 50], chips: [0, 50, W, 54], stage: [0, 104, W, H - 404], cap: [0, H - 300, W, 212], bar: [0, H - 88, W, 88] });
-const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 46], stage: [0, 46, W - 340, H - 46], chips: [W - 340, 46, 340, 54], cap: [W - 340, 100, 340, H - 188], bar: [W - 340, H - 88, 340, 88] });
+// the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size
+const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 400], cap: [0, H - 296, W, 212], bar: [0, H - 84, W, 84] });
+const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 132], bar: [W - 340, H - 84, 340, 84] });
 let L, S = 1, DPR = 1, MAIN;
+// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
+function topChips(land, W) {
+  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
+  if (!land || !e) return;
+  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
+  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
+}
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  if (vw > vh) { const H = vh < 560 ? 390 : clamp(vh / 1.3, 560, 720); L = LAND(clamp(vw * H / vh, 700, 1200), H); }
-  else { const W = clamp(vw, 360, 480); L = PORT(W, clamp(vh * W / vw, 640, 1000)); }
-  S = Math.min(vw / L.W, vh / L.H, 1.3);
-  app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
-  app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'take']) { const [x, y, w, h] = z !== 'take' ? L[z] : L.land ? L.stage : [0, 104, L.W, L.stage[3] + L.cap[3]]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  L = vw > vh ? LAND(vw, vh) : PORT(vw, vh);
+  app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
+  const [x, y, w, h] = L.stage, [w1, h1] = L.land ? [860, 674] : [480, 596];
+  S = clamp(Math.min(w / w1, h / h1), 1, 1.3); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
+  L.take = L.land ? L.stage : [0, y, vw, h + L.cap[3]]; L.canvas = [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take']) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   app.classList.toggle('land', !!L.land);
+  topChips(L.land, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(L.stage[2] * S * DPR); cv.height = Math.round(L.stage[3] * S * DPR);
-  MAIN = [12, 60, L.stage[2] - 24, L.stage[3] - 66];
+  cv.width = Math.round(sw * S * DPR); cv.height = Math.round(sh * S * DPR);
+  MAIN = [12, 60, sw - 24, sh - 66];
   showChip(); render();
 }
 
@@ -285,7 +268,7 @@ function render() {
   ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   ctx.fillStyle = BG; ctx.fillRect(0, 0, W, L.stage[3]);
   if (f.si === STEPS.length - 1) return;
-  text(f.b.toy || 'toy numbers', W - 12, 14, 14, GREY, { align: 'right', weight: 500, kind: 'toy' });
+  text('toy numbers', W - 12, 16, 14, GREY, { align: 'right', weight: 500, kind: 'toy' });
   // heading: changes with the beat, in the color of the quantity in focus
   const prev = FLAT[cur - 1]?.b.h, x = lin(RM.matches ? 1 : p, 0, .12);
   if (prev && prev[0] !== f.b.h[0] && x < 1) text(prev[0], W / 2, 40, 18, prev[1], { weight: 800, alpha: 1 - 2 * x, kind: 'heading' });
@@ -349,9 +332,9 @@ const fromHash = () => { const id = location.hash.replace(/^#step-/, ''), k = ST
 addEventListener('hashchange', () => go(fromHash()));
 let NAV = '';
 { const { prev, next, upcoming } = topicNeighbors('gqa-mla'), a = (h, t, c = '') => `<a href="${h}" class="${c}">${t}</a>`;
-  NAV = $('tnav').innerHTML = [prev && a(topicUrl(prev), `← ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'next') : upcoming && `<span>Up next: ${upcoming.title} (soon)</span>`].filter(Boolean).join('');
+  NAV = $('tnav').innerHTML = [prev && a(topicUrl(prev), `← ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'next') : upcoming && `<span>Up next: ${upcoming.title} (soon)</span>`, !next && a('../index.html#path', 'Back to chapters', 'next')].filter(Boolean).join('');
   const ch = typeof chapterOf === 'function' && chapterOf('gqa-mla');
-  $('crumb').textContent = ch ? `› ${ch.title} ›` : '›'; }
+  if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
 
 // ---------- touch: swipe = next/back beat ----------
 let down = null;

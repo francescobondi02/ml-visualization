@@ -15,56 +15,29 @@ body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-sele
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a{cursor:pointer}
-#top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14;font:600 15px/1 system-ui,sans-serif;white-space:nowrap}
-#top a{color:#ececec;text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
-#top a:hover,#top a:focus-visible{background:#ffffff14}
-#top .crumb{color:#9aa3ad;padding:0 2px;flex:none}
-#top #chap{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0 0 0 2px;flex:0 0 auto;max-width:60%;overflow:hidden;text-overflow:ellipsis}
-#top .sp{flex:1 0 4px}
-#top #where{color:#9aa3ad}
-#top #close{font-size:22px}
-#chips{display:flex;gap:6px;align-items:center;padding:0 10px;overflow-x:auto;scrollbar-width:none}
-#chips::-webkit-scrollbar{display:none}
-#chips button{flex:none;height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff26;background:#14191f;color:#c9ced4;font:600 15px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
-#chips button small{color:#8a929c;font-size:14px}
-#chips button[aria-current=step]{color:#fff;background:#F4D3451a;border-color:#F4D345}
 #hot{pointer-events:none}
 #hot button{position:absolute;pointer-events:auto;background:none;border:0;border-radius:10px;padding:0;cursor:pointer;touch-action:manipulation}
 #hot button:focus-visible{outline:2px solid #F4D345;outline-offset:2px}
 #stage{display:block;cursor:default}
-#take{display:none;padding:10px 14px;overflow:hidden;flex-direction:column;gap:8px}
+#take{display:none;padding:6px 14px;overflow:hidden;flex-direction:column;gap:6px}
 #take.on{display:flex}
-#take ol{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:k}
+#take ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;counter-reset:k}
 #take.wide ol{grid-template-columns:1fr 1fr}
-#take li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
+#take li{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
 #take li::before{counter-increment:k;content:counter(k);font-weight:800;color:#F4D345}
 #take .nav{display:flex;flex-wrap:wrap;gap:8px}
 #take .nav a,#take .nav span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;color:#ececec;text-decoration:none;font:600 16px/1.2 system-ui,sans-serif}
 #take .nav a.next{border-color:#5CD0B3}
 #take .nav span{border-style:dashed;color:#9aa3ad}
-#cap{padding:10px 16px;background:#12161b;border-top:1px solid #ffffff14;overflow:hidden;display:flex;flex-direction:column;gap:6px}
-#cap .head{display:flex;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#9aa3ad;white-space:nowrap}
 #app sub{font-size:14px;line-height:0}
-#cap .dots{display:flex;gap:6px;margin-left:auto}
-#cap .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff26}
-#cap .dots i.on{background:#ececec}
-#cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
-#cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:5px 10px}
-#cap .f:empty{display:none}
 .nw{white-space:nowrap}
 .k-h1{color:#FF79B4}.k-h2{color:#83C167}
-#bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
-#bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#bar button#play{flex:1.4;border-color:#F4D34599}
-#bar button:active{background:#252d36}
-#bar button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
-<body>
+<body class="shell">
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><a href="../index.html">Home</a><span class="crumb">›</span><span class="crumb" id="chap"></span><span class="crumb" id="chap-sep">›</span><h1>Multi-head</h1><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>Multi-head</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
   <canvas id="stage" class="zone" aria-label="Animated picture for this step. Swipe for next or previous beat."></canvas>
   <div id="hot" class="zone"></div>
@@ -126,22 +99,28 @@ const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 let L, S = 1, DPR = 1, SW = 390, SH = 400;
-function layout() {
+// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
+function topChips(land, W) {
+  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
+  if (!land || !e) return;
+  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
+  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
+}
+function layout() { // the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  if (vw > vh) { // landscape: stage on the left, steps + caption + controls on the right
-    const H = vh < 560 ? 390 : 560, W = clamp(vw * H / vh, 700, 1100), R = H < 560 ? 330 : 400, ch = 52, bar = 84;
-    L = { W, H, top: [0, 0, W, 46], stage: [0, 46, W - R, H - 46], chips: [W - R, 46, R, ch], cap: [W - R, 46 + ch, R, H - 46 - ch - bar], bar: [W - R, H - bar, R, bar] };
-  } else {
-    const W = Math.min(390, vw), H = clamp(vh * W / vw, 620, 900);
-    L = { W, H, top: [0, 0, W, 46], chips: [0, 46, W, 52], stage: [0, 98, W, H - 98 - 196 - 76], cap: [0, H - 272, W, 196], bar: [0, H - 76, W, 76] };
-  }
-  S = Math.min(vw / L.W, vh / L.H);
-  app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
-  app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  const [x, y, w, h] = L.stage; for (const z of ['take', 'hot']) Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-  $('take').classList.toggle('wide', w > h); SW = w; SH = h; DPR = devicePixelRatio || 1;
+  const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H;
+  if (land) { // steps in the top bar; stage on the left, caption + controls on the right
+    const R = H < 560 ? 330 : 400, bar = 84;
+    L = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] };
+  } else L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 196 - 84], cap: [0, H - 280, W, 196], bar: [0, H - 84, W, 84] };
+  app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
+  const [x, y, w, h] = L.stage, [w1, h1] = land ? [770, 514] : [390, 530];
+  S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
+  L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot']) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  topChips(land, L.W);
+  $('take').classList.toggle('wide', w > h); DPR = devicePixelRatio || 1;
   cv.width = Math.round(SW * S * DPR); cv.height = Math.round(SH * S * DPR);
   render();
 }
@@ -366,11 +345,11 @@ function render() {
   ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   ctx.fillStyle = BG; ctx.fillRect(0, 0, SW, SH);
   STEPS[step].draw(Bt);
-  if (STEPS[step].id !== 'recap') text('toy numbers', SW - 8, 13, 14, GREY, { align: 'right', weight: 600 });
+  if (STEPS[step].id !== 'recap') text('toy numbers', SW - 12, 16, 14, GREY, { align: 'right', weight: 500 });
   // real buttons over the tappable tokens (keyboard + 44px targets); rebuilt only when they move
-  const key = hits.map(h => h.i + ':' + h.b.map(Math.round)).join();
+  const key = S + hits.map(h => h.i + ':' + h.b.map(Math.round)).join();
   if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button'); b.setAttribute('aria-label', `Make “${TOK[h.i]}” the query`);
-    Object.assign(b.style, { left: h.b[0] + 'px', top: h.b[1] + 'px', width: h.b[2] + 'px', height: h.b[3] + 'px' }); b.onclick = () => { userQ = h.i; playing = false; p = 1; setCaption(); render(); }; return b; })); }
+    Object.assign(b.style, { left: h.b[0] * S + 'px', top: h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' }); b.onclick = () => { userQ = h.i; playing = false; p = 1; setCaption(); render(); }; return b; })); }
 }
 let hotKey = '';
 function setCaption() {
@@ -423,7 +402,7 @@ app.addEventListener('pointerup', e => {
 
 // breadcrumb chapter from the learning path (Home › chapter › lesson); hidden if topics.js has no chapters yet
 { const c = typeof chapterOf === 'function' && chapterOf('multihead');
-  if (c) $('chap').textContent = c.title; else $('chap').hidden = $('chap-sep').hidden = true; }
+  if (c) $('chap').textContent = c.title; else $('crumb').textContent = '›'; }
 
 // takeaways: next/previous live topics from the learning path
 { const n = topicNeighbors('multihead'), a = (t, c) => `<a class="${c}" href="${topicUrl(t)}">Next: ${t.chapter !== topicById('multihead').chapter ? 'optional upgrade · ' : ''}${t.title}</a>`;
