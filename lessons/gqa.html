@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- Lesson (Part 2): GQA, MQA and MLA. Fixed "game canvas" app: top bar, step chips, stage canvas, caption card, thumb bar.
+<!-- Lesson (Part 2): GQA and MQA. Fixed "game canvas" app: top bar, step chips, stage canvas, caption card, thumb bar.
      The stage is one diagram (query heads → K/V heads → cache shelf) whose pieces slide and merge between beats. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
-<title>GQA and MLA: a smaller KV cache</title>
+<title>GQA and MQA: a smaller KV cache</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
@@ -14,21 +14,20 @@ body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-sele
 #probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
-a,button,input{cursor:pointer}
-#top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14}
-#top span{padding:0 3px}
-#top a,#top span{font:600 15px/1 system-ui,sans-serif;color:#9aa3ad;white-space:nowrap}
-#top a{display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;border-radius:12px;text-decoration:none;color:#c9ced4}
-#top h1{font:700 17px/1.1 system-ui,sans-serif;margin:0 0 0 6px;white-space:nowrap}
-#top .sp{flex:1}
-#top #close{font-size:22px;color:#ececec}
+a,button{cursor:pointer}
+#top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid #ffffff14;font:600 15px/1 system-ui,sans-serif;white-space:nowrap}
+#top a{color:#ececec;text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
 #top a:hover,#top a:focus-visible{background:#ffffff14;outline:none}
+#top .crumb{color:#9aa3ad;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 100 auto}
+#top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0 0 0 4px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#top .sp{flex:1}
+#top #where{color:#9aa3ad}
+#top #close{font-size:20px}
 #chips{display:flex;align-items:center;gap:6px;padding:0 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #ffffff14}
 #chips::-webkit-scrollbar{display:none}
-#chips button,#chips a{flex:none;height:36px;padding:0 12px;border:1px solid #ffffff26;border-radius:99px;background:none;color:#c9ced4;font:600 14px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;text-decoration:none;touch-action:manipulation}
+#chips button{flex:none;height:44px;padding:0 14px;border:1px solid #ffffff26;border-radius:99px;background:none;color:#c9ced4;font:600 14px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;touch-action:manipulation}
 #chips button small{color:#8a929c;font-size:14px}
 #chips button[aria-current=step]{color:#fff;background:#58C4DD29;border-color:#58C4DD}
-#chips a{border:0;color:#8a929c;text-decoration:underline}
 #stage{display:block}
 #take{display:none;padding:18px 20px;overflow:hidden}
 #take h2{margin:0 0 10px;font:800 20px/1.2 system-ui,sans-serif}
@@ -53,77 +52,69 @@ a,button,input{cursor:pointer}
 #cap .say{margin:0;max-width:none;font-size:16px;text-wrap:pretty;overflow-wrap:anywhere}
 #cap .f{font:500 14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#c9ced4;overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
 #cap .f:empty{display:none}
+#cap .f a{color:#58C4DD}
 .unr{color:#8a929c;font-weight:400;white-space:nowrap}
 .note{display:block;color:#8a929c;font-weight:400}
-#gout{display:block}
-.rb{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:8px}
+.rb{display:grid;grid-template-columns:10.6em 1fr auto;white-space:nowrap;align-items:center;gap:8px}
 .rb .tr{height:10px;border-radius:3px;background:#ffffff0d}
 .rb i{display:block;height:100%;border-radius:3px;min-width:2px}
-.sl{display:flex;align-items:center;gap:10px;font-weight:700;color:#ececec}
-.sl input{flex:1;height:44px;margin:0;accent-color:#F4D345}
+.pick{display:flex;align-items:center;gap:6px;font-weight:700;color:#ececec}
+.pick button{width:44px;height:44px;border:1px solid #ffffff26;border-radius:12px;background:#1b2128;color:#ececec;font:700 16px/1 system-ui,sans-serif;touch-action:manipulation}
+.pick button[aria-pressed=true]{border-color:#F4D345;color:#F4D345;background:#F4D3451a}
 #bar{display:flex;gap:10px;align-items:center;padding:0 16px;background:#12161b}
 #bar button{flex:1;height:56px;min-width:44px;border:1px solid #ffffff26;border-radius:16px;background:#1b2128;color:#ececec;font:700 17px/1 system-ui,sans-serif;touch-action:manipulation}
 #bar button#play{flex:1.4;border-color:#F4D34599}
 #bar button:active{background:#252d36}
 #bar button:disabled{opacity:.35;cursor:default}
-#scrim{position:absolute;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
-#sheet{position:absolute;left:0;right:0;bottom:0;background:#171c22;border-radius:18px 18px 0 0;border-top:1px solid #ffffff26;padding:10px 16px 22px;box-sizing:border-box;transform:translateY(105%);transition:transform .25s}
-#app.sheet #scrim{opacity:1;pointer-events:auto}
-#app.sheet #sheet{transform:none}
-#sheet .row{display:flex;align-items:center;gap:8px}
-#sheet h2{flex:1;margin:0;font:700 18px/1.3 system-ui,sans-serif}
-#sheet .x{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff14;color:#ececec;font-size:20px}
-#sheet .f{font:500 16px/1.5 system-ui,sans-serif;color:#c9ced4;margin-top:6px}
-@media (prefers-reduced-motion:reduce){#sheet,#scrim{transition:none}#take li{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#take li{animation:none;opacity:1}}
 </style>
 </head>
 <body>
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><a href="../index.html">Home</a><span>›</span><span>Part 2</span><span>›</span><h1>GQA and MLA</h1><span class="sp"></span><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
+  <header id="top" class="zone"><a href="../index.html">Home</a><span class="crumb" id="crumb">›</span><h1>GQA and MQA</h1><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Steps"></nav>
-  <canvas id="stage" class="zone" aria-label="Query heads, their shared K and V heads, and the KV cache shelf. Tap a head for details. Swipe for next or previous beat."></canvas>
+  <canvas id="stage" class="zone" aria-label="Query heads, their K and V heads, and the KV cache shelf. Swipe for next or previous beat."></canvas>
   <section id="take" class="zone"><h2>Takeaways</h2><ul>
     <li>The KV cache stores a <b class="k-k">K</b> and a <b class="k-v">V</b> for every KV head, every token, every layer.</li>
-    <li><b>MQA</b>: all query heads share one <b class="k-k">K</b>/<b class="k-v">V</b>. Cache 8× smaller here, a bit less expressive.</li>
+    <li><b>MQA</b>: all query heads share one <b class="k-k">K</b>/<b class="k-v">V</b>. Cache 8× smaller here; less room for heads to differ.</li>
     <li><b class="k-q">GQA</b>: groups of query heads share. Llama 2 70B: 64 query heads, 8 KV heads.</li>
-    <li><b class="k-pos">MLA</b> (DeepSeek-V2): cache one small latent per token, rebuild K and V from it.</li>
+    <li>In the GQA paper's tests, GQA came close to MHA quality at close to MQA speed.</li>
   </ul><nav id="tnav"></nav></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
-  <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
-  <div id="scrim"></div>
-  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="row"><h2 id="sh-t"></h2><button class="x" id="sh-x" aria-label="Close">✕</button></div><div class="f" id="sh-f"></div></div>
+  <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
 <script>
 'use strict';
 // palette from lessons/attention.html; toy sizes: 8 heads, d_k = 3 numbers per k or v, the toy sentence's 5 tokens
 const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
-const TOKS = ['The', 'cat', 'sat', 'on', 'the'], NH = 8, DK = 3, LAT = 6; // LAT: toy latent size, numbers per token
-const grp = (i, g) => Math.floor(i * g / NH); // KV group of query head i (groups are uneven when g does not divide 8)
-const perTok = X => X.mla ? LAT : 2 * X.gs * DK;
+const TOKS = ['The', 'cat', 'sat', 'on', 'the'], NH = 8, DK = 3;
+const WTS = [[.10, .55, .10, .05, .20], [.05, .10, .60, .15, .10]]; // toy attention weights of q1 and q8 over the 5 tokens
+const grp = (i, g) => Math.floor(i * g / NH); // KV group of query head i
 const B = (c, s) => `<b class="${c}">${s}</b>`;
-const K = B('k-k', 'K'), V = B('k-v', 'V'), QH = B('k-q', 'query heads'), C = B('k-pos', 'latent c');
+const K = B('k-k', 'K'), V = B('k-v', 'V'), QH = B('k-q', 'query heads');
 const n0 = v => v.toLocaleString('en-US');
 const bars = (rows, note) => { const m = Math.max(...rows.map(r => r[1])); return rows.map(([l, v, t, c]) => `<span class="rb"><span>${l}</span><span class="tr"><i style="width:${100 * v / m}%;background:${c}"></i></span><b>${t}</b></span>`).join('') + `<span class="note">${note}</span>`; };
-// real-model facts (per token): Llama 2 7B MHA 32 layers × 32 heads × 128; Llama 2 70B 80 layers, 64 query / 8 KV heads × 128; DeepSeek-V2 128 heads × 128, latent 512 + 64 RoPE
-const L7 = 32 * 32 * 2 * 128, L70 = 80 * 8 * 2 * 128, L70M = 80 * 64 * 2 * 128, DSM = 128 * 128 * 2, DSL = 512 + 64;
+// real-model facts (per token): Llama 2 7B MHA 32 layers × 32 heads × 128; Llama 2 70B 80 layers, 64 query / 8 KV heads × 128
+const L7 = 32 * 32 * 2 * 128, L70 = 80 * 8 * 2 * 128, L70M = 80 * 64 * 2 * 128;
 const KiB = n => n0(n * 2 / 1024) + ' KiB';
-const FACTS = { L7, L70, L70M, DSM, DSL };
+const FACTS = { L7, L70, L70M };
+const PAPER = '<a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>';
 
 // Each beat sets part of the scene state; a beat animates from the previous beat's end state to its own.
-// g: KV heads in the head row; gs: KV heads on the cache shelf; qa/links/kva: heads, wires, K/V boxes shown;
-// tok: tokens on the shelf; cmp: three designs side by side; brace: group outlines; same: shared K/V flowing to every head;
-// mla: K/V squeezed into the latent; exp: latent expanded back into K/V; hl: shelf outline
-const BASE = { g: 8, gs: 8, qa: 0, links: 0, kva: 0, tok: 0, cmp: 0, brace: 0, same: 0, mla: 0, exp: 0, hl: 0 };
+// one: all query heads stacked as one (a single head); g: KV heads in the head row; gs: KV heads on the cache shelf;
+// qa/links/kva: heads, wires, K/V boxes shown; tok: tokens on the shelf; brace: group outlines;
+// wt: two heads' attention weights; base: dashed MHA-size shelf; hl: shelf outline
+const BASE = { one: 1, g: 1, gs: 1, qa: 0, links: 0, kva: 0, tok: 0, brace: 0, wt: 0, base: 0, hl: 0 };
 const STEPS = [
   { id: 'problem', name: 'Problem', beats: [
-    { to: { qa: 1, links: 1, kva: 1 }, h: ['Multi-head attention (MHA)', WHITE],
-      say: `${B('k-q', '8 query heads')}. In MHA, each one has its own ${K} and ${V}.`,
-      f: `Toy model: each k and v has 3 numbers (d<sub>k</sub> = 3).` },
-    { to: { tok: 5 }, h: ['The KV cache', ORANGE],
-      say: `Each new token stores a ${K} and a ${V} for every head on the cache shelf.`,
-      f: `5 tokens × 8 heads × 2 (K, V) × 3 = <b>240</b> numbers <span class="unr">toy</span>` },
+    { to: { qa: 1, links: 1, kva: 1, tok: 5 }, h: ['One head, one shelf', WHITE],
+      say: `GPT-2 style, one head: each token saves its ${K} and ${V}. A new query reads them all.`,
+      f: `5 tokens × 1 head × 2 (K, V) × 3 = <b>30</b> numbers <span class="unr">d<sub>k</sub> = 3</span>` },
+    { to: { one: 0, g: 8, gs: 8 }, h: ['Multi-head attention (MHA)', WHITE],
+      say: `MHA has ${B('k-q', '8 query heads')}, each with its own ${K} and ${V}. The shelf grows 8×.`,
+      f: `5 × 8 heads × 2 × 3 = <b>240</b> numbers` },
     { to: { hl: 1 }, h: ['Real models: huge', RED],
       say: `Real models: more heads, many layers. The cache fills GPU memory.`,
       f: `Llama 2 7B (MHA): 32 layers × 32 heads × 2 × 128 = <b>${n0(L7)}</b> numbers per token: ${KiB(L7)} in fp16, 2 GiB per 4,096 tokens.` },
@@ -135,43 +126,29 @@ const STEPS = [
     { to: { gs: 1 }, h: ['Cache 8× smaller', YELLOW],
       say: `The shelf shrinks 8×: one ${K} and one ${V} per token.`,
       f: `5 × 1 head × 2 × 3 = <b>30</b> numbers = 240 ÷ 8` },
-    { to: { same: 1 }, h: ['The catch', RED],
-      say: `Catch: every head now reads the same keys and values. A bit less expressive.`,
+    { to: { wt: 1 }, h: ['The catch', RED],
+      say: `Queries still differ: ${B('k-q', 'q<sub>1</sub>')} and ${B('k-q', 'q<sub>8</sub>')} weigh tokens differently. But shared ${K}/${V} limits what heads can represent.`,
       f: `Real: MQA (Shazeer, 2019) is used in PaLM and Falcon-7B.` },
   ] },
   { id: 'gqa', name: 'GQA', beats: [
-    { to: { g: 2, same: 0, brace: 1 }, h: ['Grouped-query attention (GQA)', TEAL],
+    { to: { g: 2, wt: 0, brace: 1 }, h: ['Grouped-query attention (GQA)', TEAL],
       say: `Middle ground: 2 groups. 4 ${QH} share each ${K}/${V} pair.`,
       f: `Query heads 1–4 use K<sub>1</sub>, V<sub>1</sub>. Heads 5–8 use K<sub>2</sub>, V<sub>2</sub>.` },
     { to: { gs: 2 }, h: ['Cache 4× smaller', YELLOW],
       say: `The shelf keeps 2 ${K} and 2 ${V} per token: 4× smaller than MHA.`,
       f: `5 × 2 heads × 2 × 3 = <b>60</b> numbers = 240 ÷ 4` },
-    { to: {}, h: ['A real model: Llama 2 70B', WHITE],
+    { to: {}, h: ['A real model: Llama 2 70B', WHITE], toy: 'Toy: 8 Q / 2 KV',
       say: `Llama 2 70B: 64 ${QH} share 8 KV heads, in groups of 8.`,
-      f: bars([['64 KV heads', L70M, KiB(L70M), PURPLE], ['8 KV heads', L70, KiB(L70), TEAL]], 'per token, 80 layers, fp16: 8× smaller') },
+      f: bars([['Hypothetical MHA', L70M, KiB(L70M), PURPLE], ['Actual Llama 2 70B', L70, KiB(L70), TEAL]], 'per token, 80 layers, fp16: 8× smaller') },
   ] },
-  { id: 'compare', name: 'Compare', beats: [
-    { to: { cmp: 1 }, h: ['Three designs', WHITE],
-      say: `Same 8 ${QH}, three designs side by side.`,
-      f: `KV heads: MHA 8 · GQA 2 · MQA 1` },
-    { to: { hl: 1 }, h: ['Memory vs. variety', YELLOW],
-      say: `Fewer KV heads: smaller cache. But more ${QH} share each ${K}/${V}.`,
-      f: `GQA paper (Ainslie et al., 2023): quality close to MHA, speed close to MQA.` },
-    { to: { hl: 0 }, h: ['Try it', YELLOW], slider: true,
-      say: `Drag the slider: KV groups in the middle design.` },
+  { id: 'try', name: 'Try it', beats: [
+    { to: { base: 1 }, h: ['Memory vs. variety', YELLOW],
+      say: `Fewer KV heads: a smaller shelf. But more ${QH} share each ${K}/${V}.`,
+      f: `In the ${PAPER}'s tests (Ainslie et al., 2023), GQA came close to MHA quality at close to MQA speed.` },
+    { to: {}, h: ['Try it', YELLOW], pick: true,
+      say: `Pick the number of KV heads. Dashed outline: the MHA shelf.` },
   ] },
-  { id: 'mla', name: 'MLA', beats: [
-    { to: { cmp: 0, g: 8, gs: 8, brace: 0 }, h: ['Back to full MHA', WHITE],
-      say: `MLA (DeepSeek-V2) shrinks the cache another way. Start again from MHA.`,
-      f: `8 heads × 2 × 3 = 48 numbers per token <span class="unr">toy</span>` },
-    { to: { mla: 1 }, h: ['MLA · cache a latent', BLUE],
-      say: `Squeeze each token's ${K} and ${V} into one small ${C}. Cache only that.`,
-      f: `5 tokens × 6 numbers = <b>30</b> numbers <span class="unr">toy</span>` },
-    { to: { exp: 1 }, h: ['MLA · expand (idea only)', BLUE],
-      say: `To attend, expand ${C} back into ${K} and ${V} for every head. Idea only.`,
-      f: bars([['MHA', DSM, n0(DSM), PURPLE], ['MLA', DSL, n0(DSL), BLUE]], 'DeepSeek-V2, numbers per token per layer. MLA: 512 latent + 64 for RoPE.') },
-  ] },
-  { id: 'recap', name: 'Takeaways', beats: [{ to: {}, h: ['', WHITE], say: `Smaller KV cache: share K/V heads (MQA, GQA) or compress them (MLA).` }] },
+  { id: 'recap', name: 'Takeaways', beats: [{ to: {}, h: ['', WHITE], say: `Smaller KV cache: let groups of query heads share K/V heads (MQA, GQA).` }] },
 ];
 const FLAT = []; // every beat, with the state it starts from and ends at
 { let st = { ...BASE }; STEPS.forEach((s, si) => s.beats.forEach((b, bi) => { const to = { ...st, ...b.to }; FLAT.push({ si, bi, b, from: st, to }); st = to; })); }
@@ -187,8 +164,8 @@ const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 
 // ---------- layout: fixed logical zones, scaled uniformly; phones use their own width (scale 1) so text keeps its size ----------
-const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 50], chips: [0, 50, W, 50], stage: [0, 100, W, H - 400], cap: [0, H - 300, W, 212], bar: [0, H - 88, W, 88] });
-const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 46], stage: [0, 46, W - 340, H - 46], chips: [W - 340, 46, 340, 50], cap: [W - 340, 96, 340, H - 184], bar: [W - 340, H - 88, 340, 88] });
+const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 50], chips: [0, 50, W, 54], stage: [0, 104, W, H - 404], cap: [0, H - 300, W, 212], bar: [0, H - 88, W, 88] });
+const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 46], stage: [0, 46, W - 340, H - 46], chips: [W - 340, 46, 340, 54], cap: [W - 340, 100, 340, H - 188], bar: [W - 340, H - 88, 340, 88] });
 let L, S = 1, DPR = 1, MAIN;
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
@@ -198,58 +175,44 @@ function layout() {
   S = Math.min(vw / L.W, vh / L.H, 1.3);
   app.style.width = L.W + 'px'; app.style.height = L.H + 'px';
   app.style.transform = `translate(${ins[3] + (vw - L.W * S) / 2}px,${ins[0] + (vh - L.H * S) / 2}px) scale(${S})`;
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'take']) { const [x, y, w, h] = z !== 'take' ? L[z] : L.land ? L.stage : [0, 100, L.W, L.stage[3] + L.cap[3]]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'take']) { const [x, y, w, h] = z !== 'take' ? L[z] : L.land ? L.stage : [0, 104, L.W, L.stage[3] + L.cap[3]]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   app.classList.toggle('land', !!L.land);
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.stage[2] * S * DPR); cv.height = Math.round(L.stage[3] * S * DPR);
-  MAIN = [12, 36, L.stage[2] - 24, L.stage[3] - 42];
+  MAIN = [12, 60, L.stage[2] - 24, L.stage[3] - 66];
   showChip(); render();
 }
-const colBox = k => { const w = (MAIN[2] - 20) / 3; return [MAIN[0] + k * (w + 10), MAIN[1] + 6, w, MAIN[3] - 6]; };
-const boxOf = X => X.cmp ? colBox(1) : MAIN;
 
-// ---------- geometry of one design for a resting state; beats interpolate between two of these ----------
-// rows top to bottom: query heads, K/V heads, the latent row (MLA), the cache shelf (one row per token)
-function geo(box, X, compact) {
-  const [bx, by, bw, bh] = box, g = X.g, gs = X.gs, st = bw / NH;
+// ---------- geometry for a resting state; beats interpolate between two of these ----------
+// rows top to bottom: query heads, K/V heads, the cache shelf (one row per token)
+function geo(X) {
+  const [bx, by, bw, bh] = MAIN, g = X.g, gs = X.gs, st = bw / NH;
   const r = Math.min(st * .36, 15), bwK = Math.min(st * .78, 36), bhK = Math.min(bwK * .6, 22), kvH = 2 * bhK + 2;
-  const titleH = compact ? 46 : 0, lw = compact ? 0 : 40, hdr = compact ? 0 : 20, cnt = 26;
-  const fixed = titleH + 2 * r + 2 * kvH + hdr + cnt, c = Math.max(4, Math.min(18, (bw - lw - 6) / 16.5, (bh - fixed - 40) / 5));
-  const free = bh - fixed - 5 * c, qy = by + titleH + r, kvY = qy + r + free * .5, latY = kvY + kvH + free * .25, shY = latY + kvH + free * .25 + hdr, x0 = bx + lw, cx = bx + bw / 2;
-  const q = Array.from({ length: NH }, (_, i) => ({ x: bx + (i + .5) * st, y: qy }));
+  const lw = 40, hdr = 20, cnt = 26, fixed = 2 * r + kvH + hdr + cnt, c = Math.max(4, Math.min(18, (bw - lw - 6) / 16.5, (bh - fixed - 40) / 5));
+  const free = bh - fixed - 5 * c, qy = by + r, kvY = qy + r + free * .55, shY = kvY + kvH + free * .45 + hdr, x0 = bx + lw, cx = bx + bw / 2;
+  const q = Array.from({ length: NH }, (_, i) => ({ x: X.one ? cx : bx + (i + .5) * st, y: qy }));
   const members = (i, gg) => q.filter((_, j) => grp(j, gg) === grp(i, gg));
-  const pair = (x, y) => ({ kx: x - bwK / 2, ky: y, vx: x - bwK / 2, vy: y + bhK + 2 });
-  const kv = q.map((_, i) => X.mla ? pair(cx, latY) : pair(members(i, g).reduce((s, m) => s + m.x, 0) / members(i, g).length, kvY));
-  const ghost = q.map(m => pair(m.x, kvY));
-  const cells = q.map((_, i) => X.mla ? { k: x0, v: x0 + c } : { k: x0 + grp(i, gs) * c, v: x0 + gs * c + 4 + grp(i, gs) * c });
+  const kv = q.map((_, i) => { const x = members(i, g).reduce((s, m) => s + m.x, 0) / members(i, g).length - bwK / 2; return { kx: x, ky: kvY, vx: x, vy: kvY + bhK + 2 }; });
+  const cells = q.map((_, i) => ({ k: x0 + grp(i, gs) * c, v: x0 + gs * c + 4 + grp(i, gs) * c }));
   const brace = q.map((_, i) => { const m = members(i, g); return { x0: m[0].x - r - 5, x1: m.at(-1).x + r + 5 }; });
   const first = q.map((_, i) => i === 0 || grp(i - 1, g) !== grp(i, g));
-  const lab = (s, x, y, o = {}) => ({ s, x, y, px: 15, color: WHITE, weight: 700, sub: '', on: 'qa', ...o });
-  const labels = [];
-  if (compact) {
-    const [nm, col] = g === 8 ? ['MHA', WHITE] : g === 1 ? ['MQA', PURPLE] : ['GQA', TEAL];
-    labels.push(lab(nm, cx, by + 9, { color: col, weight: 800, px: 16, on: 'one' }), lab(`${g} KV head${g > 1 ? 's' : ''}`, cx, by + 29, { color: GREY, px: 14, weight: 500, on: 'one' }));
-  } else {
-    q.forEach((m, i) => labels.push(lab('q', m.x, m.y, { sub: i + 1 })));
-    if (X.mla) labels.push(lab('c', cx, latY + bhK + 1, { on: 'kva', px: 16 }));
-    else q.forEach((_, i) => first[i] && labels.push(
-      lab('K', kv[i].kx + bwK / 2, kv[i].ky + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 14 }),
-      lab('V', kv[i].vx + bwK / 2, kv[i].vy + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 14 })));
-    if (X.mla) labels.push(lab('c', x0 + c, shY - 11, { color: BLUE, on: 'tok', px: 14 }));
-    else labels.push(lab('K', x0 + gs * c / 2, shY - 11, { color: PURPLE, on: 'tok', px: 14 }), lab('V', x0 + gs * c * 1.5 + 4, shY - 11, { color: ORANGE, on: 'tok', px: 14 }));
-  }
-  return { q, r, bwK, bhK, kv, ghost, cells, brace, first, labels, c, x0, shY, shelfW: X.mla ? 2 * c : 2 * gs * c + 4, lat: { x: cx, y: latY }, per: perTok(X), cnt: { x: compact ? cx : x0, y: shY + 5 * c + 14 }, bl: X.mla, compact: compact ? 1 : 0, lw };
+  const lab = (s, x, y, o = {}) => ({ s, x, y, px: 18, color: WHITE, weight: 700, sub: '', on: 'qa', ...o });
+  const labels = X.one ? [lab('q', cx, qy)] : q.map((m, i) => lab('q', m.x, m.y, { sub: i + 1 }));
+  q.forEach((_, i) => first[i] && labels.push(
+    lab('K', kv[i].kx + bwK / 2, kv[i].ky + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 16 }),
+    lab('V', kv[i].vx + bwK / 2, kv[i].vy + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 16 })));
+  labels.push(lab('K', x0 + gs * c / 2, shY - 11, { color: PURPLE, on: 'tok', px: 14 }), lab('V', x0 + gs * c * 1.5 + 4, shY - 11, { color: ORANGE, on: 'tok', px: 14 }));
+  return { q, r, bwK, bhK, kv, cells, brace, first, labels, c, x0, shY, shelfW: 2 * gs * c + 4, per: 2 * gs * DK };
 }
 // ---------- drawing ----------
-const settled = (c, on = 0) => clamp(1 - Math.abs(c - on) / .2); // text that moves with a design shows only near the ends of the side-by-side move
-let texts = [], hits = [];
+let texts = [];
 const fontPx = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
 // Draw text only if its whole box sits on the stage; record the box in client pixels for the checker.
 function text(str, x, y, px, color, { align = 'center', weight = 700, kind = 'label', sub = '', alpha = 1 } = {}) {
   if (alpha < .05 || !str) return 0;
-  sub = String(sub); ctx.font = fontPx(px, weight); const w1 = ctx.measureText(str).width, sp = px * .7;
+  sub = String(sub); ctx.font = fontPx(px, weight); const w1 = ctx.measureText(str).width, sp = Math.max(14, px * .7);
   ctx.font = fontPx(sp, weight); const w = w1 + (sub ? ctx.measureText(sub).width + 1 : 0), h = px * 1.2;
   const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, box = [x0, y - h / 2, w, h];
   if (!inside(box, [0, 0, L.stage[2], L.stage[3]])) return 0;
@@ -258,108 +221,104 @@ function text(str, x, y, px, color, { align = 'center', weight = 700, kind = 'la
   if (sub) { ctx.font = fontPx(sp, weight); ctx.fillText(sub, x0 + w1 + 1, y + px * .3); }
   ctx.globalAlpha = 1;
   const r = cv.getBoundingClientRect(), k = r.width / L.stage[2];
-  texts.push({ s: str + sub, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: px * k });
+  texts.push({ s: str + sub, kind, x: r.left + box[0] * k, y: r.top + box[1] * k, w: w * k, h: h * k, px: Math.min(px, sub ? sp : px) * k });
   return w;
 }
-const line = (x1, y1, x2, y2, color, w = 1.5, dash) => { ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); };
-// one design: G = geometry (possibly between two resting states), s = scene scalars, la = labels with their alpha, a = overall alpha
-function drawDiag(G, s, la, a, t, main, ta = 1) {
-  const { q, r, bwK, bhK, c } = G, A = v => clamp(v) * a;
+const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+// G = geometry (possibly between two resting states), s = scene scalars, la = labels with their alpha, n = cache count to show
+function drawDiag(G, s, la, n) {
+  const { q, r, bwK, bhK, c } = G, A = clamp;
   // group outlines around the query heads that share one K/V
   if (s.brace > .01) q.forEach((m, i) => G.first[i] && (rr(G.brace[i].x0, m.y - r - 5, G.brace[i].x1 - G.brace[i].x0, 2 * r + 10, r + 5), ctx.globalAlpha = A(s.brace * .9), ctx.strokeStyle = TEAL, ctx.setLineDash([4, 4]), ctx.lineWidth = 1.5, ctx.stroke(), ctx.setLineDash([])));
-  // wires: each query head to the K/V it reads (to the rebuilt K/V once MLA expands)
-  q.forEach((m, i) => {
-    const k = G.kv[i], tx = lerp(k.kx, G.ghost[i].kx, s.exp) + bwK / 2, ty = lerp(k.ky, G.ghost[i].ky, s.exp), u = s.links;
-    ctx.globalAlpha = A(u * .75); line(m.x, m.y + r, lerp(m.x, tx, u), lerp(m.y + r, ty, u), TEAL, 1.6);
-    if (s.same > .01) { const f = (t * 1.6 + i * .04) % 1; ctx.globalAlpha = A(s.same * Math.sin(Math.PI * f)); ctx.fillStyle = i % 2 ? ORANGE : PURPLE; ctx.beginPath(); ctx.arc(lerp(tx, m.x, f), lerp(ty, m.y + r, f), 4, 0, 7); ctx.fill(); }
-  });
-  // MLA: dashed K/V rebuilt from the latent, never stored
-  if (s.exp > .01) q.forEach((_, i) => { const gh = G.ghost[i]; ctx.globalAlpha = A(s.exp * .85); line(G.lat.x, G.lat.y, gh.vx + bwK / 2, gh.vy + bhK, BLUE, 1.5, [4, 4]);
-    for (const [x, y, col] of [[gh.kx, gh.ky, PURPLE], [gh.vx, gh.vy, ORANGE]]) { rr(x, y, bwK, bhK, 4); ctx.globalAlpha = A(s.exp); ctx.setLineDash([3, 3]); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); } });
-  // query heads
+  // wires: each query head to the K/V it reads
+  q.forEach((m, i) => { const k = G.kv[i], u = s.links; ctx.globalAlpha = A(u * .75); line(m.x, m.y + r, lerp(m.x, k.kx + bwK / 2, u), lerp(m.y + r, k.ky, u), TEAL, 1.6); });
   q.forEach(m => { ctx.globalAlpha = A(s.qa); ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, 7); ctx.fillStyle = mix(TEAL, BG, .7); ctx.fill(); ctx.strokeStyle = TEAL; ctx.lineWidth = 1.5; ctx.stroke(); });
-  // K/V heads (slots of one group overlap exactly, so they read as one box); they turn blue as they merge into the latent
-  q.forEach((_, i) => { const k = G.kv[i]; for (const [x, y, col] of [[k.kx, k.ky, PURPLE], [k.vx, k.vy, ORANGE]]) { rr(x, y, bwK, bhK, 4); ctx.globalAlpha = A(s.kva); ctx.fillStyle = mix(col, BLUE, G.bl, .3); ctx.fill(); ctx.strokeStyle = mix(col, BLUE, G.bl); ctx.lineWidth = 1.5; ctx.stroke(); } });
-  if (G.bl > .01) { rr(G.lat.x - bwK / 2, G.lat.y, bwK, 2 * bhK + 2, 5); ctx.globalAlpha = A(s.kva * G.bl); ctx.fillStyle = mix(BLUE, BG, .55); ctx.fill(); ctx.strokeStyle = BLUE; ctx.lineWidth = 1.5; ctx.stroke(); } // the latent: one box
-  // cache shelf: one row per token; each cell is one head's k or v (3 toy numbers)
-  ctx.globalAlpha = A(Math.min(1, s.tok) * .8); rr(G.x0 - 4, G.shY - 4, G.shelfW + 6, 5 * c + 6, 6); ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 1; ctx.stroke();
-  if (s.hl > .01) { ctx.globalAlpha = A(s.hl); rr(G.x0 - 7, G.shY - 7, G.shelfW + 12, 5 * c + 12, 8); ctx.strokeStyle = YELLOW; ctx.lineWidth = 2.5; ctx.stroke(); }
+  // K/V heads (slots of one group overlap exactly, so they read as one box)
+  q.forEach((_, i) => { const k = G.kv[i]; for (const [x, y, col] of [[k.kx, k.ky, PURPLE], [k.vx, k.vy, ORANGE]]) { rr(x, y, bwK, bhK, 4); ctx.globalAlpha = A(s.kva); ctx.fillStyle = mix(col, BG, .6); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); } });
+  // cache shelf: one row per token; each cell is one KV head's k or v (3 toy numbers)
+  const H5 = 5 * c;
+  if (s.base > .01) { ctx.globalAlpha = A(s.base); rr(G.x0 - 4, G.shY - 4, 16 * c + 10, H5 + 6, 6); ctx.setLineDash([5, 4]); ctx.strokeStyle = GREY; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+    text('MHA', G.x0 + 16 * c + 6, G.shY - 11, 14, GREY, { align: 'right', weight: 600, alpha: s.base }); }
+  ctx.globalAlpha = A(Math.min(1, s.tok) * .8); rr(G.x0 - 4, G.shY - 4, G.shelfW + 6, H5 + 6, 6); ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 1; ctx.stroke();
+  if (s.hl > .01) { ctx.globalAlpha = A(s.hl); rr(G.x0 - 7, G.shY - 7, G.shelfW + 12, H5 + 12, 8); ctx.strokeStyle = YELLOW; ctx.lineWidth = 2.5; ctx.stroke(); }
   for (let row = 0; row < 5; row++) {
     const ra = clamp(s.tok - row), y = G.shY + row * c; if (ra <= 0) continue;
-    q.forEach((_, i) => { for (const [x, col] of [[G.cells[i].k, PURPLE], [G.cells[i].v, ORANGE]]) { rr(x + 1, y + 1, c - 2, c - 2, Math.min(3, c / 5)); ctx.globalAlpha = A(ra); ctx.fillStyle = mix(col, BLUE, G.bl, .85); ctx.fill(); } });
-    if (G.lw > 20) text(TOKS[row], G.x0 - 8, y + c / 2, 14, WHITE, { align: 'right', weight: 500, alpha: A(ra * settled(G.compact)), kind: 'token' });
+    q.forEach((_, i) => { for (const [x, col] of [[G.cells[i].k, PURPLE], [G.cells[i].v, ORANGE]]) { rr(x + 1, y + 1, c - 2, c - 2, Math.min(3, c / 5)); ctx.globalAlpha = A(ra); ctx.fillStyle = mix(col, col, 0, .85); ctx.fill(); } });
+    text(TOKS[row], G.x0 - 8, y + c / 2, 14, WHITE, { align: 'right', weight: 500, alpha: ra, kind: 'token' });
   }
-  for (const [lb, al] of la) text(lb.s, lb.x, lb.y, lb.px, lb.color, { sub: lb.sub, weight: lb.weight, alpha: al * (lb.on === 'one' ? a : A(s[lb.on])), kind: lb.on === 'one' ? 'title' : 'label' });
-  const n = Math.round(G.per * clamp(s.tok, 0, 5));
-  const cmp = G.compact > .5;
-  text(cmp ? `${n} numbers` : `KV cache: ${n} numbers`, G.cnt.x, G.cnt.y, 15, WHITE, { align: cmp ? 'center' : 'left', alpha: A(Math.min(1, s.tok)) * settled(G.compact, cmp) * ta, kind: 'count' });
-  if (main && a > .5 && !cmp) {
-    q.forEach((m, i) => hits.push({ b: [m.x - r, m.y - r, 2 * r, 2 * r], kind: 'q', i }));
-    q.forEach((_, i) => G.first[i] && hits.push({ b: [G.kv[i].kx, G.kv[i].ky, bwK, 2 * bhK + 2], kind: s.mla > .5 ? 'c' : 'kv', i }));
+  // the catch: two query heads read the same shared K/V, yet weigh the tokens differently
+  if (s.wt > .01) {
+    const xs = G.x0 + G.shelfW + 28, colW = Math.min(110, (L.stage[2] - 12 - xs - 16) / 2);
+    [0, NH - 1].forEach((h, j) => {
+      const m = q[h], x = xs + j * (colW + 16);
+      ctx.globalAlpha = A(s.wt); ctx.beginPath(); ctx.arc(m.x, m.y, r + 4, 0, 7); ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.stroke();
+      text('q', x + 8, G.shY - 11, 14, TEAL, { sub: h + 1, alpha: s.wt });
+      WTS[j].forEach((w, row) => { rr(x, G.shY + row * c + 3, Math.max(2, w / .6 * colW * s.wt), c - 6, 2); ctx.globalAlpha = A(s.wt); ctx.fillStyle = YELLOW; ctx.fill(); });
+    });
   }
+  for (const [lb, al] of la) text(lb.s, lb.x, lb.y, lb.px, lb.color, { sub: lb.sub, weight: lb.weight, alpha: al * A(s[lb.on]) });
+  text(`KV cache: ${n} numbers`, G.x0, G.shY + H5 + 14, 15, WHITE, { align: 'left', alpha: A(Math.min(1, s.tok)), kind: 'count' });
   ctx.globalAlpha = 1;
 }
 // ---------- state and timeline ----------
 const DUR = 4.5, HOLD = 1.2; // seconds per beat, pause after it
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-let cur = 0, p = 0, playing = !RM.matches, last = 0, slPrev = 2, slVal = 2, slT0 = 0;
+let cur = 0, p = 0, playing = !RM.matches, last = 0, raf = 0, slPrev = 2, slVal = 2, slT0 = 0;
 const fl = () => FLAT[cur];
-function scene() { // the scalars and the main geometry at the current time
+function scene() { // the scalars, the main geometry and the cache count at the current time
   const f = fl(), t = RM.matches ? 1 : clamp(p), u = RM.matches ? 1 : ease(lin(t, .1, .7)), ut = RM.matches ? 1 : lin(t, .1, .85);
   const s = Object.fromEntries(Object.keys(BASE).map(k => [k, lerp(f.from[k], f.to[k], k === 'tok' ? ut : u)]));
-  const [XA, XB, ug] = f.b.slider ? [{ ...f.to, g: slPrev, gs: slPrev }, { ...f.to, g: slVal, gs: slVal }, RM.matches ? 1 : ease(clamp((performance.now() - slT0) / 450))] : [f.from, f.to, u];
-  const GA = geo(boxOf(XA), XA, !!XA.cmp), GB = geo(boxOf(XB), XB, !!XB.cmp), G = lerpG(GA, GB, ug);
+  const [XA, XB, ug] = f.b.pick ? [{ ...f.to, g: slPrev, gs: slPrev }, { ...f.to, g: slVal, gs: slVal }, RM.matches ? 1 : ease(clamp((performance.now() - slT0) / 450))] : [f.from, f.to, u];
+  const GA = geo(XA), GB = geo(XB), G = lerpG(GA, GB, ug);
   // labels glide when the picture keeps its structure, else cross-fade (never two at once)
   const same = GA.labels.length === GB.labels.length && GA.labels.every((l, k) => l.s + l.sub === GB.labels[k].s + GB.labels[k].sub);
   const la = same ? GB.labels.map((l, k) => [{ ...l, x: lerp(GA.labels[k].x, l.x, ug), y: lerp(GA.labels[k].y, l.y, ug) }, 1])
     : [...GA.labels.map(l => [l, clamp(1 - ug / .25)]), ...GB.labels.map(l => [l, clamp((ug - .75) / .25)])];
-  return { s, G, la, t, g: XB.g };
+  // exact counts only: whole token rows, and the new total only once the cells finish merging
+  const n = (ug >= 1 ? GB.per : GA.per) * Math.floor(s.tok + 1e-6);
+  return { s, G, la, n };
 }
 function render() {
   if (!MAIN) return;
-  const { s, G, la } = scene(), f = fl();
-  texts = []; hits = [];
+  const { s, G, la, n } = scene(), f = fl(), W = L.stage[2];
+  texts = [];
   ctx.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, L.stage[2], L.stage[3]);
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, L.stage[3]);
   if (f.si === STEPS.length - 1) return;
+  text(f.b.toy || 'toy numbers', W - 12, 14, 14, GREY, { align: 'right', weight: 500, kind: 'toy' });
   // heading: changes with the beat, in the color of the quantity in focus
   const prev = FLAT[cur - 1]?.b.h, x = lin(RM.matches ? 1 : p, 0, .12);
-  if (prev && prev[0] !== f.b.h[0] && x < 1) text(prev[0], L.stage[2] / 2, 18, 18, prev[1], { weight: 800, alpha: 1 - 2 * x, kind: 'heading' });
-  text(f.b.h[0], L.stage[2] / 2, 18, 18, f.b.h[1], { weight: 800, alpha: prev && prev[0] !== f.b.h[0] ? 2 * x - 1 : 1, kind: 'heading' });
-  if (s.cmp > .01) for (const k of [0, 2]) {
-    const X = { ...BASE, g: k ? 1 : 8, gs: k ? 1 : 8, cmp: 1 }, Gs = geo(colBox(k), X, true);
-    drawDiag(Gs, { ...s, qa: 1, links: 1, kva: 1, tok: 5, brace: 0, same: 0, exp: 0, mla: 0 }, Gs.labels.map(l => [l, settled(1 - s.cmp)]), clamp((s.cmp - .7) / .3), p, false, settled(1 - s.cmp));
-  }
-  drawDiag(G, s, la, 1, p, true);
+  if (prev && prev[0] !== f.b.h[0] && x < 1) text(prev[0], W / 2, 40, 18, prev[1], { weight: 800, alpha: 1 - 2 * x, kind: 'heading' });
+  text(f.b.h[0], W / 2, 40, 18, f.b.h[1], { weight: 800, alpha: prev && prev[0] !== f.b.h[0] ? 2 * x - 1 : 1, kind: 'heading' });
+  drawDiag(G, s, la, n);
 }
 
 // ---------- caption card and controls ----------
-const fmtR = x => Number.isInteger(x) ? String(x) : '≈ ' + x.toFixed(1);
-function sliderOut() {
-  const g = slVal, n = 5 * g * 2 * DK;
-  $('gv').textContent = g;
-  $('gout').innerHTML = `5 × ${g} × 2 × 3 = <b>${n}</b> numbers · ${g === 8 ? 'same as MHA' : `${fmtR(8 / g)}× smaller`}${8 % g ? ' <span class="unr">(uneven groups)</span>' : ''}`;
+function pickOut() {
+  const g = slVal;
+  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g));
+  $('gout').innerHTML = `5 × ${g} × 2 × 3 = <b>${5 * g * 2 * DK}</b> numbers · ${g === 8 ? 'same as MHA' : `${8 / g}× smaller than MHA`}`;
 }
 function setCaption() {
   const f = fl(), st = STEPS[f.si];
   $('beatname').textContent = `Step ${f.si + 1}/${STEPS.length} · ${st.name}`;
   $('dots').innerHTML = st.beats.length > 1 ? st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('') : '';
   $('say').innerHTML = f.b.say;
-  if (f.b.slider) {
-    $('formula').innerHTML = `<label class="sl">KV groups <input id="gs" type="range" min="1" max="8" step="1" value="${slVal}"> <b id="gv"></b></label><span id="gout"></span>`;
-    $('gs').oninput = e => { slPrev = slVal; slVal = +e.target.value; slT0 = performance.now(); playing = false; setPlay(); sliderOut(); };
-    sliderOut();
+  if (f.b.pick) {
+    $('formula').innerHTML = `<div class="pick" role="group" aria-label="KV heads">KV heads ${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}</button>`).join('')}</div><span id="gout"></span>`;
+    document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
+    pickOut();
   } else $('formula').innerHTML = f.b.f || (f.si === STEPS.length - 1 ? `<nav>${NAV}</nav>` : '');
   $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;
   setPlay();
 }
 const setPlay = () => $('play').textContent = playing ? '❚❚ Pause' : cur === FLAT.length - 1 && p >= 1 ? '↺ Replay' : '▶ Play';
 const chips = STEPS.map((st, k) => { const b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${st.name}`; b.onclick = () => go(FLAT.findIndex(f => f.si === k)); $('chips').append(b); return b; });
-$('chips').insertAdjacentHTML('beforeend', '<a href="../map.html#step-attention">Where this sits in the model ↗</a>');
 function showChip() { const b = chips[fl().si], c = $('chips'); c.scrollLeft = b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; }
-function go(k, q = RM.matches ? 1 : 0) {
-  const old = fl().si; cur = clamp(k, 0, FLAT.length - 1); p = q; closeSheet();
-  if (fl().b.slider) { slPrev = slVal = fl().to.g; slT0 = 0; }
+// paused: land on the beat's end state; playing: animate it
+function go(k, q = playing ? 0 : 1) {
+  const old = fl().si; cur = clamp(k, 0, FLAT.length - 1); p = q;
+  if (fl().b.pick) { slPrev = slVal = fl().to.g; slT0 = 0; }
   chips.forEach((b, i) => i === fl().si ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (old !== fl().si || !location.hash) history.replaceState(null, '', '#step-' + STEPS[fl().si].id);
   app.classList.toggle('recap', fl().si === STEPS.length - 1);
@@ -367,69 +326,53 @@ function go(k, q = RM.matches ? 1 : 0) {
 }
 const step = d => { if (cur + d >= 0 && cur + d < FLAT.length) go(cur + d); };
 function togglePlay() {
-  if (!playing && cur === FLAT.length - 1) { go(0); playing = true; }
+  if (!playing && cur === FLAT.length - 1) { playing = true; go(0); }
   else if (!playing && p >= 1) { playing = true; step(1); } // resume at a beat's end: move on at once
   else playing = !playing;
-  last = performance.now(); setPlay();
+  setPlay(); kick();
 }
 $('back').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('play').onclick = togglePlay;
-addEventListener('keydown', e => { if (e.target.id === 'gs') return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ') { e.preventDefault(); togglePlay(); } else if (e.key === 'Escape') closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); togglePlay(); } });
+// frames run only while playing or while the picked shelf moves; reduced motion still waits the full beat before moving on
 function tick(now) {
   if (playing) {
     p += (now - last) / 1000 / DUR;
-    if (p >= 1 + HOLD / DUR) { if (fl().b.slider || cur === FLAT.length - 1) { p = 1; playing = false; setPlay(); } else step(1); } // stop where the learner should act
+    if (p >= 1 + HOLD / DUR) { if (fl().b.pick || cur === FLAT.length - 1) { p = 1; playing = false; setPlay(); } else step(1); } // stop where the learner should act
   }
-  last = now; render(); requestAnimationFrame(tick);
+  last = now; render();
+  raf = playing || now - slT0 < 450 ? requestAnimationFrame(tick) : 0;
 }
+function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 const fromHash = () => { const id = location.hash.replace(/^#step-/, ''), k = STEPS.findIndex(s => s.id === id); return Math.max(0, FLAT.findIndex(f => f.si === Math.max(0, k))); };
 addEventListener('hashchange', () => go(fromHash()));
 let NAV = '';
 { const { prev, next, upcoming } = topicNeighbors('gqa-mla'), a = (h, t, c = '') => `<a href="${h}" class="${c}">${t}</a>`;
-  NAV = $('tnav').innerHTML = [prev && a(topicUrl(prev), `← ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'next') : upcoming && `<span>Up next: ${upcoming.title} (soon)</span>`].filter(Boolean).join(''); }
+  NAV = $('tnav').innerHTML = [prev && a(topicUrl(prev), `← ${prev.title}`), next ? a(topicUrl(next), `Next topic: ${next.title} →`, 'next') : upcoming && `<span>Up next: ${upcoming.title} (soon)</span>`].filter(Boolean).join('');
+  const ch = typeof chapterOf === 'function' && chapterOf('gqa-mla');
+  $('crumb').textContent = ch ? `› ${ch.title} ›` : '›'; }
 
-// ---------- touch: swipe = next/back beat, tap a head = bottom sheet ----------
-const toLocal = e => { const r = cv.getBoundingClientRect(), k = L.stage[2] / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
-const hitAt = ([x, y]) => hits.find(({ b }) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]);
-let down = null, swiped = false;
-app.addEventListener('pointerdown', e => { down = e.target.closest('button,a,input,#sheet') ? null : { x: e.clientX, y: e.clientY }; });
+// ---------- touch: swipe = next/back beat ----------
+let down = null;
+app.addEventListener('pointerdown', e => { down = e.target.closest('button,a') ? null : { x: e.clientX, y: e.clientY }; });
 app.addEventListener('pointerup', e => {
   if (!down) return;
   const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
-  swiped = Math.hypot(dx, dy) >= 10;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
 });
-cv.addEventListener('click', e => { if (swiped) return; const h = hitAt(toLocal(e)); if (h) openSheet(h); });
-cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(toLocal(e)) ? 'pointer' : 'default'; });
 document.addEventListener('gesturestart', e => e.preventDefault());
-const heads = (i, g) => { const m = []; for (let j = 0; j < NH; j++) if (grp(j, g) === grp(i, g)) m.push(j + 1); return m.length > 1 ? `${m[0]}–${m.at(-1)}` : String(m[0]); };
-function explain({ kind, i }) {
-  const f = fl(), g = f.b.slider ? slVal : f.to.g, k = grp(i, g) + 1, sb = g > 1 ? `<sub>${k}</sub>` : '';
-  if (kind === 'c') return ['Latent c', `A small vector per token (${LAT} toy numbers): the only thing cached. Learned matrices expand it into ${K} and ${V} for every head. Idea only: real MLA also caches a small key part for RoPE.`];
-  if (kind === 'kv') return [`K${sb} and V${sb}`, `Keys and values read by query heads ${heads(i, g)}. Cached for every token: ${2 * DK} toy numbers per token.`];
-  return [`Query head ${i + 1}`, f.to.mla ? `It reads ${K} and ${V} rebuilt from each token's ${C}.` : g === 8 ? `In MHA it has its own ${K}${sb} and ${V}${sb}.` : g === 1 ? `It shares the one ${K} and ${V} with all 8 heads.` : `It reads ${K}${sb} and ${V}${sb}, shared by query heads ${heads(i, g)}.`];
-}
-let wasPlaying = false;
-function openSheet(h) {
-  const [t, body] = explain(h);
-  $('sh-t').innerHTML = t; $('sh-f').innerHTML = body;
-  wasPlaying = playing; playing = false; setPlay();
-  app.classList.add('sheet'); $('sh-x').focus();
-}
-function closeSheet() { if (!app.classList.contains('sheet')) return; app.classList.remove('sheet'); if (wasPlaying) { playing = true; last = performance.now(); } wasPlaying = false; setPlay(); }
-$('sh-x').onclick = closeSheet; $('scrim').onclick = closeSheet;
 
 // ---------- test hook ----------
 window.lesson = {
-  get cur() { return cur; }, get p() { return p; }, get playing() { return playing; }, get texts() { return texts; }, get hits() { return hits; },
+  get cur() { return cur; }, get p() { return p; }, get playing() { return playing; }, get texts() { return texts; },
   steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })), facts: FACTS,
   seek(si, bi, q = 1) { playing = false; go(FLAT.findIndex(f => f.si === si && f.bi === bi), q); return texts; },
-  setG(v) { const e = $('gs'); e.value = v; e.dispatchEvent(new Event('input')); slT0 = -1e9; render(); return texts; },
+  setG(v) { document.querySelector(`.pick button[data-g="${v}"]`).click(); slT0 = -1e9; render(); return texts; },
 };
 addEventListener('resize', layout);
 RM.addEventListener?.('change', render);
-go(fromHash()); layout(); last = performance.now(); requestAnimationFrame(tick);
+go(fromHash()); layout(); kick();
 </script>
 </body>
 </html>
