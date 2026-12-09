@@ -641,7 +641,7 @@ function layout() {
   const cs = getComputedStyle($('#probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
   deskOff();
-  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); LZ.acts = [LZ.why[0], LZ.why[1] - 1, LZ.why[2], LZ.why[3]]; }
+  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); LZ.why = [LZ.bar[0], LZ.why[1], LZ.bar[2], LZ.why[3]]; LZ.acts = [LZ.bar[0], LZ.why[1] - 1, LZ.bar[2], LZ.why[3]]; } // Why? and actions: same edges as the thumb bar
   else {
     $('#cap').append($('#acts'));   // phones: extra actions are the last line of the caption card; "Why? · math" is in its head (shell.js deskOff)
     if (land) { const R = H < 560 ? 330 : 400, bar = 84; LZ = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 300, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] }; }
