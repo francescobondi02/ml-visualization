@@ -26,8 +26,12 @@ a{cursor:pointer}
 #take li{display:flex;gap:10px;align-items:flex-start;padding:5px 10px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff1a;font:500 15px/1.35 system-ui,sans-serif}
 #take li::before{counter-increment:k;content:counter(k);font-weight:800;color:#F4D345}
 #take .quiz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:500 15px/1.35 system-ui,sans-serif}
-#take .quiz button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:#ffffff08;font:700 15px/1 system-ui,sans-serif;cursor:pointer}
-#take .quiz button:focus-visible{outline:2px solid #F4D345;outline-offset:2px}
+#take .quiz button{min-height:44px;min-width:56px;padding:0 16px;border-radius:12px;border:2px solid currentColor;background:#ffffff14;box-shadow:0 2px 0 #ffffff26;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
+#take .quiz button:not([class]){color:#F2F2F2}
+#take .quiz button:hover{background:#ffffff2e}
+#take .quiz button:active{transform:translateY(1px);box-shadow:none}
+#take .quiz button[aria-pressed=true]{background:#ffffff40}
+#take .quiz button:focus-visible{outline:3px solid #F4D345;outline-offset:2px}
 #app sub{font-size:14px;line-height:0}
 .nw{white-space:nowrap}
 .k-h1{color:#FF79B4}.k-h2{color:#83C167}
@@ -272,7 +276,7 @@ const STEPS = [
       bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], H1, t, false, true, .06);
       bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], H2, t, true, true, .06); }
     const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
-    text('head 1', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
+    text(Bt(1) > 0 ? 'head 1' : 'head 1 of 2', hx, 16, 15, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
     text('head 2', hx, SH - 16, 15, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
     if (walk && userQ == null) text('guess, then tap “sat”', SW / 2, 40, 15, TEAL, { alpha: lin(Bt(3), 0, .4), weight: 700 });
   } },
@@ -529,9 +533,10 @@ app.addEventListener('pointerup', e => {
 // takeaways: the two heads' bars for "the", and two one-tap checks
 $('minis').innerHTML = HEADS.map((H, h) => `<div class="mb" aria-label="head ${h + 1}: ${H.A[QI].map((v, j) => TOK[j] + ' ' + pct(v)).join(', ')}"><b class="k-h${h + 1}">head ${h + 1}</b><span class="bar" aria-hidden="true">${H.A[QI].map((v, j) =>
   `<i style="flex:${v};background:${rgba(HC[h], .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
-$('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; const on = HEADS.map(H => pct(H.A[QI][3]));
+const press = e => e.currentTarget.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
+$('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; press(e); const on = HEADS.map(H => pct(H.A[QI][3]));
   $('qres').innerHTML = h === '1' ? `Yes: ${B('k-h2', 'head 2')} gave “on” ${on[1]}.` : `No: ${B('k-h1', 'head 1')} gave “on” only ${on[0]}; it favored “cat”.`; };
-$('quiz2').onclick = e => { const w = e.target.dataset?.w; if (w == null) return;
+$('quiz2').onclick = e => { const w = e.target.dataset?.w; if (w == null) return; press(e);
   $('qres2').textContent = w === '4' ? 'Yes: 2 + 2 side by side = 4, for 5 words or 500.' : 'No: joining places 2 + 2 side by side: 4, for any number of words.'; };
 
 // ---------- test hook ----------
