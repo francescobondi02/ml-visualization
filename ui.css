@@ -42,7 +42,19 @@
 .shell :is(#bar,#nav) :is(#play,#replay){flex:1.4;border-color:#F4D34599}
 .shell :is(#bar,#nav) button:active{background:#252d36}
 .shell :is(#bar,#nav) button:disabled{opacity:.35;cursor:default}
-.shell :is(#top a,#chips button,#steps button,#bar button,#nav button):focus-visible{outline:2px solid #F4D345;outline-offset:2px}
+.shell :is(#top a,#chips button,#steps button,#bar button,#nav button,#nextlesson):focus-visible{outline:2px solid #F4D345;outline-offset:2px}
+/* shell.js nextKinds: plain "Next ›" = next beat; blue "Next step ›" = new step (its pill gets a dashed blue ring, the dots a blue "›");
+   end of the lesson: "Next lesson" replaces Next as the main action */
+.shell :is(#bar,#nav) #next.step{flex:1.4;border-color:#58C4DD;background:#58C4DD24;color:#fff;font-size:15px;white-space:nowrap;padding:0 4px;min-width:max-content}
+.shell .desk :is(#bar,#nav) #next.step{font-size:16px}
+.shell :is(#chips,#steps) button.up:not([aria-current]){border:1px dashed #58C4DD}
+.shell #cap .dots.end::after{content:'›';margin-left:2px;font:700 16px/8px system-ui,sans-serif;color:#58C4DD}
+.shell :is(#bar,#nav).end #next{display:none}
+.shell :is(#bar,#nav).end button{white-space:nowrap}
+.shell #nextlesson{flex:1.8;min-width:0;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 12px;border-radius:16px;background:#5CD0B3;color:#10261f;text-decoration:none;box-sizing:border-box;touch-action:manipulation}
+.shell #nextlesson[hidden]{display:none}
+.shell #nextlesson b{font:700 17px/1.1 system-ui,sans-serif}
+.shell #nextlesson small{max-width:100%;font:600 15px/1.1 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Laptop (shell.js deskZones sets #app.desk): the anatomy of lessons/attention.html. Step pills on their own row,
    centered caption card under the picture, an optional Try-it card, "Why? · math" for the worked numbers, a centered thumb bar. */

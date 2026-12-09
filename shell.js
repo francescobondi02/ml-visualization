@@ -34,6 +34,31 @@ function deskOff() {
   const $ = id => document.getElementById(id);
   $('say').after($('formula')); $('why')?.remove(); $('app').classList.remove('desk');
 }
+// Thumb bar "Next" names what it does: "Next ›" (beat: the picture continues), "Next step ›" (blue, like the dashed step
+// pill and the "›" after the dots it leads to), and at the end of the lesson a "Next lesson" link (topics.js order).
+// Reads only the DOM each lesson already draws (step pills with aria-current, #dots .on); lessons need no code for it.
+function nextKinds() {
+  const $ = id => document.getElementById(id), nx = $('next'), dots = $('dots'), pills = $('chips') || $('steps');
+  if (!nx || $('nextlesson') || typeof TOPICS === 'undefined') return;
+  const here = location.href.split(/[#?]/)[0], me = TOPICS.find(t => topicUrl(t) === here), next = me && topicNeighbors(me.id).next;
+  const go = Object.assign(document.createElement('a'), { id: 'nextlesson', hidden: true, href: next ? topicUrl(next) : new URL('index.html', SITE_ROOT).href });
+  go.innerHTML = next ? `<b>Next lesson ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Back to the course map</small>';
+  nx.after(go);
+  const set = (o, k, v) => { if (o[k] !== v) o[k] = v; };
+  const up = () => {
+    const ds = dots ? [...dots.children] : [], ps = pills ? [...pills.querySelectorAll('button')] : [], at = ps.findIndex(p => p.hasAttribute('aria-current'));
+    const lastBeat = ds.findIndex(d => d.classList.contains('on')) === ds.length - 1, end = lastBeat && at === ps.length - 1 || !ps.length && nx.disabled;
+    const step = lastBeat && !end, to = step && ps[at + 1];
+    nx.parentElement.classList.toggle('end', end); set(go, 'hidden', !end);
+    nx.classList.toggle('step', step); set(nx, 'textContent', step ? 'Next step ›' : 'Next ›');
+    const label = step ? 'Next step' + (to ? ': ' + to.textContent.trim() : '') : 'Next beat';
+    if (nx.getAttribute('aria-label') !== label) nx.setAttribute('aria-label', label);
+    ps.forEach(p => p.classList.toggle('up', p === to)); dots?.classList.toggle('end', step && ds.length > 1);
+  };
+  const mo = new MutationObserver(up), watch = { attributes: true, attributeFilter: ['disabled', 'aria-current', 'class'], childList: true, subtree: true };
+  [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); up();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextKinds); else queueMicrotask(nextKinds);
 // "toy numbers" (or another note): 14px, top-right of the stage, the same place in every lesson
 function toyLabel(ctx, DPR, texts, s = 'toy numbers') {
   const cv = ctx.canvas, W = cv.width / DPR, r = cv.getBoundingClientRect();

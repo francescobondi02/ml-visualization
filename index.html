@@ -24,9 +24,13 @@ header p{margin:8px auto 24px;max-width:620px;color:rgba(236,236,236,.75);font-s
 .badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#10261f;background:var(--teal)}
 .go{display:inline-flex;align-items:center;min-height:48px;margin-top:14px;padding:0 24px;border-radius:999px;font-size:16px;font-weight:650;color:#10261f;background:var(--teal)}
 .sect{margin:0 0 8px;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;scrollbar-width:none}
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;scrollbar-width:none}
 .jump a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:var(--fg);font-size:14px;text-decoration:none}
 .jump a:hover,.jump a:focus-visible{border-color:var(--blue)}
+.jump a b{margin-right:7px;color:var(--teal)}
+.jump a.opt{border-style:dashed}
+.jump a.now{border-color:var(--teal);background:rgba(92,208,179,.14);font-weight:650}
+.jump .lead{flex:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;color:var(--mute);font-size:14px}
 .chapter{display:grid;grid-template-columns:250px 1fr;gap:28px;margin-top:44px;scroll-margin-top:16px}
 .chapter-head{align-self:start;position:sticky;top:16px}
 .chapter-no{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -63,17 +67,17 @@ footer a{color:inherit;display:inline-flex;align-items:center;justify-content:ce
 @media (max-width:760px){
   header{padding-top:calc(24px + env(safe-area-inset-top))}h1{font-size:26px}header p{font-size:15px;margin:6px auto 16px}
   .hero{grid-template-columns:1fr;gap:12px;padding:14px;border-radius:18px}
-  .hero h2{margin-top:8px;font-size:22px}.hero p{font-size:15px;margin-bottom:8px}
+  .hero h3{margin-top:8px;font-size:22px}.hero p{font-size:15px;margin-bottom:8px}
   .go{display:flex;justify-content:center;margin-top:12px}
   .chapter{display:block;margin-top:30px}
   .chapter-head{position:static;margin-bottom:10px}
   .chapter-head :is(h2,h3){font-size:19px}.chapter-head p{font-size:14px}
   .upgrades{margin-top:36px}.upgrades-head h2{font-size:20px}
-  .jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:12px calc(-1 * max(20px,env(safe-area-inset-left))) 0;padding:0 max(20px,env(safe-area-inset-left))}
+  .jump{justify-content:flex-start;gap:6px;margin-top:12px}.jump a{padding:0 12px}.jump .lead,.hero .meta{display:none}
   .card{gap:12px;padding:12px}
-  .hero canvas{aspect-ratio:4}
+  .hero canvas{aspect-ratio:3}
   .deep.live .card{flex-direction:column;align-items:stretch}
-  .deep.live .card canvas{width:100%;height:auto;aspect-ratio:3;order:1}
+  .deep.live .card canvas{width:100%;height:auto;aspect-ratio:4;order:1}
   .short .card{padding:10px 12px}
   .short .card canvas{display:none}
   .card>div>p:has(+ .fix){display:none}
@@ -81,7 +85,7 @@ footer a{color:inherit;display:inline-flex;align-items:center;justify-content:ce
   .later .card canvas{display:none}
   .later .card>div>p:not(.fix){display:none}
 }
-@media (max-width:760px) and (max-height:780px){.hero canvas{display:none}}
+@media (max-width:760px) and (max-height:780px){.hero canvas{display:none}.hero h3{font-size:20px}.chapter{margin-top:22px}}
 a.card:active,.hero:active{border-color:var(--blue)}
 @media (max-height:500px) and (orientation:landscape){header{padding-top:calc(12px + env(safe-area-inset-top))}h1{font-size:22px}header p{margin:2px auto 8px;font-size:14px}.sect{margin-bottom:4px}.hero{grid-template-columns:1fr 1.6fr;gap:16px;padding:10px}.hero h3{margin:6px 0 2px;font-size:20px}.hero p{margin-bottom:4px;font-size:14px}.hero canvas{max-height:110px}.go{min-height:44px;margin-top:6px}.jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin-top:10px}.card>div>p:has(+ .fix){display:none}}
 @media (prefers-reduced-motion:reduce){.card,.hero{transition:none}a.card:hover,a.card:focus-visible,.hero:hover,.hero:focus-visible{transform:none}}
@@ -96,7 +100,7 @@ a.card:active,.hero:active{border-color:var(--blue)}
   <section id="intro" aria-labelledby="intro-h">
     <h2 class="sect" id="intro-h">Introduction</h2>
     <a class="hero" id="cta" href="map.html"><canvas aria-hidden="true"></canvas><div><span class="badge">Start here</span><h3></h3><p></p><div class="meta"></div><span class="go">Start the tour ›</span></div></a>
-    <nav class="jump" id="jump" aria-label="Chapters"></nav>
+    <nav class="jump" id="jump" aria-label="Your route"><span class="lead">Your route:</span></nav>
   </section>
   <div id="path"></div>
   <noscript><p>The lessons need JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
@@ -121,12 +125,19 @@ function arcs(g, x, y, q, wts, c, up, k) { wts.forEach((v, j) => { if (j === q |
 
 // one calm mini-scene per topic: (ctx, width, height, seconds)
 const SCENES = {
-  tour(g, w, h, t) { // a sentence flows through the layers to next-word bars
-    const n = 4, x = xs(n, w - 34, 16), y = h / 2, p = (t % 4) / 3.4, cols = [C.blue, C.violet, C.orange, C.teal];
-    line(g, [[6, y], [w - 34, y]], C.dim, 2);
-    x.forEach((xi, i) => { const on = clamp(1 - Math.abs(p * (n + 1) - i - .5) * 1.2); box(g, xi - 7, y - 20, 14, 40, cols[i], .25 + .6 * on); });
-    if (p < 1) dot(g, 6 + p * (w - 40), y, 4, C.fg, .9);
-    [.5, .25, .15].forEach((v, i) => box(g, w - 26, y - 20 + i * 14, 22 * v * 2 * ease((p - .9) * 4 + (p > 1 ? 1 : 0)), 9, i ? C.dim : C.yellow, 1));
+  tour(g, w, h, t) { // autocomplete: the prompt goes into the transformer blocks, the next word comes out into the blank, then everything holds still
+    const k = t % 7, ty = 18, by = 46, bh = 30, f = '13px system-ui,sans-serif';
+    g.font = f; const pw = g.measureText('The cat sat on the').width, sx = 14 + pw + 6, sw = 34, mx = sx + sw / 2;
+    label(g, 'The cat sat on the', 14 + pw / 2, ty, C.fg, .95, 13);
+    const out = ease((k - 2.6) / 1), up = by - (by - ty) * out; // "mat" rises from the box to the blank
+    if (out < 1) line(g, [[sx, ty + 9], [sx + sw, ty + 9]], C.yellow, 1.5, .8), label(g, '?', mx, ty, C.yellow, .8 * (1 - out), 13);
+    g.globalAlpha = .9; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.roundRect(12, by, w - 24, bh, 6); g.stroke(); g.globalAlpha = 1;
+    const sweep = clamp((k - 1) / 1.6); if (sweep > 0 && sweep < 1) box(g, 12 + (w - 24) * sweep - 10, by + 1, 20, bh - 2, C.blue, .35);
+    label(g, 'transformer blocks', w / 2, by + bh / 2, C.fg, .8, 11);
+    const a = ease(k / .8), x0 = 14 + pw / 2; // prompt arrow down into the blocks
+    line(g, [[x0, ty + 10], [x0, ty + 10 + (by - ty - 12) * a]], C.teal, 1.5, .9); if (a > .95) line(g, [[x0 - 3, by - 5], [x0, by - 2], [x0 + 3, by - 5]], C.teal, 1.5, .9);
+    label(g, 'prompt', x0 - 22, (ty + by) / 2 + 2, C.teal, .9 * a, 10);
+    if (out > 0) { line(g, [[mx, by - 1], [mx, Math.max(up + 9, ty + 12)]], C.yellow, 1.5, .5 * out); label(g, 'mat', mx, up, C.yellow, 1, 13); label(g, 'next word', mx - 30, (ty + by) / 2 + 2, C.yellow, .9 * out, 10); }
   },
   tokens(g, w, h, t) { // words become columns of numbers
     const W = ['The', 'cat', 'sat'], x = xs(3, w, 26), V = [[.8, -.3, .5, -.9], [-.6, .9, .2, .4], [.3, .5, -.8, .7]], k = (t % 4.5) / 1.5;
@@ -208,11 +219,14 @@ const SCENES = {
   },
 };
 
-const STILL = { tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, mla: 1.6, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
+const STILL = { tour: 5, tokens: 4.2, attention: 9.2, multihead: 9.2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, mla: 1.6, moe: 1.2, flash: 4.6 }; // a telling frame per scene, for reduced motion
 const SIZE = { big: 'Overview', deep: 'Core lesson', short: 'Focused lesson' }, cvs = [];
 const meta = t => `<span class="size">${SIZE[t.size]}</span>${t.year ? `<span class="year">${t.year}</span>` : ''}`;
-const scene = (c, t, i) => { c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
+const scene = (c, t, i) => { c.draw = SCENES[t.id] || (() => {}); c.t0 = i * .7; c.hero = t.id === 'tour'; c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
 const hero = topicById('tour'), heroA = document.getElementById('cta'), path = document.getElementById('path');
+// the beginner route: every available lesson in path order, the tour first (= the next thing to open)
+TOPICS.filter(topicUrl).forEach((t, i, all) => document.getElementById('jump').insertAdjacentHTML('beforeend',
+  `${t.chapter !== 'base' && all[i - 1].chapter === 'base' ? '<span class="lead">then upgrades:</span>' : ''}<a href="${topicUrl(t)}" class="${i ? t.chapter !== 'base' ? 'opt' : '' : 'now'}"${i ? '' : ' aria-current="step"'}><b>${i + 1}</b>${t.short || t.title}</a>`));
 heroA.href = topicUrl(hero); heroA.querySelector('h3').textContent = hero.title; heroA.querySelector('p').textContent = hero.blurb; heroA.querySelector('.meta').innerHTML = meta(hero);
 scene(heroA.querySelector('canvas'), hero, 0);
 // the base chapter stands alone; every other chapter goes inside one "Beyond the base model" section
@@ -221,7 +235,6 @@ upgrades.className = 'upgrades'; upgrades.setAttribute('aria-labelledby', 'up-h'
 upgrades.innerHTML = '<div class="upgrades-head"><h2 id="up-h">Beyond the base model</h2><p>Optional upgrades in today’s models. Each one fixes one limit of the base model.</p></div>';
 CHAPTERS.forEach((ch, n) => {
   const base = ch.id === 'base', hc = base ? 'h2' : 'h3', ht = base ? 'h3' : 'h4', sec = document.createElement('section'), groups = document.createElement('div');
-  document.getElementById('jump').insertAdjacentHTML('beforeend', `<a href="#${ch.id}">${n + 1} · ${ch.title}</a>`);
   sec.className = 'chapter'; sec.id = ch.id; sec.setAttribute('aria-labelledby', ch.id + '-h');
   sec.innerHTML = `<div class="chapter-head"><span class="chapter-no">Chapter ${n + 1}</span><${hc} id="${ch.id}-h">${ch.title}</${hc}><p>${ch.blurb}</p></div>`;
   const ts = TOPICS.filter(t => t.chapter === ch.id && t !== hero);
@@ -245,10 +258,10 @@ path.append(upgrades);
 // draw only cards on screen, ~30 fps (~20 on touch devices, to save battery); stop when none is visible or the tab is hidden; reduced motion: one still frame each
 const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)'), seen = new Set();
 function paint(c, s) {
-  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'), k = Math.min(w / 132, h / 88);
+  const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d'), F = c.hero ? Math.max(176, Math.min(264, 88 * w / h)) : 132, k = Math.min(w / F, h / 88);
   if (!w) return; // hidden (coming-later card on phones)
   if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
-  g.setTransform(d * k, 0, 0, d * k, d * (w - 132 * k) / 2, d * (h - 88 * k) / 2); g.clearRect(0, 0, 132, 88); c.draw(g, 132, 88, s); // scenes draw in a fixed 132 × 88 frame, scaled to fit and centered
+  g.setTransform(d * k, 0, 0, d * k, d * (w - F * k) / 2, d * (h - 88 * k) / 2); g.clearRect(0, 0, F, 88); c.draw(g, F, 88, s); // scenes draw in a fixed F × 88 frame (132; the hero 176-264, to match its shape), scaled to fit and centered
 }
 const stillFrame = () => cvs.forEach(c => paint(c, c.still));
 const moving = () => !still.matches && !document.hidden && seen.size > 0;
