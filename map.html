@@ -32,7 +32,7 @@ a{color:var(--accent)}
 #acts #more:empty{display:none}
 .desk #acts{z-index:1;pointer-events:none;justify-content:space-between;flex-wrap:nowrap}
 .desk #acts>*{pointer-events:auto}
-.desk #acts .r{display:flex;gap:8px}
+.desk #acts .r{display:flex;gap:8px;margin-left:auto}
 #cap #acts{position:static;justify-content:flex-start}
 #cap #acts .r{display:contents}
 /* phones: Close up, a lesson link and Generate share one compact row when they fit; phoneCapH reserves a second row when not */
@@ -44,6 +44,7 @@ a{color:var(--accent)}
 #cap .head .tail{display:flex;align-items:center;gap:8px;margin-left:auto}   /* dots + Why? (shell.js puts it after #dots) wrap together */
 #ttl:focus{outline:none}
 .desk:has(#focus:not([hidden])) #why{justify-content:flex-start;padding-left:132px}   /* laptop overview: Why? sits after Close up, clear of the right-hand actions */
+.desk:has(#focus[hidden]) #why{justify-content:flex-start;padding-left:0}   /* close up: Why? at the left edge, lesson link at the right */
 </style>
 </head>
 <body class="shell">
@@ -641,7 +642,8 @@ function layout() {
   const cs = getComputedStyle($('#probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
   deskOff();
-  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); LZ.why = [LZ.bar[0], LZ.why[1], LZ.bar[2], LZ.why[3]]; LZ.acts = [LZ.bar[0], LZ.why[1] - 1, LZ.bar[2], LZ.why[3]]; } // Why? and actions: same edges as the thumb bar
+  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); const d = 24, b = LZ.bar; LZ.why = LZ.acts = [b[0], b[1] - 16 - 44, b[2], 44]; LZ.cap[1] -= d; LZ.capY = LZ.capY.map(y => y - d); LZ.stage[3] -= d; LZ.picH -= d;
+    $('#why').style.setProperty('--up', LZ.why[1] + LZ.why[3] - LZ.capY[0] + 6 + 'px'); } // actions row: thumb-bar edges, 16 px above it, caption moved up to make room
   else {
     $('#cap').append($('#acts'));   // phones: extra actions are the last line of the caption card; "Why? · math" is in its head (shell.js deskOff)
     if (land) { const R = H < 560 ? 330 : 400, bar = 84; LZ = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 300, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] }; }
