@@ -495,10 +495,9 @@ function scoreCell(x, y, s, i, j, t, nums = true) {
   const a0 = ctx.globalAlpha;
   if (!nums) return;
   if (!masked) num(cellStr(kr >= .5 ? p : shown, s), x + s / 2, y + s / 2, s);
-  else {
-    ctx.globalAlpha = a0 * (1 - mk); num(cellStr(shown, s), x + s / 2, y + s / 2, s);
-    ctx.globalAlpha = a0 * mk * (1 - kr); num('−∞', x + s / 2, y + s / 2, s, GREY);
-    ctx.globalAlpha = a0 * kr; num('0', x + s / 2, y + s / 2, s, GREY);
+  else { // each text fades fully out before the next fades in: never two numbers in one cell
+    const out = (k, str, col) => { if (k > 0) { ctx.globalAlpha = a0 * k; num(str, x + s / 2, y + s / 2, s, col); } };
+    out(clamp(1 - 2 * mk), cellStr(shown, s)); out(clamp(2 * mk - 1) * clamp(1 - 2 * kr), '−∞', GREY); out(clamp(2 * kr - 1), '0', GREY);
     ctx.globalAlpha = a0;
   }
 }
@@ -776,7 +775,7 @@ function hits(t) {
   return out.concat(HH);
 }
 const NAME = { X: 'X', WQ: 'W_Q', WK: 'W_K', WV: 'W_V', Q: 'Q', K: 'K', V: 'V', S: 'Score', sums: 'Row sum', Z: 'Output Z', A1: 'Head 1 weight', A2: 'Head 2 weight', Z1: 'Head 1 output', Z2: 'Head 2 output', C1: 'Concat', C2: 'Concat', O: 'Multi-head output' };
-cv.addEventListener('keydown', e => { // arrows move a selection ring to the nearest cell in that direction, Enter opens it
+if (!EMBED) cv.addEventListener('keydown', e => { // arrows move a selection ring to the nearest cell in that direction, Enter opens it
   const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key], hs = hits(t);
   const cur = sel && hs.find(h => h.b === sel.b && h.i === sel.i && h.j === sel.j);
   if (d) {
@@ -874,7 +873,7 @@ const hitAt = (e, pad = 0) => { // touch: the nearest cell within a finger's wid
   const c = h => Math.hypot(e.clientX - h.x - h.s / 2, e.clientY - h.y - h.s / 2);
   return hits(t).filter(h => e.clientX >= h.x - pad && e.clientX < h.x + h.s + pad && e.clientY >= h.y - pad && e.clientY < h.y + h.s + pad).sort((a, b) => c(a) - c(b))[0];
 };
-cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(e) ? 'pointer' : 'default'; }); // pointer only over inspectable cells
+if (!EMBED) cv.addEventListener('pointermove', e => { cv.style.cursor = hitAt(e) ? 'pointer' : 'default'; }); // pointer only over inspectable cells
 function tapCell(e) {
   const h = hitAt(e, e.pointerType === 'mouse' ? 0 : 10);
   if (!h) return hidePop();
@@ -897,7 +896,8 @@ function swipe(node, tap) {
 // zoomed in by pinch: one-finger drags pan the page instead of changing the step
 const zoomed = () => (visualViewport?.scale || 1) > 1.05;
 visualViewport?.addEventListener('resize', () => [cv, $('cap')].forEach(n => n.style.touchAction = zoomed() ? 'pan-x pan-y pinch-zoom' : ''));
-swipe(cv, tapCell); swipe($('cap'));
+if (EMBED) { cv.tabIndex = -1; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Self-attention animation'); } // the tour's Focus view: watch only, no taps, swipes or cell keys
+else { swipe(cv, tapCell); swipe($('cap')); }
 window.openPop = (b, i, j, math) => { // screenshot hook
   showMath = !!math; const h = hits(t).find(h => h.b === b && h.i === i && h.j === j);
   if (h) showPop(h, h.x + h.s / 2, h.y + h.s / 2);
