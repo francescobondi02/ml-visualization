@@ -22,10 +22,9 @@ a,button{cursor:pointer}
 #cmp svg{display:block;width:100%;height:38px}
 #act:empty{display:none}
 #act nav{display:flex;flex-wrap:wrap;gap:8px;margin:0}
-#app.land.recap #say{display:none}
 .land #take .nav,.land #cmpnote{display:none}
 #act nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;color:var(--fg);text-decoration:none;font:600 15px/1.2 system-ui,sans-serif}
-#app.recap #stage,#app.recap:not(.land) #cap{visibility:hidden}
+#app.recap #stage{visibility:hidden}
 #formula a{color:var(--accent)}
 .unr{color:#8a929c;font-weight:400;white-space:nowrap}
 .note{display:block;color:#8a929c;font-weight:400}
@@ -105,7 +104,7 @@ const STEPS = [
       f: `5 × 1 head × 2 × 3 = <b>30</b> numbers = 240 ÷ 8` },
     { to: { wt: 1 }, h: 'Queries still differ',
       say: `${B('k-q', 'q<sub>1</sub>')} and ${B('k-q', 'q<sub>8</sub>')} read the same ${K}, yet weigh tokens differently. Cost: no head has its own ${K} and ${V}.`,
-      f: `Bars: toy weights of q<sub>1</sub> and q<sub>8</sub> over the 5 tokens; each column sums to 1. MQA (Shazeer, 2019): PaLM, Falcon-7B.` },
+      f: `Bars: toy weights of q<sub>1</sub> (${WTS[0].map(w => w.toFixed(2)).join(', ')}) and q<sub>8</sub> (${WTS[1].map(w => w.toFixed(2)).join(', ')}) over the 5 tokens; each column sums to 1. MQA (Shazeer, 2019): PaLM, Falcon-7B.` },
   ] },
   { id: 'gqa', name: 'GQA', beats: [
     { to: { g: 2, wt: 0, brace: 1 }, h: 'Grouped-query attention (GQA)',
@@ -144,7 +143,15 @@ const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 
 // ---------- layout: fixed logical zones, scaled uniformly; phones use their own width (scale 1) so text keeps its size ----------
 // the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size
-const PORT = (W, H) => ({ W, H, land: 0, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 400], cap: [0, H - 296, W, 212], bar: [0, H - 84, W, 84] });
+const PORT = (W, H, ch) => ({ W, H, land: 0, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] });
+// phone portrait: the card is as tall as its tallest beat, caption plus that beat's controls (#act), never a fixed size
+function portCap(W) {
+  const act = $('act'), old = act.innerHTML; let h = 0;
+  const outs = { pick: `5 tokens × <b>8 KV</b> × 2 (K, V) × 3 = <b>240</b> numbers <span class="unr">was 120</span>`, quiz: `Not 120: <b>30</b> numbers <span class="unr">was 60</span>. Half the KV heads, half the shelf.` }; // the longest readouts
+  for (const f of FLAT) if (f.si < STEPS.length - 1) { const k = f.b.pick ? 'pick' : f.b.quiz ? 'quiz' : '';
+    act.innerHTML = k ? ACT[k] : ''; if (k) $('gout').innerHTML = outs[k]; h = Math.max(h, capH(W, [f.b.say], Math.max(...STEPS.map(s => s.beats.length)))); }
+  act.innerHTML = old; return h;
+}
 const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 132], bar: [W - 340, H - 84, 340, 84] });
 let L, S = 1, DPR = 1, MAIN, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside a wider laptop stage
 // landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
@@ -158,12 +165,13 @@ function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
   const desk = deskOn(vw, vh);
-  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true); else { deskOff(); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); }
+  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true); else { deskOff(); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh, portCap(vw)); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = L.desk ? [770, 440] : L.land ? [770, 514] : [390, 530]; // STYLE.md 4: logical frame, scaled up
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
   OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
-  L.take = L.land ? L.stage : desk ? [0, y, vw, L.capY[1] + L.cap[3] - y] : [0, y, vw, h + L.cap[3]]; L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  L.take = L.land ? [0, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y]; // phone landscape: the picture's zone, beside the thumb bar
+  L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
   for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', ...desk ? ['try', 'why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   app.classList.toggle('land', !!L.land);
   topChips(L.land, L.W);
@@ -239,8 +247,10 @@ function drawDiag(G, s, la, n) {
       ctx.globalAlpha = A(s.wt); ctx.beginPath(); ctx.arc(m.x, m.y, r + 4, 0, 7); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke();
       ctx.globalAlpha = A(s.wt); ctx.beginPath(); ctx.arc(x + 8, G.shY - 12, 13, 0, 7); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke();
       text('q', x + 8, G.shY - 12, 14, C.q, { sub: h + 1, alpha: s.wt });
-      WTS[j].forEach((w, row) => INK.bar(ctx, x, G.shY + row * c + c / 2, w / .6 * colW * s.wt, C.w, { h: c - 6, alpha: A(s.wt) }));
-      const top = WTS[j].indexOf(Math.max(...WTS[j])); text(`top: ${TOKS[top]} ${WTS[j][top].toFixed(2)}`, x, G.shY + H5 + 36, 14, C.w, { align: 'left', weight: 600, alpha: s.wt, kind: 'note' });
+      const bw = colW - 40; // room for the percent after the longest bar
+      WTS[j].forEach((w, row) => { const y = G.shY + row * c + c / 2, len = w / .6 * bw * s.wt;
+        INK.bar(ctx, x, y, len, C.w, { h: Math.min(c - 4, 14), alpha: A(s.wt) });
+        text(Math.round(w * 100) + '%', x + w / .6 * bw + 5, y, 14, C.w, { align: 'left', weight: 700, alpha: lin(s.wt, .85, 1), kind: 'weight' }); });
     });
   }
   for (const [lb, al] of la) text(lb.s, lb.x, lb.y, lb.px, lb.color, { sub: lb.sub, weight: lb.weight, align: lb.align, alpha: al * A(s[lb.on]) });
@@ -303,6 +313,9 @@ function quizOut(pick) {
   $('gout').innerHTML = pick == null ? '' : `${ok ? 'Yes' : `Not ${pick}`}: <b>30</b> numbers <span class="unr">was 60</span>. Half the KV heads, half the shelf.`;
   document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === pick));
 }
+// the beat's controls: on phones in the caption card (#act), on laptops in the Try-it card
+const ACT = { pick: `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`,
+  quiz: `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>` };
 let capShown = false;
 function setCaption(old = false) {
   const f = fl(), st = STEPS[f.si], b = old ? FLAT[cur - 1].b : f.b; capShown = old;
@@ -310,13 +323,13 @@ function setCaption(old = false) {
   $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say;
   const desk = app.classList.contains('desk'), act = f.b.pick || f.b.quiz; $('try').hidden = !(desk && act);
-  $('formula').innerHTML = b.f || ''; $('act').innerHTML = !desk && f.si === STEPS.length - 1 ? `<nav>${NAV}</nav>` : ''; // phones: controls in the card, worked numbers in "Why?"
+  $('formula').innerHTML = b.f || ''; $('act').innerHTML = ''; // phones: controls in the card, worked numbers in "Why?"
   if (f.b.pick) {
-    $(desk ? 'try' : 'act').innerHTML = `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`;
+    $(desk ? 'try' : 'act').innerHTML = ACT.pick;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (+b.dataset.g === slVal) return; slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
     pickOut();
   } else if (f.b.quiz) {
-    $(desk ? 'try' : 'act').innerHTML = `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>`;
+    $(desk ? 'try' : 'act').innerHTML = ACT.quiz;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (slVal === 1) return quizOut(+b.dataset.a); slPrev = 2; slVal = 1; slT0 = performance.now(); playing = false; setPlay(); quizOut(+b.dataset.a); kick(); });
   }
   $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;
@@ -334,7 +347,7 @@ function go(k, q) {
   chips.forEach((b, i) => i === fl().si ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (old !== fl().si || !location.hash) history.replaceState(null, '', '#step-' + STEPS[fl().si].id);
   app.classList.toggle('recap', fl().si === STEPS.length - 1);
-  $('take').hidden = fl().si !== STEPS.length - 1;
+  $('take').hidden = fl().si !== STEPS.length - 1; $('cap').classList.toggle('gone', fl().si === STEPS.length - 1);
   setCaption(); render(); kick(); // shell.js keeps the current pill in view
 }
 // Next: a beat still moving (or paused) first jumps to its end; the next press moves on. Back: previous beat, finished.

@@ -10,14 +10,15 @@
 }
 /* Shared caption style: short phrases, color tied to what is drawn on screen.
    Use <b class="k-q">query</b> etc. so a word in the text has the same color as its element. */
-.say{font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em;color:var(--fg);max-width:62ch;text-wrap:balance}
+.say{font:500 var(--fs-say)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em;color:var(--fg);max-width:62ch;text-wrap:balance}
 .say .lead{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
 .say b{font-weight:700}
 .say .num{font-variant-numeric:tabular-nums;font-weight:700;padding:0 4px;border-radius:5px;background:var(--hair)}
 .k-tok{color:var(--c-tok)} .k-emb{color:var(--c-q)} .k-q{color:var(--c-q)} .k-k{color:var(--c-k)} .k-v{color:var(--c-v)}
 .k-w{color:var(--c-w)} .k-out{color:var(--c-out)} .k-ln{color:var(--c-k)} .k-ffn{color:var(--c-q)} .k-neg{color:var(--c-neg)} .k-pos{color:var(--c-pos)}
 .k-mask{color:var(--c-mask)} .k-h1{color:var(--c-h1)} .k-h2{color:var(--c-h2)} .k-slot{color:var(--c-slot)}
-@media (max-width:600px){.say{font-size:15px}}
+/* phones (portrait or landscape): captions 15 px; the one value every caption reads */
+@media (max-width:600px),(max-height:500px){:root{--fs-say:15px}}
 
 /* One lesson shell (body.shell): top bar, step pills, caption card head, thumb bar. Sizes are CSS px on every screen;
    only the diagram scales. Breadcrumb: Home › chapter (truncates first) › lesson title (never truncated). */
@@ -39,12 +40,14 @@
 .shell :is(#chips,#steps) button[aria-current]{border-color:var(--accent);color:#fff;background:#F4D3451a}
 .shell #cap{padding:12px 16px;background:var(--panel);border-top:1px solid var(--hair);overflow:hidden;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 .shell #cap[hidden]{display:none}
-.shell #cap .say{margin:0;max-width:none;font-size:17px;text-wrap:pretty;overflow-wrap:anywhere}
+.shell #cap .say{margin:0;max-width:none;font-size:var(--fs-say);text-wrap:pretty;overflow-wrap:anywhere}
 .shell #cap .say a{color:var(--accent)}
 .shell #cap .f{font:500 15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--fg2);overflow-wrap:anywhere;background:#ffffff08;border-radius:8px;padding:6px 10px}
 .shell #cap .f:empty{display:none}
 .shell #cap .lead{font-size:14px;letter-spacing:.06em}
-.shell #cap .head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+/* caption head: a step name too long for one line with the dots (and Why?) takes a full line; dots and Why? wrap below it.
+   capH() measures the longest name, so the card keeps that room on every beat. */
+.shell #cap .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;row-gap:10px;font:700 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .shell #cap .dots{display:flex;gap:5px}
 .shell #cap .dots i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
 .shell #cap .dots i.on{background:var(--fg)}
@@ -54,10 +57,12 @@
 .shell :is(#bar,#nav) button:active{background:#252d36}
 .shell :is(#bar,#nav) button:disabled{opacity:.35;cursor:default}
 .shell :is(#top a,#chips button,#steps button,#bar button,#nav button,#nextlesson):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* shell.js nextKinds: plain "Next ›" = next beat; blue "Next step ›" = new step (its pill gets a dashed blue ring, the dots a blue "›");
+/* shell.js nextKinds: neutral "Finish beat ›" while the beat plays or is paused (one press shows its end); then plain
+   "Next ›" = next beat; blue "Next step ›" = new step (its pill gets a dashed blue ring, the dots a blue "›");
    end of the lesson: "Next lesson" replaces Next as the main action */
 .shell :is(#bar,#nav) #next.step{flex:1.4;border-color:var(--step);background:#58C4DD24;color:#fff;font-size:15px;white-space:nowrap;padding:0 4px;min-width:max-content}
-.shell .desk :is(#bar,#nav) #next.step{font-size:16px}
+.shell :is(#bar,#nav) #next.fin{font-size:15px;white-space:nowrap;padding:0 4px;min-width:max-content}
+.shell .desk :is(#bar,#nav) #next:is(.step,.fin){font-size:16px}
 .shell :is(#chips,#steps) button.up:not([aria-current]){border:1px dashed var(--step)}
 .shell #cap .dots.end::after{content:'›';margin-left:2px;font:700 16px/8px system-ui,sans-serif;color:var(--step)}
 .shell :is(#bar,#nav).end #next{display:none}
@@ -96,21 +101,24 @@
 .shell #cap .head #why:has(.f:empty){display:none}
 .shell #cap .head #why summary{min-height:44px;margin:-15px -8px -15px 0;box-sizing:border-box;display:flex;align-items:center;color:var(--fg2)}
 .shell #cap .head #why[open] summary{color:var(--fg);background:#ffffff14}
-.shell #cap .head #dots{margin-left:auto}
-.shell #cap .head>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.shell #cap .head .tail{display:flex;align-items:center;gap:8px;margin-left:auto}
+.shell .desk #cap .head .tail{margin-left:0}
+.shell #cap .head>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .shell #cap:has(#why[open]){overflow:visible}
 .shell #cap .head #why .f{z-index:5;white-space:normal;text-align:left;max-height:calc(100vh - 220px);overflow:auto}
 @media (orientation:landscape){.shell #cap .head #why .f{bottom:auto;top:0;left:auto;right:calc(100% + 8px);transform:none;max-width:calc(100vw - 100% - 24px);max-height:calc(100vh - 64px)}}
 .shell #cap .head #why summary span{margin-left:.25em}
 @media (max-width:480px),(orientation:landscape){.shell #cap .head #why summary span{display:none}}
 .shell .desk #bar{background:none;padding:0}
-.shell .desk :is(#take,#recap){padding-inline:max(16px,calc(50% - 360px));justify-content:center;align-content:center}
 
 /* Takeaways (STYLE.md 8), the one layout on every lesson: <section class="take"> with h2 "Takeaways", <ol> of 3-5 numbered
-   cards, then optional <figure class="fig"> (a small recap picture), .qz checks, and a .nav row. The page places the section. */
+   cards, then optional <figure class="fig"> (a small recap picture), .qz checks, and a .nav row. One top-anchored scroll
+   region: the page places it from under the pills to above the thumb bar and hides the caption card (#cap.gone). */
 .take{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 16px;overflow:auto;box-sizing:border-box;font:500 15px/1.4 system-ui,sans-serif;color:var(--fg)}
 .take[hidden]{display:none}
 .take:focus{outline:none}
+/* the caption card on the Takeaways step: invisible and untouchable, still read by screen readers (step name, live region) */
+.shell #cap.gone{clip-path:inset(50%);pointer-events:none}
 .take>*{width:100%;max-width:880px;box-sizing:border-box}
 .take h2{margin:0;font:800 19px/1.2 system-ui,sans-serif;color:var(--fg)}
 .take h3{margin:6px 0 0;font:700 16px/1.3 system-ui,sans-serif;color:var(--fg)}

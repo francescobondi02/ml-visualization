@@ -1,8 +1,17 @@
 # Style guide
 
 One look for every page: lessons, the tour (main view and Focus), and anything new.
-The lesson shell (`ui.css` `.shell`, `shell.js`, `controls-spec.md`) is the reference. Shared code:
+The lesson shell (`ui.css` `.shell`, `shell.js`, section 6 "Controls") is the reference. Shared code:
 `ui.css` (DOM tokens, `--*`), `draw.js` (canvas tokens and shapes, global `INK`, `toyLabel()`).
+
+Surfaces. Each has one purpose; only the first four use the lesson shell:
+- **Lesson step**: shell + beats (sections 1–8).
+- **Tour overview** (`map.html`): shell, one beat per step, 8 steps that end on Pick with `Start lesson ›`. No Takeaways step.
+- **Tour Close up**: a full-page shell over the tour, beats per step, same 8 pills.
+- **Free play / Try it**: a lesson step whose picture the learner drives (sliders, taps). Shell and colors unchanged.
+- **Takeaways**: the last lesson step, the shared `.take` region (section 8), no picture or caption card.
+- **Home** (`index.html`): its own hierarchy (hero, route pills, cards). It shares tokens, pill geometry, the `--go`
+  CTA and the stage color, but has no caption card, beats or thumb bar. Previews: see section 6.
 
 ## 1. Page anatomy
 
@@ -21,9 +30,16 @@ Laptop (`deskOn`: landscape, ≥ 900x600; `shell.js deskZones` gives the zones):
 ```
 
 Phone portrait: same order, full width. Top bar 52, pills 52 (scroll sideways; `shell.js` keeps the current pill in view,
-also on deep links), stage, caption card (head, sentence), thumb bar 84 at the bottom. The card is as tall as the longest
-caption (`capH()`), so the picture gets the rest. Phone landscape: pills move into the top bar, stage left, caption + thumb
-bar right (see multihead `layout()`).
+also on deep links), stage, caption card (head, sentence), thumb bar 84 at the bottom. Caption card size, one rule:
+- Phone portrait: the card is as tall as the page's tallest beat: caption (and any live slider caption) **plus that beat's
+  controls** (slider, guess buttons, picker and its readout). Measure with `capH(w, says, beats)`; add the control row per
+  beat (`lessons/rope.html`, `gqa.html` `portCap()`). No fixed card heights (no 212 / 276 constants). The rest goes to the picture.
+- `capH()` measures the head with the longest step name, the most beats' dots plus the "›" step marker, and the Why?
+  toggle, so a wrapping name never pushes the card. Stable per page: the outer card never moves between beats or steps.
+- Laptop: `deskZones` sizes the card the same way (per page). Only the Try-it card may come and go: `deskCap()` then
+  moves the caption by that card's height (picture recentres); nothing else resizes.
+- Phone landscape: a fixed right column (caption over thumb bar); the caption scrolls inside its column if ever needed.
+Phone landscape: pills move into the top bar, stage left, caption + thumb bar right (see multihead `layout()`).
 
 "Why? · math" on phones, one pattern on every page: a toggle in the caption head, right after the beat dots
 (`shell.js deskOff()` puts `#why` there; the label is "Why?" on narrow and landscape screens). It opens a box above the
@@ -33,10 +49,13 @@ It is not modal. The worked numbers never sit in the card itself; controls a bea
 Fixed rules:
 - Top bar: `Home › chapter › Title`, plain links (no outlined pill). Chapter truncates first; the title never does.
 - Progress = step pills + beat dots in the caption head. No progress bars.
-- Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4".
+- Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4". A name too long for one line with the dots and Why? takes
+  the whole line; dots and Why? wrap onto a second line (`ui.css` `.head` wraps). Never ellipsize a name that fits a line.
 - Thumb bar: exactly three buttons, in this order: `‹ Back` · middle (`❚❚ Pause` / `▶ Play` / `↺ Replay`) · `Next ›`.
-  `shell.js` turns Next into blue `Next step ›` and, at the end, the teal `Next lesson ›` link (another label:
-  `<nav id="bar" data-end="Start lesson">`, as the tour). No other buttons in the bar.
+  `shell.js` turns Next into neutral `Finish beat ›` while the beat plays or is paused, blue `Next step ›` on a finished
+  last beat, and, at the end, the teal `Next lesson ›` link (another label: `<nav id="bar" data-end="Start lesson">`, as
+  the tour; after the last lesson: `All lessons ›`). Under 480 px the end bar shows Back as an icon-only `‹` (aria-label
+  "Back"). No other buttons in the bar.
 - Extra actions (Focus, deeper-lesson link, Generate) go in the "Why? · math" row on laptop and as the last line of the
   caption card on phone. Never in the thumb bar.
 
@@ -47,7 +66,7 @@ Fixed rules:
 | top bar "Home" pill + "› a tour" + "illustrative numbers" | `Home › Introduction › The whole model: a tour` (`crumb` in `topics.js`, read with `crumbOf()`), ⌖ hidden, ✕ to home |
 | 8 blue progress bars | 8 step pills: Big picture, Tokens, Vectors, Blocks, Attention, Feed-forward, Probabilities, Pick |
 | "4 · INSIDE A BLOCK: ATTENTION" | caption head `STEP 5/8 · ATTENTION` (one dot: the main view has one beat per step) |
-| Focus · Back · Replay · Next step | thumb bar `‹ Back · ↺ Replay · Next step ›`; `⤢ Close up` + "Lesson: Self-attention ›" in the Why? row |
+| Focus · Back · Replay · Next step | thumb bar `‹ Back · ↺ Replay · Next step ›`; `⤢ Close up` + "Lesson: Self-attention ›" in the Why? row (narrow phones: "Self-attention ›") |
 | "Deeper lesson: … (coming later)" line | in "Why? · math" |
 | Focus modal (1180x800 dialog, blurred page) | a full-page lesson shell over the tour: top bar `Home › The whole model: a tour › Attention, close up` (✕ = back to overview), the same 8 step pills, stage, caption head `STEP 5/8 · ATTENTION ●●○○` with one dot per beat, thumb bar Back / Play / Next |
 | Focus header note "toy numbers · one query · no √d…" | `toyLabel()` says "toy numbers"; the rest goes in "Why? · math" |
@@ -76,13 +95,26 @@ Fixed rules:
 - A signed vector is cells or bars colored by sign, not by its role. The role color goes on the outline or bracket.
 - Text in a caption has the same color as the drawn element it names (`<b class="k-q">query</b>`).
 - In-canvas titles are `fg` (white). Only the named thing inside them gets a role color.
-- UI colors (DOM only): `--accent` yellow (current pill, focus ring), `--step` blue (Next step), `--go` teal (Next lesson, home CTA).
+- UI colors (DOM only): `--accent` yellow (current pill, focus ring, selected control), `--step` blue (Next step), `--go`
+  teal (Next lesson, home CTA). These are UI states, not roles: a yellow pill is not a "weight".
+- When roles meet, the current role wins: a predicted token is `out` yellow; once it is fed back as the new query it turns
+  `q` teal. The token we follow is teal; the chosen / sampled output is yellow, greedy or not.
+- Weights, scores and probabilities stay yellow inside head series: heads (pink / green) go only on head labels, group
+  outlines, brackets and tracks, never on the weight bar or its number.
+- A signed score may fill by sign (blue / red); its label stays yellow. An aggregate "other" probability is a yellow
+  outline or hatch (it is still probability mass), not grey. Normalization and the old state are white / grey; the
+  result is yellow; signed activations use `pos` / `neg`.
+- Other shared classes: `k-emb` (embedding, teal as the token), `k-ln` (LayerNorm, violet), `k-ffn` (feed-forward, teal).
+  Use them only for those named parts; prefer white for an operation that has no role.
 - Greys: `--fg2` body text, `--mute` `#9aa3ad` DOM secondary text, `--dim` / `INK.C.mute` `#8a929c` small and canvas grey.
 
 ## 3. Type
 
-DOM (CSS px, the same on every screen): caption `.say` 17 (15 on phones); caption head 14 caps; pills 15/600;
-buttons 17/700; top-bar title 16/700; crumb 15; worked numbers 15–16 tabular. Minimum 14.
+DOM (CSS px, the same on every screen): caption `.say` = `--fs-say`: 17, 15 on phones (≤ 600 wide or ≤ 500 tall; no page
+overrides it); caption head 14 caps; pills 15/600; buttons 17/700; top-bar title 16/700; crumb 15; worked numbers 15–16
+tabular; takeaway text and quiz 15, subscripts and MathML 14. Minimum 14.
+Approved compact actions: `Next step ›` and `Finish beat ›` 15 (16 on laptop); the narrow end link 14 on two lines.
+Sizes are rendered px: a label that is scaled during an animation (tour chips separating) fades in only once ≥ 14.
 
 Canvas (`INK.T`, logical px before S): title 18/700 · label 16/700 · chip 16/650 · cell number 15/700 (14 when the slot
 is < 58 wide) · sublabel / axis / note 14/500. Nothing below 14 logical px. Font: `INK.font(px, weight)` (system-ui).
@@ -91,9 +123,14 @@ is < 58 wide) · sublabel / axis / note 14/500. Nothing below 14 logical px. Fon
 
 - Draw in a logical frame, then scale by S: laptop 770x440, phone 390x530, phone landscape 770x514;
   `S = clamp(min(w / w1, h / h1), 1, 1.9)`; center the frame in the stage. Phones never scale below 1, so text ≥ 14 px.
-- Fill the frame: the picture uses ≥ 70 % of its width or height. No half-empty stage.
+- The stage zone is what the shell leaves; the logical frame is the most it scales to. When the zone is shorter than the
+  frame, draw in the smaller logical height (`SH = min(h / S, h1)`), never clip. Keep ≥ 12 logical px gutters.
+- Fill the frame: the drawn marks' bounding box spans ≥ 70 % of the frame's width or height. No half-empty stage; for
+  a sparse reveal enlarge the mark or axis range, not empty boxes or text.
 - "toy numbers": `toyLabel(ctx, DPR, texts)`, top-right, 14 px grey, on every stage with made-up numbers. Use
-  "real numbers" only for real model numbers. No other wording ("illustrative numbers", "new toy numbers…").
+  "real numbers" only for real model numbers: real tokenizer IDs, configuration-derived counts and memory (GPT-2, Llama).
+  No other wording ("illustrative numbers", "new toy numbers…"). Mixed views label each panel. Free play and numeric
+  recap pictures that show made-up numerals get "toy numbers" too; decorative miniatures without numerals do not.
   When the stage is only part of the canvas, pass its corner: `toyLabel(ctx, DPR, texts, 'toy numbers', {right, top})`
   (canvas CSS px; the attention lesson's canvas also spans the top bar and the side dock).
 
@@ -101,10 +138,10 @@ is < 58 wide) · sublabel / axis / note 14/500. Nothing below 14 logical px. Fon
 
 | shape | call | look |
 |---|---|---|
-| number cell | `INK.cell(ctx, x, y, w, h, v, {outline, str, nums, alpha})` | square inset 2, radius 7, fill sign color α .18–.58 by abs(v)/1.5, 2 px outline white α .25 or role color, number white 15/700 when w ≥ 48 |
+| number cell | `INK.cell(ctx, x, y, w, h, v, {outline, str, nums, alpha})` | square inset 2, radius 7, fill sign color α .18–.58 by abs(v)/1.5, 2 px outline white α .25 or role color; number white: none below 48 wide, 14/700 at 48–57, 15/700 at 58+ |
 | token chip | `INK.chip(ctx, str, x, y, {w, color, on, ring, later, alpha, opaque})` | 36 tall, radius 10, fill white α .05, 1 px white α .2; `on` = followed token: fill α .18 + 2 px outline + text in `color` (q by default); `later` = dashed, grey; `opaque` = stage color under it, so lines behind stay hidden |
 | label + sublabel | `INK.label(ctx, 'key', 'what it offers', x, y, INK.C.k)` | name 16/700 in role color, plain-English meaning 14/500 grey 19 px below |
-| bar | `INK.bar(ctx, x, y, len, color, {h})` | 26 tall, radius 5, from an axis; negative `len` goes left; value label 15/700 beside it |
+| bar | `INK.bar(ctx, x, y, len, color, {h})` | 26 tall, radius 5; negative `len` goes left. Draws the shape only: the caller draws the axis and the value label (15/700, or 14 in tight rows) beside it, in the bar's color |
 | wire (flow) | `INK.wire(ctx, x0, y0, x1, y1, {color, alpha})` | 2 px, filled head 8, white α .5 |
 | vector arrow (geometry) | `INK.arrow(ctx, x0, y0, x1, y1, color)` | 4 px, head ≤ 15 |
 | matrix bracket | `INK.bracket(ctx, x, y, w, h, color)` | [ ] 1.5 px, role color α .55, ears 7 |
@@ -119,16 +156,33 @@ arrows). Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to
 
 - Easing: `INK.ease` (smoothstep) only.
 - A beat: 1.5–6 s. One move: 0.4–1.2 s. Things move one after another (stagger 0.15–0.3 s), not all at once.
-- After a beat ends nothing moves (no loops, no pulsing) until the learner presses something. Controls follow `controls-spec.md`.
+- After a beat ends nothing moves (no loops, no pulsing) until the learner presses something. Controls: below.
+- Scope: canvas positions and opacity use `INK.ease`. CSS UI feedback (button press, popover open, focus) may use short
+  CSS transitions; physical paths (an arrow turning) ease along the path, same timing rules.
+- Direct edits (slider, tap, typing) update the picture at once, numbers included: no fade, no beat timing.
+- Home previews: show the readable hold frame; at most one reveal when a preview first enters view, then hold. Replay
+  only on an explicit press. Reduced motion: hold frame at once.
 - A number never changes while its element moves or grows. To change a number: fade the old one out (≤ 0.25 s), then fade
   the new one in. Never two numbers in one cell at once.
-- Reduced motion: every beat shows its end state; Replay is disabled.
+- Reduced motion: every beat shows its end state; Replay is disabled. If the preference turns on mid-beat, jump to the end.
+
+Controls (every lesson, tour overview and Close up):
+- Arriving at a beat plays it once, then it holds. Back shows the previous beat finished and still.
+- Middle: `❚❚ Pause` while playing, `▶ Play` when paused (resumes), `↺ Replay` when finished (this beat from its start),
+  greyed `↺ Replay` on a static beat or under reduced motion. Pages call `setMid()`; never "Next beat" in the middle.
+- Right: `Finish beat ›` (neutral) while the beat plays or is paused: one press shows its end, no advance. Then `Next ›`
+  (next beat), blue `Next step ›` with a dashed target pill (finished last beat), teal `Next lesson ›` at the end (a link:
+  it always advances, also during the last beat). Visible text and accessible name match.
+- Lessons expose beats via `#dots` (`i.on` = current) and pills with `aria-current`; `shell.js` reads them and the middle
+  button's label, so pages need no code for the right button.
 
 ## 7. Captions
 
-- One sentence, ≤ 20 words, class `.say`. One idea per beat.
+- One sentence, ≤ 20 words, class `.say`. One idea per beat. Only `.say` counts: stage labels, Try-it instructions
+  and rounding headings do not, but stay short.
 - Keywords colored with the `k-*` class of what they name. Numbers in a caption are the numbers on screen.
-- Plain words first; the formula, rounding and honesty notes go in "Why? · math".
+- Plain words first; the formula, rounding, honesty notes (for example "real softmax") and navigation hints go in "Why? · math".
+- Weights on the stage are yellow percents; the worked numbers in "Why? · math" use the decimal factors (0.77 × …).
 - Rounded numbers that do not add up as shown get "≈" (or "rounded" in a heading), plus a note in "Why? · math"
   (kv-cache: weights 18% + … add to 99%, "weight, rounded").
 - The caption card is as tall as the longest caption of the page, so the picture never jumps (`deskZones` does this).
@@ -147,6 +201,10 @@ arrows). Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to
   ```
   Heading "Takeaways" (19/800, white), 3–5 numbered cards of ≤ 25 words with keyword colors, up to 880 px wide (two
   columns when there is room). Show and hide it with `hidden`. No other takeaway layouts, no page copies of these rules.
+  Placement: one top-anchored scroll region from under the pills to above the thumb bar, full width (phone landscape:
+  the picture's zone). The caption card goes on this step (`#cap.gone`: invisible, still read by screen readers); quiz
+  feedback sits inside `.take`, never in a caption. Optional `.nav` links only go back (`← previous`); the thumb bar alone
+  leads to the next lesson.
 
 ## 9. Apply to a page (phase-2 checklist)
 

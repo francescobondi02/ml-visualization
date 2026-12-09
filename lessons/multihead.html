@@ -109,7 +109,7 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   else if (land) { // steps in the top bar; stage on the left, caption + controls on the right
     const R = H < 560 ? 330 : 400, bar = 84;
     L = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] };
-  } else { deskOff(); const ch = capH(W, STEPS.flatMap(s => s.beats.map(b => b.say()))); L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; } // ch: the tallest caption
+  } else { deskOff(); const ch = capH(W, STEPS.flatMap(s => s.beats.map(b => b.say())), Math.max(...STEPS.map(s => s.beats.length))); L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; } // ch: the tallest caption
   if (!desk) deskOff();
   app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w, h] = L.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // laptop: a flatter frame, scaled up
@@ -117,12 +117,12 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   OX = desk ? (w - SW * S) / 2 : 0; OY = desk ? (h - SH * S) / 2 : 0;
   if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
   for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  L.port = !desk && !land; // portrait: the takeaways also take the caption's room (the caption hides on that step)
-  Object.assign($('take').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: (L.port ? L.cap[1] + L.cap[3] - y : h) + 'px' });
+  // takeaways (STYLE.md 8): one top-anchored scroll region from under the pills to above the thumb bar; the caption card goes
+  // (phone landscape: the picture's zone, beside the thumb bar)
+  Object.assign($('take').style, { left: 0, top: y + 'px', width: (land && !desk ? w : W) + 'px', height: (land && !desk ? h : L.bar[1] - (desk ? 8 : 0) - y) + 'px' });
   topChips(land && !desk, L.W);
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.stage[2] * DPR); cv.height = Math.round(L.stage[3] * DPR);
-  $('cap').style.visibility = STEPS[step].id === 'takeaways' && L.port ? 'hidden' : '';
   render();
 }
 
@@ -150,7 +150,7 @@ function tokens(y, { q = QI, alpha = 1, glow = -1, tap = false } = {}) {
   return { xs, sp };
 }
 // attention from the query to each visible token as arcs: thickness = weight; label at the arc top when the weight is not tiny
-function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
+function arcs(xs, y, w, color, dir, maxH, grow, q = QI) { // color: the weight's (yellow); heads are told apart by side and label
   const lab = [];
   for (let j = 0; j <= q; j++) {
     const a = w[j] * grow, d = q - j; if (grow <= 0) continue;
@@ -169,7 +169,7 @@ function arcs(xs, y, w, color, dir, maxH, grow, q = QI) {
     put.push([x, ly, w2]); INK.text(ctx, s, x, ly, 15, color, { alpha: lin(grow, .5, 1), bg: true, weight: 700 });
   }
 }
-function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0) {
+function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0, frame = color) { // weights in yellow; frame: the bracket's color (head)
   const u = ease(lin(t, .05, .7)), bx = SW / 2 - bw / 2, out = []; let acc = 0;
   w.forEach((v, j) => {
     if (v <= 0) return; // masked (later) words take no room
@@ -189,7 +189,7 @@ function bar100(xs, y0, by, bw, w, color, t, below, leaders = false, minLead = 0
     const ly = yy + d * 32; ctx.globalAlpha = la; ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, yy + d * 13); ctx.lineTo(lx[i], ly - d * 9); ctx.stroke(); ctx.globalAlpha = 1;
     INK.text(ctx, s, lx[i], ly, 14, color, { alpha: la, weight: 700 });
   });
-  brace(bx - 3, by - 13, bw + 6, 26, '100%', color, lin(t, .75, 1), below, color);
+  brace(bx - 3, by - 13, bw + 6, 26, '100%', frame, lin(t, .75, 1), below, color);
 }
 // [ ] (INK.bracket) around the box x, y, w, h; its label above it, or below it
 function brace(x, y, w, h, label, color, alpha, below = false, lc = C.fg) {
@@ -226,18 +226,18 @@ const STEPS = [
     { say: () => `A second head, ${B('k-h2', 'head 2')}, has its own weights: ${THE} looks at “on”, the previous word.`, f: () => `“on”: q·k = ${dotEq(SC[1].qh, 'k-q', SC[1].kh, 'k-k', SC[1].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[1].d / Math.SQRT2)}` },
     { say: () => `One 100% can't hold “cat” ${pct(HEADS[0].A[QI][1])} and “on” ${pct(HEADS[1].A[QI][3])}. Two heads: two budgets.`,
       f: () => { const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1); return `scores q·k ÷ √2, ${B('k-h1', 'head 1')}: ${SCORE[0].map(f1).join(' ')} · ${B('k-h2', 'head 2')}: ${SCORE[1].map(f1).join(' ')}`; } },
-    { say: () => `Your turn. Guess where ${B('k-h2', 'head 2')} looks from “sat”, then tap “sat”.`, dur: 1.5, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-h1', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-h2', pct(Math.max(...HEADS[1].A[q])))}. Toy weights: “previous word” holds in this sentence, not as a rule.`; } },
+    { say: () => `Your turn. Guess where ${B('k-h2', 'head 2')} looks from “sat”, then tap “sat”.`, dur: 1.5, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-w', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-w', pct(Math.max(...HEADS[1].A[q])))}. Toy weights: “previous word” holds in this sentence, not as a rule.`; } },
   ], draw(Bt) {
     const walk = beat === 3, q = curQ(), y = SH * .5, { xs, sp } = tokens(y, { q, tap: walk, glow: walk && userQ == null ? 2 : -1 }), maxH = Math.min(y - 70, 140);
     const pl = lin(Bt(0), 0, .2) * (1 - lin(Bt(1), 0, .15)), cw = sp - 8; // plain-English labels for the new terms, gone when head 2 arrives
     INK.label(ctx, 'query', 'what “the” looks for', xs[4] + cw / 2, y + 36, C.q, { align: 'right', alpha: pl });
     INK.label(ctx, 'keys', 'what each word offers', xs[0] - cw / 2, y + 36, C.k, { align: 'left', alpha: pl });
     const fade = 1 - ease(lin(Bt(2), .05, .4)); // beat 3: the arcs drop into two 100% bars, which stay for "try it"
-    arcs(xs, y, HEADS[0].A[QI], H1, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade);
-    arcs(xs, y, HEADS[1].A[QI], H2, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade);
+    arcs(xs, y, HEADS[0].A[QI], C.w, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade);
+    arcs(xs, y, HEADS[1].A[QI], C.w, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade);
     if (Bt(2) > 0) { const d = Math.min(80, maxH * .6), bw = sp * 5 - 16, t = userQ != null ? Bt(3) : Bt(2); // a tap rebuilds the bars from the tokens
-      bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], H1, t, false, true, .06);
-      bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], H2, t, true, true, .06); }
+      bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], C.w, t, false, true, .06, H1);
+      bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], C.w, t, true, true, .06, H2); }
     const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
     INK.label(ctx, Bt(1) > 0 ? 'head 1' : 'head 1 of 2', '', hx, 16, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
     INK.label(ctx, 'head 2', '', hx, SH - 16, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
@@ -289,9 +289,9 @@ const STEPS = [
     brace(16, yG - bh / 2, bw + 8, bh, 'real GPT-2 small: 768 = 12 heads × 64', C.q, lin(Bt(2), .85, 1), true);
   } },
   { id: 'mix', name: 'Mix per head', beats: [
-    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, dur: 3.5, f: () => `“cat”: ${B('k-h1', pct(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
+    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, dur: 3.5, f: () => `“cat”: ${B('k-w', fmt(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
     { say: () => `Add the 5 scaled rows: one weighted sum, ${B('k-h1', 'z₁')}. “cat” gives most of it.`, f: () => `${B('k-h1', 'z₁')} = sum of the 5 rows ${sumEq(PR[0], Z1)} ${vec(Z1, 'k-h1')} (added before rounding)` },
-    { say: () => `${B('k-h2', 'Head 2')} does the same with its own weights and values: ${B('k-h2', 'z₂')}. “on” gives most.`, dur: 5, f: () => `“on”: ${B('k-h2', pct(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
+    { say: () => `${B('k-h2', 'Head 2')} does the same with its own weights and values: ${B('k-h2', 'z₂')}. “on” gives most.`, dur: 5, f: () => `“on”: ${B('k-w', fmt(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
   ], draw(Bt) {
     // a table per head: word · weight × value = weight·value; the rows then add up into z. Numbers never tween:
     // a value copy slides right without numbers, and its product appears together with "=" once it lands.
@@ -305,8 +305,8 @@ const STEPS = [
       for (let j = 0; j < 5; j++) {
         const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
         if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
-        INK.text(ctx, TOK[j], xT, y, 15, j === top ? col : C.fg, { alpha: rows, weight: 700 });
-        INK.text(ctx, pct(A[j]), xP, y, 15, col, { alpha: rows, weight: 700 });
+        INK.text(ctx, TOK[j], xT, y, 15, C.fg, { alpha: rows, weight: 700 });
+        INK.text(ctx, pct(A[j]), xP, y, 15, C.w, { alpha: rows, weight: 700 });
         INK.text(ctx, '×', xP + 31, y, 15, C.mute, { alpha: rows });
         cells(xV, y, v, c, { alpha: rows, outline: col, ch });
         if (sl <= 0) continue;
@@ -449,7 +449,7 @@ function setCaption() {
   $('next').disabled = atEnd(); // shell.js names Next (beat / step) and swaps in "Next lesson" at the end
   setMid(pl, still() ? 'static' : playing ? 'playing' : done ? 'done' : 'paused'); // shell.js: one label per state in every lesson
   pl.setAttribute('aria-label', pl.textContent === '↺ Replay' ? 'Replay this beat' : pl.textContent.slice(2));
-  $('take').hidden = st.id !== 'takeaways'; $('cap').style.visibility = st.id === 'takeaways' && L?.port ? 'hidden' : '';
+  $('take').hidden = st.id !== 'takeaways'; $('cap').classList.toggle('gone', st.id === 'takeaways');
   [...$('chips').children].forEach((c, k) => k === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current')); // shell.js keeps it in view
   history.replaceState(null, '', '#step-' + st.id);
 }
@@ -497,7 +497,7 @@ app.addEventListener('pointerup', e => {
 
 // takeaways: two one-tap checks; the two heads' bars for "the" show after the first answer
 $('minis').innerHTML = HEADS.map((H, h) => `<div class="mb" aria-label="head ${h + 1}: ${H.A[QI].map((v, j) => TOK[j] + ' ' + pct(v)).join(', ')}"><b class="k-h${h + 1}">head ${h + 1}</b><span class="bar" aria-hidden="true">${H.A[QI].map((v, j) =>
-  `<i style="flex:${v};background:${rgba(HC[h], .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
+  `<i style="flex:${v};background:${rgba(C.w, .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
 const press = e => e.currentTarget.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
 $('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; press(e); $('minis').hidden = false; const on = HEADS.map(H => pct(H.A[QI][3]));
   $('qres').innerHTML = h === '1' ? `Yes: ${B('k-h2', 'head 2')} gave “on” ${on[1]}.` : `No: ${B('k-h1', 'head 1')} gave “on” only ${on[0]}; it favored “cat”.`; };

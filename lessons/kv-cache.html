@@ -84,7 +84,7 @@ const STEPS = [
     { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the <b>KV cache</b>. Each layer has its own.`, f: () => `KV cache = stored keys and values<br>stored: 5 rows of ${KW} and ${VW}, in each layer` },
     { dur: 5, say: () => `New token ${MAT}: compute only its ${QW} (query), ${KW} and ${VW}. Store ${KW}, ${VW}; ${QW} is used now, not stored.`, f: () => `${QW}: what it looks for<br>computed this pass: <b>1</b> row, not 6` },
     { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-w', fmt(s))).join(', ')}` },
-    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', pct(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))}${PSUM === 100 ? '' : `<br>weights rounded: shown, they add to ${PSUM}%; unrounded, to 100%`}` },
+    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', fmt(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))}${PSUM === 100 ? '' : `<br>weights rounded: shown, they add to ${fmt(PSUM / 100)}; unrounded, to 1`}` },
   ] },
   { id: 'work', name: 'Work saved', beats: [
     { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
@@ -124,14 +124,14 @@ function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh, desk = deskOn(vw, vh);
   const says = STEPS.flatMap(s => s.beats.map(b => b.say()));
-  if (desk) L = deskZones(vw, vh, says, true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh, capH(vw, says)); }
+  if (desk) L = deskZones(vw, vh, says, true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh, capH(vw, says, Math.max(...STEPS.map(s => s.beats.length)))); }
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // STYLE.md section 4
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
   OX = desk ? (w - SW * S) / 2 : 0; OY0 = desk ? (h - SH * S) / 2 : 0;
   if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
   const [sx, sy, sw, sh] = L.stage, TRY = 56;
-  Object.assign(L, { try: desk ? L.try : [sx, sy + sh - TRY, sw, TRY], take: desk ? [0, y, L.W, L.capY[1] + L.cap[3] - y] : land ? [0, y, L.W, L.cap[3]] : [0, y, L.W, h + L.cap[3]] });
+  Object.assign(L, { try: desk ? L.try : [sx, sy + sh - TRY, sw, TRY], take: [0, y, L.W, L.bar[1] - (desk ? 8 : 0) - y] }); // takeaways: from under the pills to above the thumb bar
   for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'try', 'take', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   topChips(land && !desk, L.W);
   DPR = devicePixelRatio || 1;

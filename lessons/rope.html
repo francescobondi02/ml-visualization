@@ -17,7 +17,6 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-ta
 a{color:inherit}
 .zone{position:absolute;box-sizing:border-box}
 #stage{display:block;touch-action:none}
-.land #rq p{margin-bottom:2px}
 .qz{margin:0 0 12px}
 .qz>span{display:flex;gap:8px;flex-wrap:wrap;margin:0;font-weight:500}
 .qz b{display:block;flex-basis:100%;color:var(--fg2);font-weight:600;min-height:1.4em}
@@ -33,14 +32,14 @@ a{color:inherit}
 .desk #qz b:empty{display:none}
 .desk #qz[hidden]{display:none}
 /* phone: controls sit at the bottom of the caption card, so a wrapping line above never moves them */
-#app:not(.desk) #cap :is(#try,#qz,#rq){position:absolute;left:16px;right:16px;bottom:10px;margin:0}
+#app:not(.desk) #cap :is(#try,#qz){position:absolute;left:16px;right:16px;bottom:10px;margin:0}
 
 #rq:not([hidden]){display:block}
 #rq p{margin:0 0 6px}
 #rq span{flex-wrap:nowrap}
 #rq button{flex:1 1 0;min-width:0;height:auto;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;line-height:1.2}
 #rq svg{width:156px;height:46px;flex:none;overflow:visible}
-.desk #rq{max-width:520px;margin-top:16px}
+#rq{max-width:520px;margin:0}
 .nw{white-space:nowrap}
 .unr{color:#8a929c;font-weight:400;font-size:14px}
 #cap sup,#cap sub{font-size:14px}
@@ -100,7 +99,7 @@ const posAt = v => { const i = Math.min(Math.floor(v), 3), u = v - i; return [le
 // ---------- the scene for each step: one picture, drawn from (beat, t, v) ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let rqSay = '', whyFit = false, L, S = 1, DPR = 1, OX = 0, OY = 0, OY0 = 0, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
+let whyFit = false, L, S = 1, DPR = 1, OX = 0, OY = 0, OY0 = 0, MAIN, Pl, texts = [], drawn = [], segs = [], missed = [], NUM = {};
 const fontPx = INK.font;
 // INK (draw.js) text boxes: recorded like text() below, and kept clear by later labels
 ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };
@@ -213,7 +212,7 @@ const SCENES = {
     if (b === 3) tag(`length ${fmt(len(Q))}`, Pl.cx + len(Q) * Pl.k * .7071, Pl.cy + len(Q) * Pl.k * .7071, 1, 1, 15, C.fg, { alpha: ease(lin(t, .3, .6)) });
   },
   relative(b, t) {
-    const [x, y, w, h] = MAIN, rul = 64, R = Math.min(w, h - rul) * .46, sh = NUM.s, dist = NUM.d, m = M0 + sh, n = m - dist;
+    const [x, y, w, h] = MAIN, rul = 64, R = Math.min(w - 100, h - rul) * .46, sh = NUM.s, dist = NUM.d, m = M0 + sh, n = m - dist;
     const ca = b === 0 ? ease(lin(t, .05, .3)) : 1, a = b === 0 ? ease(lin(t, .4, .7)) : 1; // words first, arrows second
     plane(x + w / 2, y + (h - rul) / 2, R, 1.1);
     const qr = rot(Q, m * TH[0]), kr = rot(K, n * TH[0]), cm = b === 3 ? NUM.calm : 1; // only beat 4 changes the score while moving
@@ -342,10 +341,19 @@ const STEPS = [
     { head: () => apart(NUM.v), v: t => lerp(6, 30, ease(lin(t, .05, .9))), try: { label: 'slots apart', min: 0, max: 30 },
       say: () => `Fast and slow pairs give different clues about the gap. All add into one score.`, f: pairF },
   ] },
-  { id: 'recap', name: 'Takeaways', scene: 'recap', beats: [{ head: '', still: true, say: () => rqSay || `${B('k-slot', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
+  { id: 'recap', name: 'Takeaways', scene: 'recap', beats: [{ head: '', still: true, say: () => `${B('k-slot', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
-const PORT = (W, H) => ({ W, H, land: false, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - 276 - 84], cap: [0, H - 360, W, 276], bar: [0, H - 84, W, 84] });
+const PORT = (W, H, ch) => ({ W, H, land: false, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] });
+// phone portrait: the card is as tall as its tallest beat: caption (or the slider's live caption) plus that beat's slider or guess row
+function portCap(W) {
+  const cap = $('cap'), pb = cap.style.paddingBottom; cap.style.paddingBottom = '';
+  const ctl = b => { const e = b.quiz ? $('qz') : b.try ? $('try') : null; if (!e) return 0;
+    const hid = e.hidden, h2 = $('sl2').hidden; e.hidden = false; $('sl2').hidden = b.try !== 2; const h = e.offsetHeight + 12; e.hidden = hid; $('sl2').hidden = h2; return h; };
+  const keep = { ...NUM }; Object.assign(NUM, { m: 12, n: 10, score: -1.04, cos: [-0.99, -0.99], v: 30 }); // live captions at their widest numbers
+  let h = 0; for (const s of STEPS) if (s.scene !== 'recap') for (const b of s.beats) h = Math.max(h, capH(W, [b.say(), ...b.try && s.live ? [s.live()] : []], Math.max(...STEPS.map(s => s.beats.length))) + ctl(b));
+  for (const k in NUM) delete NUM[k]; Object.assign(NUM, keep); cap.style.paddingBottom = pb; return h;
+}
 const LAND = (W, H) => ({ W, H, land: true, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 48 - 82], bar: [W - 340, H - 82, 340, 82] });
 // landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
 function topChips(land, W) {
@@ -358,8 +366,8 @@ function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
   const desk = deskOn(vw, vh);
-  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); $('recap').append($('rq')); $('why').ontoggle = layout; } // laptop: sliders and the guess get the Try-it card
-  else { deskOff(); $('cap').append($('qz'), $('try')); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh); L.land ? $('recap').append($('rq')) : $('cap').append($('rq')); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); } // the recap check: phone portrait in the caption card, landscape in the recap card
+  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); $('why').ontoggle = layout; } // laptop: sliders and the guess get the Try-it card
+  else { deskOff(); $('cap').append($('qz'), $('try')); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh, portCap(vw)); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); }
   app.classList.toggle('land', !!L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w] = L.stage, [w1, h1] = L.desk ? [770, 440] : L.land ? [770, 514] : [390, 530]; // STYLE.md 4
   let h = L.picH ?? L.stage[3];
@@ -368,7 +376,9 @@ function layout() {
   if (whyFit) h = Math.max(h1, Math.min(L.stage[3], L.capY[bt().try || bt().quiz ? 0 : 1] - 6 - $('formula').offsetHeight - 8 - y));
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
   OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
-  L.recap = L.stage; L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
+  // takeaways (STYLE.md 8): from under the pills to above the thumb bar (phone landscape: the picture's zone); the caption card goes
+  L.recap = L.land ? [x, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y];
+  L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
   for (const z of ['top', 'chips', 'recap', 'cap', 'bar', ...desk ? ['try', 'why', 'qz'] : []]) { const [x, y, w, h] = L[z === 'qz' ? 'try' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   { const [x, y, w, h] = L.canvas; Object.assign(cv.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   topChips(!!L.land, L.W);
@@ -408,13 +418,13 @@ function setCaption() {
   $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('rq').hidden = s.scene !== 'recap'; $('sl2').hidden = b.try !== 2;
   if (b.try) { const o = b.try === 2 ? { label: 'move both by', min: 0, max: 8 } : b.try; Object.assign($('rng'), { min: o.min, max: o.max, step: 1 }); $('try-l').textContent = o.label; }
   // phone: the slider or the guess sits at the card's bottom; the text above keeps clear of it
-  const low = !L?.desk && [$('try'), $('qz'), $('rq')].find(e => !e.hidden && $('cap').contains(e)); $('cap').style.paddingBottom = low ? low.offsetHeight + 12 + 'px' : '';
+  const low = !L?.desk && [$('try'), $('qz')].find(e => !e.hidden && $('cap').contains(e)); $('cap').style.paddingBottom = low ? low.offsetHeight + 12 + 'px' : '';
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = lastBeat();
   // controls spec: Pause while the beat plays, Play when paused, Replay (this beat) when finished; greyed Replay on still beats
   $('play').disabled = still();
   $('play').textContent = still() || !playing && p >= 1 ? '↺ Replay' : playing ? '❚❚ Pause' : '▶ Play';
-  $('recap').hidden = s.scene !== 'recap';
+  $('recap').hidden = s.scene !== 'recap'; $('cap').classList.toggle('gone', s.scene === 'recap');
   chips.forEach((c, i) => { i === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current'); c.classList.toggle('seen', i < step); });
   if (location.hash !== '#step-' + s.id) history.replaceState(null, '', '#step-' + s.id);
 }
@@ -480,9 +490,9 @@ cv.addEventListener('pointerup', e => {
   const ruler = (m, n) => `<svg viewBox="0 0 156 46" aria-hidden="true"><line x1="0" y1="38" x2="156" y2="38" stroke="#ffffff4d"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<line x1="${X(i)}" y1="34" x2="${X(i)}" y2="42" stroke="#ffffff4d"/>`).join('')}`
     + [[4, C.mute], [2, C.mute]].map(([i, c]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/>`).join('')
     + [[m, C.q, 'the'], [n, C.k, 'sat']].map(([i, c, w]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/><text x="${X(i)}" y="22" fill="${c}" font-size="14" font-weight="700" text-anchor="middle">${w}</text>`).join('') + '</svg>';
-  $('rq').innerHTML = `<p>Grey: score ${fmt(S42)}. Which move keeps it?</p><span><button data-ok="1">${ruler(7, 5)}move both 3 later</button><button>${ruler(7, 2)}move only “the”</button></span>`;
+  $('rq').innerHTML = `<p>Grey: score ${fmt(S42)}. Which move keeps it?</p><span><button data-ok="1">${ruler(7, 5)}move both 3 later</button><button>${ruler(7, 2)}move only “the”</button></span><b id="rqa" aria-live="polite"></b>`; $('recap').append($('rq'));
   const rest = `Move both: gap stays 2, ${B('k-w', 'score')} stays ${fmt(S42)}. Move only “the”: gap 5, ${B('k-w', 'score')} ${fmt(S72)}.`;
-  $('rq').querySelectorAll('button').forEach(b => b.onclick = () => { $('rq').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); rqSay = (b.dataset.ok ? 'Right. ' : 'Not quite. ') + rest; setCaption(); });
+  $('rq').querySelectorAll('button').forEach(b => b.onclick = () => { $('rq').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('rqa').innerHTML = (b.dataset.ok ? 'Right. ' : 'Not quite. ') + rest; $('rqa').scrollIntoView({ block: 'nearest' }); });
   $('qz').querySelectorAll('button').forEach(b => b.onclick = () => { $('qz').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('qa').textContent = `Your guess: ${b.textContent}. Press Next to see.`; });
 }
 
