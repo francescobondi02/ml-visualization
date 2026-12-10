@@ -29,10 +29,14 @@ a{color:var(--accent)}
 #acts :is(button,a):hover:not(:disabled){color:#fff;border-color:#ffffff55}
 #acts button:disabled{opacity:.4;cursor:default}
 #acts #focus{border-color:#F4D34599;color:#fff}
+.lens{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-2px;margin-right:6px;flex:none}
 #acts #more:empty{display:none}
-.desk #acts{z-index:1;pointer-events:none;justify-content:space-between;flex-wrap:nowrap}
+.desk #acts{z-index:1;pointer-events:none;justify-content:space-between;flex-wrap:nowrap;gap:8px}
 .desk #acts>*{pointer-events:auto}
-.desk #acts .r{display:flex;gap:8px;margin-left:auto}
+.desk #acts #why{position:static;flex:1;min-width:0;display:flex;justify-content:center;align-items:center}
+.desk #acts #why summary{white-space:nowrap}
+.desk #acts .r{display:flex;gap:8px}
+.desk #acts .r:not(:has(a,button:not([hidden]))){display:none}
 #cap #acts{position:static;justify-content:flex-start}
 #cap #acts .r{display:contents}
 /* phones: Close up, a lesson link and Generate share one compact row when they fit; phoneCapH reserves a second row when not */
@@ -43,8 +47,6 @@ a{color:var(--accent)}
 .shell #cap .head{flex-wrap:wrap;row-gap:10px}
 #cap .head .tail{display:flex;align-items:center;gap:8px;margin-left:auto}   /* dots + Why? (shell.js puts it after #dots) wrap together */
 #ttl:focus{outline:none}
-.desk:has(#focus:not([hidden])) #why{justify-content:flex-start;padding-left:132px}   /* laptop overview: Why? sits after Close up, clear of the right-hand actions */
-.desk:has(#focus[hidden]) #why{justify-content:flex-start;padding-left:0}   /* close up: Why? at the left edge, lesson link at the right */
 </style>
 </head>
 <body class="shell">
@@ -59,7 +61,7 @@ a{color:var(--accent)}
     <div id="card" role="dialog" aria-labelledby="ct" hidden><button id="cx" aria-label="Close">✕</button><h2 id="ct"></h2><p id="cb"></p><button id="cl" class="link">Close up →</button></div>
   </main>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="tail"><span class="dots" id="dots"></span></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
-  <div id="acts" class="zone"><button id="focus" title="This step slowly, close up (F)">⤢ Close up</button><span class="r"><span id="more"></span><button id="gen" hidden></button></span></div>
+  <div id="acts" class="zone"><button id="focus" title="This step slowly, close up (F)"><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</button><span class="r"><span id="more"></span><button id="gen" hidden></button></span></div>
   <nav id="bar" class="zone" data-end="Start lesson"><button id="back" aria-label="Back">‹ Back</button><button id="play">↺ Replay</button><button id="next">Next step ›</button></nav>
 </div>
 <script src="topics.js"></script>
@@ -107,7 +109,7 @@ const AZ = [0, 1, 2, 3].map(i => AV.reduce((t, v, j) => t + ATT[j] * v[i], 0));
 
 const NAMES = ['big-picture', 'tokens', 'vectors', 'blocks', 'attention', 'ffn', 'scores', 'pick'];
 const STEPS = [
-  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Next opens the box; <b>⤢ Close up</b> shows each step slowly.' },
+  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Next opens the box; <b><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</b> shows each step slowly.' },
   { lead: '1 · Text → tokens', dur: 4, topic: 'tokens', html: 'The text is cut into <b>tokens</b>: small pieces of text. Each one has an <b>ID number</b>.' },
   { lead: '2 · Tokens → vectors', dur: 4.2, topic: 'tokens', html: 'Each ID picks one row of a learned table: a <b class="k-emb">vector</b> of numbers (<b class="k-pos">blue +</b>, <b class="k-neg">red −</b>).' },
   { lead: '3 · A stack of blocks', dur: 5, topic: 'block', html: 'The vectors flow through the same kind of <b>block</b>, repeated (here ×3). Each block <b>adds</b> a little to every vector.' },
@@ -642,8 +644,9 @@ function layout() {
   const cs = getComputedStyle($('#probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
   deskOff();
-  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); const d = 24, b = LZ.bar; LZ.why = LZ.acts = [b[0], b[1] - 16 - 44, b[2], 44]; LZ.cap[1] -= d; LZ.capY = LZ.capY.map(y => y - d); LZ.stage[3] -= d; LZ.picH -= d;
-    $('#why').style.setProperty('--up', LZ.why[1] + LZ.why[3] - LZ.capY[0] + 6 + 'px'); } // actions row: thumb-bar edges, 16 px above it, caption moved up to make room
+  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); const d = 24, b = LZ.bar; LZ.acts = [b[0], b[1] - 16 - 44, b[2], 44]; LZ.cap[1] -= d; LZ.capY = LZ.capY.map(y => y - d); LZ.stage[3] -= d; LZ.picH -= d;
+    const w = $('#why'); w.className = ''; w.removeAttribute('style'); $('#acts').insertBefore(w, $('#acts .r'));
+    w.style.setProperty('--up', LZ.acts[1] + LZ.acts[3] - LZ.capY[0] + 6 + 'px'); } // actions row: thumb-bar edges, 16 px above it, Why? centered in the gap
   else {
     $('#cap').append($('#acts'));   // phones: extra actions are the last line of the caption card; "Why? · math" is in its head (shell.js deskOff)
     if (land) { const R = H < 560 ? 330 : 400, bar = 84; LZ = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 300, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] }; }
@@ -653,7 +656,7 @@ function layout() {
   const [, , w, h] = LZ.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530];
   const hp = h - 22;   // the top 22 px hold the "toy numbers" label, so it never covers the picture
   S = clamp(Math.min(w / w1, hp / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(hp / S, h1); OX = (w - SW * S) / 2; OY = 22 + (hp - SH * S) / 2;
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', ...desk ? ['why', 'acts'] : []]) { const [x, y, w, h] = LZ[z]; Object.assign($('#' + z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', ...desk ? ['acts'] : []]) { const [x, y, w, h] = LZ[z]; Object.assign($('#' + z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   if (!desk) $('#acts').removeAttribute('style');
   topChips(land && !desk, W);
   DPR = devicePixelRatio || 1;
