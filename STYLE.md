@@ -15,43 +15,42 @@ Surfaces. Each has one purpose; only the first four use the lesson shell:
 
 ## 1. Page anatomy
 
-Laptop (`deskOn`: landscape, ≥ 900x600; `shell.js deskZones` gives the zones):
+Desktop only: one cinema layout on every screen (`deskOn()` is always true; `shell.js deskZones` gives the zones).
+Check at 1280x800, 1440x900 and 1920x1080. No phone portrait / landscape variants, no `PORT` / `LAND` zones, no
+`max-width:600px` / `max-height:500px` rules. Below 900 px wide `shell.js` adds `#deskhint`, a small fixed note
+"Best viewed on a desktop or laptop screen" (`ui.css`); nothing else changes.
 
 ```
-┌ top bar 48 ── Home › Chapter › Title ─────────────── ⌖  ✕ ┐
-├ step pills 52 ─ (1 Why) (2 Q,K,V) (3 Scores) …              ┤
-│ stage: the picture, centered; "toy numbers" top-right       │
-├ caption card (≤ 720 wide, centered)                         │
-│   STEP 5/10 · MASK ●○○                                      │
-│   One short sentence, keywords colored.                     │
-│ [Try it card / actions row, optional]                       │
-└ thumb bar (≤ 560 wide): [‹ Back] [▶ Play / ↺ Replay] [Next ›]┘
+┌ top bar 48 ── Home › Chapter › Title ──── [ Overview | 🔍 Close up ] ── ✕ ┐   (.seg: tour only)
+├ step tabs 48 ── (1 Why) (2 Q,K,V) (3 Scores) …   36 px pills, one row       ┤
+│                                                                            │
+│ stage: the picture, centered, all height left (≈ 70 %); "toy numbers" TR   │
+│                                                                            │
+├──────────── bottom dock, centered, ≤ 760 wide ─────────────────────────────┤
+│   ▬▬▬▬▬▬  ▬▬▬▬▬▬  ▬▬▬───  ──────   #prog: one segment per beat (≤ 560)    │
+│              STEP 5/10 · MASK                                              │
+│        One short sentence, keywords colored (17 px, balanced).             │
+│   [Try it card, optional]                                                  │
+└   thumb bar ≤ 560: [‹ Back] [❚❚ Pause / ▶ Play / ↺ Replay] [Next ›]  48 px ┘
 ```
 
-Phone portrait: same order, full width. Top bar 52, pills 52 (scroll sideways; `shell.js` keeps the current pill in view,
-also on deep links), stage, caption card (head, sentence), thumb bar 84 at the bottom. Caption card size, one rule:
-- Phone portrait: the card is as tall as the page's tallest beat: caption (and any live slider caption) **plus that beat's
-  controls** (slider, guess buttons, picker and its readout). Measure with `capH(w, says, beats)`; add the control row per
-  beat (`lessons/rope.html`, `gqa.html` `portCap()`). No fixed card heights (no 212 / 276 constants). The rest goes to the picture.
-- `capH()` measures the head with the longest step name and the most beats' dots plus the "›" step marker, so a wrapping
-  name never pushes the card. Stable per page: the outer card never moves between beats or steps.
-- Laptop: `deskZones` sizes the card the same way (per page). Only the Try-it card may come and go: `deskCap()` then
-  moves the caption by that card's height (picture recentres); nothing else resizes.
-- Phone landscape: a fixed right column (caption over thumb bar); the caption scrolls inside its column if ever needed.
-Phone landscape: pills move into the top bar, stage left, caption + thumb bar right (see multihead `layout()`).
+Zones (`deskZones(W, H, says, hasTry)`): `top [0,0,W,48]`, `chips [0,48,W,48]`, `stage` from y 96 down to the dock,
+`cap` (≤ 760 wide, centered), `try` (optional), `bar` (≤ 560 wide, 48 tall, 12 px above the bottom).
+Caption card size, one rule:
+- The card is as tall as the page's tallest beat, measured once with `capH()` inside `deskZones`. It includes `#prog`,
+  so call `setProg()` once before `deskZones()`. Stable per page: the card never moves between beats or steps.
+- Only the Try-it card may come and go: `deskCap()` then moves the caption by that card's height (picture recentres).
 
 Fixed rules:
 - Top bar: `Home › chapter › Title`, plain links (no outlined pill). Chapter truncates first; the title never does.
-- Progress = step pills + beat dots in the caption head. No progress bars.
-- Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4". A name too long for one line with the dots takes the whole
-  line; dots wrap onto a second line (`ui.css` `.head` wraps). Never ellipsize a name that fits a line.
+  The tour puts its view toggle in the top bar as a `.seg` group (section 6).
+- Progress = step tabs + the beat bar `#prog` above the caption head. Never "BEAT 1 OF 4"; no other progress bars.
+- Caption head: `STEP n/N · NAME`, centered, no dots once `#prog` is used (`ui.css` hides `#dots`).
 - Thumb bar: exactly three buttons, in this order: `‹ Back` · middle (`❚❚ Pause` / `▶ Play` / `↺ Replay`) · `Next ›`.
   `shell.js` turns Next into neutral `Finish beat ›` while the beat plays or is paused, blue `Next step ›` on a finished
   last beat, and, at the end, the teal `Next lesson ›` link (another label: `<nav id="bar" data-end="Start lesson">`, as
-  the tour; after the last lesson: `All lessons ›`). Under 480 px the end bar shows Back as an icon-only `‹` (aria-label
-  "Back"). No other buttons in the bar.
-- Extra actions (Close up, deeper-lesson link, Generate) go in an actions row aligned with the thumb bar on laptop and as
-  the last line of the caption card on phone. Never in the thumb bar.
+  the tour; after the last lesson: `All lessons ›`). No other buttons in the bar.
+- Extra actions (deeper-lesson link, Generate) go in an actions row aligned with the thumb bar. Never in the thumb bar.
 
 ### The tour (map.html) on this anatomy
 
@@ -59,10 +58,10 @@ Fixed rules:
 |---|---|
 | top bar "Home" pill + "› a tour" + "illustrative numbers" | `Home › Introduction › The whole model: a tour` (`crumb` in `topics.js`, read with `crumbOf()`), ⌖ hidden, ✕ to home |
 | 8 blue progress bars | 8 step pills: Big picture, Tokens, Vectors, Blocks, Attention, Feed-forward, Probabilities, Pick |
-| "4 · INSIDE A BLOCK: ATTENTION" | caption head `STEP 5/8 · ATTENTION` (one dot: the main view has one beat per step) |
-| Focus · Back · Replay · Next step | thumb bar `‹ Back · ↺ Replay · Next step ›`; `⤢ Close up` + "Lesson: Self-attention ›" in the Why? row (narrow phones: "Self-attention ›") |
+| "4 · INSIDE A BLOCK: ATTENTION" | caption head `STEP 5/8 · ATTENTION` (`#prog` has one segment: the main view has one beat per step) |
+| Focus · Back · Replay · Next step | thumb bar `‹ Back · ↺ Replay · Next step ›`; `[ Overview | 🔍 Close up ]` `.seg` toggle in the top bar; "Lesson: Self-attention ›" in the Why? row |
 | "Deeper lesson: … (coming later)" line | in "Why? · math" |
-| Focus modal (1180x800 dialog, blurred page) | a full-page lesson shell over the tour: top bar `Home › The whole model: a tour › Attention, close up` (✕ = back to overview), the same 8 step pills, stage, caption head `STEP 5/8 · ATTENTION ●●○○` with one dot per beat, thumb bar Back / Play / Next |
+| Focus modal (1180x800 dialog, blurred page) | a full-page lesson shell over the tour: top bar `Home › The whole model: a tour › Attention, close up` (✕ = back to overview), the same 8 step tabs, stage, `#prog` with one segment per beat, caption head `STEP 5/8 · ATTENTION`, thumb bar Back / Play / Next |
 | Focus header note "toy numbers · one query · no √d…" | `toyLabel()` says "toy numbers"; the rest goes in "Why? · math" |
 | Focus canvas at 1:1 CSS px | logical stage frame + scale S, like lessons (section 4) |
 
@@ -104,10 +103,9 @@ Fixed rules:
 
 ## 3. Type
 
-DOM (CSS px, the same on every screen): caption `.say` = `--fs-say`: 17, 15 on phones (≤ 600 wide or ≤ 500 tall; no page
-overrides it); caption head 14 caps; pills 15/600; buttons 17/700; top-bar title 16/700; crumb 15; worked numbers 15–16
+DOM (CSS px, the same on every screen): caption `.say` = `--fs-say`: 17 (no page overrides it); caption head 14 caps; step tabs 15/600 (36 tall); buttons 17/700; top-bar title 16/700; crumb 15; worked numbers 15–16
 tabular; takeaway text and quiz 15, subscripts and MathML 14. Minimum 14.
-Approved compact actions: `Next step ›` and `Finish beat ›` 15 (16 on laptop); the narrow end link 14 on two lines.
+Approved compact actions: `Next step ›` and `Finish beat ›` 15 (16 in the cinema layout).
 Sizes are rendered px: a label that is scaled during an animation (tour chips separating) fades in only once ≥ 14.
 
 Canvas (`INK.T`, logical px before S): title 18/700 · label 16/700 · chip 16/650 · cell number 15/700 (14 when the slot
@@ -115,8 +113,8 @@ is < 58 wide) · sublabel / axis / note 14/500. Nothing below 14 logical px. Fon
 
 ## 4. Stage
 
-- Draw in a logical frame, then scale by S: laptop 770x440, phone 390x530, phone landscape 770x514;
-  `S = clamp(min(w / w1, h / h1), 1, 1.9)`; center the frame in the stage. Phones never scale below 1, so text ≥ 14 px.
+- Draw in a logical frame, then scale by S: 770x440;
+  `S = clamp(min(w / w1, h / h1), 1, 1.9)`; center the frame in the stage. Never scale below 1, so text ≥ 14 px.
 - The stage zone is what the shell leaves; the logical frame is the most it scales to. When the zone is shorter than the
   frame, draw in the smaller logical height (`SH = min(h / S, h1)`), never clip. Keep ≥ 12 logical px gutters.
 - Fill the frame: the drawn marks' bounding box spans ≥ 70 % of the frame's width or height. No half-empty stage; for
@@ -146,13 +144,13 @@ arrows). Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to
 (example: `lessons/multihead.html`, next to `let texts`). Other helpers: `INK.rgba`, `INK.fmt` (true minus "−"),
 `INK.ease`, `INK.sign`, `INK.rr`.
 
-## 6. Motion
+## 6. Motion and controls
 
 - Easing: `INK.ease` (smoothstep) only.
 - A beat: 1.5–6 s. One move: 0.4–1.2 s. Things move one after another (stagger 0.15–0.3 s), not all at once.
-- After a beat ends nothing moves (no loops, no pulsing) until the learner presses something. Controls: below.
-- Scope: canvas positions and opacity use `INK.ease`. CSS UI feedback (button press, popover open, focus) may use short
-  CSS transitions; physical paths (an arrow turning) ease along the path, same timing rules.
+- After a beat ends nothing moves (no loops, no pulsing) until the learner presses something.
+- Scope: canvas positions and opacity use `INK.ease`. CSS UI feedback (hover, press, focus) may use short CSS
+  transitions; physical paths (an arrow turning) ease along the path, same timing rules.
 - Direct edits (slider, tap, typing) update the picture at once, numbers included: no fade, no beat timing.
 - Home previews: show the readable hold frame; at most one reveal when a preview first enters view, then hold. Replay
   only on an explicit press. Reduced motion: hold frame at once.
@@ -163,12 +161,18 @@ arrows). Set `ctx.rec = (str, [x, y, w, h], px, kind) => …` once per canvas to
 Controls (every lesson, tour overview and Close up):
 - Arriving at a beat plays it once, then it holds. Back shows the previous beat finished and still.
 - Middle: `❚❚ Pause` while playing, `▶ Play` when paused (resumes), `↺ Replay` when finished (this beat from its start),
-  greyed `↺ Replay` on a static beat or under reduced motion. Pages call `setMid()`; never "Next beat" in the middle.
+  greyed `↺ Replay` on a static beat or under reduced motion. Pages call `setMid(btn, state)`; never "Next beat".
 - Right: `Finish beat ›` (neutral) while the beat plays or is paused: one press shows its end, no advance. Then `Next ›`
-  (next beat), blue `Next step ›` with a dashed target pill (finished last beat), teal `Next lesson ›` at the end (a link:
+  (next beat), blue `Next step ›` with a dashed target tab (finished last beat), teal `Next lesson ›` at the end (a link:
   it always advances, also during the last beat). Visible text and accessible name match.
-- Lessons expose beats via `#dots` (`i.on` = current) and pills with `aria-current`; `shell.js` reads them and the middle
-  button's label, so pages need no code for the right button.
+- Beat bar: call `setProg(n, beat, p, onJump)` on every frame while a beat plays and on every beat change.
+  `n` = beats in the current step, `beat` = current index, `p` = its animation progress 0..1 (1 when finished or static).
+  Done beats are full yellow (`--accent`), the current one fills live with `p`, later ones are an empty `--edge` track.
+  `onJump(i)` (optional) makes segments clickable: show beat `i` of this step (finished and still, like Back).
+  `setProg` writes `#prog[data-beat][data-n]`; `shell.js` reads them (or the old `#dots i.on` on unported pages) plus the
+  step tabs' `aria-current` and the middle button's label, so pages need no code for the right button.
+- Tour view toggle: `<div class="seg" role="group" aria-label="View"><button aria-pressed="true">Overview</button>
+  <button aria-pressed="false">🔍 Close up</button></div>` in the top bar, before ✕. Active = `aria-pressed="true"`.
 
 ## 7. Captions
 
@@ -195,22 +199,21 @@ Controls (every lesson, tour overview and Close up):
   ```
   Heading "Takeaways" (19/800, white), 3–5 numbered cards of ≤ 25 words with keyword colors, up to 880 px wide (two
   columns when there is room). Show and hide it with `hidden`. No other takeaway layouts, no page copies of these rules.
-  Placement: one top-anchored scroll region from under the pills to above the thumb bar, full width (phone landscape:
-  the picture's zone). The caption card goes on this step (`#cap.gone`: invisible, still read by screen readers); quiz
+  Placement: one top-anchored scroll region from under the pills to above the thumb bar, full width. The caption card goes on this step (`#cap.gone`: invisible, still read by screen readers); quiz
   feedback sits inside `.take`, never in a caption. Optional `.nav` links only go back (`← previous`); the thumb bar alone
   leads to the next lesson.
 
 ## 9. Apply to a page (phase-2 checklist)
 
 1. Load the shared files: `<link rel="stylesheet" href="ui.css">`, `<script src="topics.js">`, `shell.js`, `draw.js`.
-2. Shell markup as in `lessons/rope.html`: `body.shell`, `#top` crumb, `#chips`, `#stage`, `#cap` (`.head` + `#dots`,
-   `#say`, `#formula`), `#bar` with `#back` `#play` `#next`. Laptop: `deskZones()`; middle button: `setMid()`.
+2. Shell markup as in `lessons/rope.html`: `body.shell`, `#top` crumb, `#chips`, `#stage`, `#cap` (`.head`, `#say`,
+   `#formula`), `#bar` with `#back` `#play` `#next`. Layout: `deskZones()` only; beat bar: `setProg()`; middle: `setMid()`.
 3. Delete the page's own palette (`TEAL = …`, `C = {…}`), `ease`, `rr`, `rgba`; use `INK.C`, `INK.ease`, `INK.rr`, `INK.rgba`.
 4. Replace own cell / chip / bar / arrow / bracket / label code with `INK.*`; set `ctx.rec` so the checks still see every text.
 5. Stage: logical frame + S (section 4). Canvas text ≥ 14 logical px. Call `toyLabel()` with "toy numbers".
 6. Colors: walk every beat; blue/red only for sign, role colors per section 2, in-canvas titles white, caption classes match.
 7. Captions ≤ 20 words; head `STEP n/N · NAME`; extra notes into "Why? · math"; extra actions out of the thumb bar.
 8. Motion: one easing, beat 1.5–6 s, nothing moves after the beat, numbers fade (never change while moving).
-9. Screenshot every beat at 1440x900 and 390x844; compare side by side with `lessons/multihead.html`.
+9. Screenshot every beat at 1440x900 and 1280x800; compare side by side with `lessons/multihead.html`.
 10. Run the page's check plus `shellcontrols.mjs`, `tour.mjs`, `homecheck.mjs` (in the shot folder); start
     `python3 -m http.server 8765` from `website/` in the same shell command.

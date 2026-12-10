@@ -17,26 +17,26 @@
 .k-tok{color:var(--c-tok)} .k-emb{color:var(--c-q)} .k-q{color:var(--c-q)} .k-k{color:var(--c-k)} .k-v{color:var(--c-v)}
 .k-w{color:var(--c-w)} .k-out{color:var(--c-out)} .k-ln{color:var(--c-k)} .k-ffn{color:var(--c-q)} .k-neg{color:var(--c-neg)} .k-pos{color:var(--c-pos)}
 .k-mask{color:var(--c-mask)} .k-h1{color:var(--c-h1)} .k-h2{color:var(--c-h2)} .k-slot{color:var(--c-slot)}
-/* phones (portrait or landscape): captions 15 px; the one value every caption reads */
-@media (max-width:600px),(max-height:500px){:root{--fs-say:15px}}
 
-/* One lesson shell (body.shell): top bar, step pills, caption card head, thumb bar. Sizes are CSS px on every screen;
-   only the diagram scales. Breadcrumb: Home › chapter (truncates first) › lesson title (never truncated). */
-.shell #top{display:flex;align-items:center;gap:2px;padding:0 4px 0 6px;border-bottom:1px solid var(--hair);background:var(--bg);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;box-sizing:border-box}
-.shell #top a{color:var(--fg);text-decoration:none;min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
+/* One desktop cinema shell (body.shell): top bar 48, step tabs 48, the stage, a bottom dock (beat bar #prog, caption card,
+   optional Try-it card, thumb bar). Sizes are CSS px; only the diagram scales. No mobile layout: below 900 px wide a
+   small banner (#deskhint, added by shell.js) says the course is best viewed on a desktop. Breadcrumb: Home › chapter (truncates first) › lesson title (never truncated). */
+.shell #top{display:flex;align-items:center;gap:2px;color:var(--fg);padding:0 4px 0 6px;border-bottom:1px solid var(--hair);background:var(--bg);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;box-sizing:border-box}
+.shell #top a{color:var(--fg);text-decoration:none;min-width:40px;height:40px;display:inline-grid;place-items:center;border-radius:12px;padding:0 6px;box-sizing:border-box;flex:none}
 .shell #top a:hover,.shell #top a:focus-visible{background:var(--hair)}
 .shell #top .trail{display:flex;align-items:center;min-width:0;overflow:hidden}
 .shell #top .crumb{display:flex;color:var(--mute);font-weight:500;min-width:0;flex:0 100 auto;margin:0 2px}
 .shell #top #chap{overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0 4px}
-.shell #top h1{font:700 16px/1.2 system-ui,sans-serif;margin:0 0 0 4px;flex:none}
+.shell #top h1{font:700 16px/1.2 system-ui,sans-serif;color:var(--fg);margin:0 0 0 4px;flex:none}
 .shell #top .sp{flex:1 0 4px}
 .shell #top #where{color:var(--mute)}
 .shell #top #close{font-size:20px}
 .shell :is(#chips,#steps){display:flex;align-items:center;gap:6px;margin:0;padding:0 10px;list-style:none;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
 .shell :is(#chips,#steps)::-webkit-scrollbar{display:none}
 .shell :is(#chips,#steps) li{flex:none}
-.shell :is(#chips,#steps) button{flex:none;height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:var(--chip);color:var(--fg2);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+.shell :is(#chips,#steps) button{flex:none;height:36px;min-width:40px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:var(--chip);color:var(--fg2);font:600 15px/1 system-ui,sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
 .shell :is(#chips,#steps) button small{color:var(--dim);font-size:15px}
+.shell :is(#chips,#steps) button:hover:not([aria-current]){border-color:#ffffff40;color:var(--fg)}
 .shell :is(#chips,#steps) button[aria-current]{border-color:var(--accent);color:#fff;background:#F4D3451a}
 .shell #cap{padding:12px 16px;background:var(--panel);border-top:1px solid var(--hair);overflow:hidden;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 .shell #cap[hidden]{display:none}
@@ -51,6 +51,17 @@
 .shell #cap .dots{display:flex;gap:5px}
 .shell #cap .dots i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
 .shell #cap .dots i.on{background:var(--fg)}
+/* beat progress bar (shell.js setProg): one segment per beat of the step; done beats full, the current beat fills with
+   the animation, later beats empty. Replaces the dots: once #prog exists the dots are hidden. */
+.shell #prog{display:flex;gap:6px;width:100%;max-width:560px;align-self:center;flex:none}
+.shell #prog button{position:relative;flex:1;min-width:0;height:18px;padding:0;margin:0;border:0;border-radius:4px;background:none;cursor:pointer}
+.shell #prog button::before,.shell #prog span{content:'';position:absolute;left:0;top:6px;height:6px;border-radius:3px}
+.shell #prog button::before{right:0;background:var(--edge);transition:background .15s}
+.shell #prog span{width:0;background:var(--accent)}
+.shell #prog button:hover:not(:disabled)::before{background:#ffffff45}
+.shell #prog button:disabled{cursor:default}
+.shell #prog button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell #cap:has(#prog) #dots{display:none}
 .shell :is(#bar,#nav){display:flex;gap:10px;align-items:center;padding:0 16px;background:var(--panel);box-sizing:border-box}
 .shell :is(#bar,#nav) button{flex:1;height:48px;min-width:44px;border:1px solid var(--edge);border-radius:16px;background:var(--raise);color:var(--fg);font:700 17px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .shell :is(#bar,#nav) :is(#play,#replay){flex:1.4;border-color:#F4D34599}
@@ -67,21 +78,24 @@
 .shell #cap .dots.end::after{content:'›';margin-left:2px;font:700 16px/8px system-ui,sans-serif;color:var(--step)}
 .shell :is(#bar,#nav).end #next{display:none}
 .shell :is(#bar,#nav).end button{white-space:nowrap}
+.shell :is(#bar,#nav) button:hover:not(:disabled){border-color:#ffffff40}
 .shell #nextlesson{flex:1.8;min-width:0;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 12px;border-radius:16px;background:var(--go);color:#10261f;text-decoration:none;box-sizing:border-box;touch-action:manipulation}
 .shell #nextlesson[hidden]{display:none}
 .shell #nextlesson b{font:700 17px/1.1 system-ui,sans-serif;white-space:nowrap}
 .shell #nextlesson small{max-width:100%;font:600 15px/1.1 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* narrow bar at the lesson end (shell.js adds .tight below 480 px): Back becomes "‹", the middle button keeps its label,
-   the next lesson gets the rest and its title may take two lines, so no title is cut */
-.shell :is(#bar,#nav).end.tight{gap:8px;padding-inline:8px}
-.shell :is(#bar,#nav).end.tight #back{flex:0 0 48px;padding:0;font-size:24px}
-.shell :is(#bar,#nav).end.tight :is(#play,#replay){flex:0 0 auto;padding:0 12px;white-space:nowrap}
-.shell .tight #nextlesson{flex:1 1 0;padding:0 8px;text-align:center}
-.shell .tight #nextlesson b{font-size:14px}
-.shell .tight #nextlesson small{font-size:14px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* Segmented view toggle for the top bar (tour: [ Overview | 🔍 Close up ]). Mark the active button with
+   aria-pressed="true" (or aria-selected / aria-current). 38 px tall, fits the 48 px top bar. */
+.seg{display:inline-flex;align-items:center;flex:none;height:38px;padding:3px;gap:2px;border:1px solid var(--edge);border-radius:999px;background:var(--chip);box-sizing:border-box}
+.seg button{height:30px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--fg2);font:600 15px/1 var(--font);white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.seg button:hover{background:var(--hair);color:var(--fg)}
+.seg button:is([aria-pressed=true],[aria-selected=true],[aria-current]){background:#F4D34526;color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* below 900 px wide: one small note, nothing else changes (shell.js adds the element) */
+#deskhint{display:none}
+@media (max-width:899.98px){#deskhint{display:block;position:fixed;z-index:1000;top:104px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:6px 14px;border-radius:999px;border:1px solid var(--edge);background:#1b2128e6;color:var(--fg2);font:600 14px/1.3 var(--font);text-align:center;pointer-events:none;box-sizing:border-box}}
 
-/* Laptop (shell.js deskZones sets #app.desk): the anatomy of lessons/attention.html. Step pills on their own row,
-   centered caption card under the picture, an optional Try-it card, a centered thumb bar. */
+/* Cinema layout (shell.js deskZones sets #app.desk): step tabs on their own row, the stage, then a centered bottom dock:
+   beat bar, caption card, optional Try-it card, thumb bar. */
 .shell .desk #chips{border-bottom:1px solid var(--hair);background:var(--bg)}
 .shell .desk #cap{background:none;border-top:1px solid var(--hair);padding:10px 16px 0;align-items:center;text-align:center;gap:6px}
 .shell .desk #cap .head{justify-content:center;gap:12px}
@@ -131,6 +145,3 @@
 .qz button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .qz .fb{flex-basis:100%;min-height:1.35em;margin:0;font-size:14px}
 @media (max-height:760px){.take ol{gap:4px 8px}.take ol>li{padding:4px 10px;line-height:1.3}}
-@media (max-height:500px){.take{gap:4px;padding:6px 14px}.take ol{gap:4px 8px}.take ol:has(>li:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.take ol>li{padding:3px 10px;line-height:1.25}}
-/* short screens (phone landscape): the question and its answers share a line */
-@media (max-height:500px){.qz>span:first-child{flex-basis:auto;font-weight:500}}

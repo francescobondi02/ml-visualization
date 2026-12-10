@@ -1,8 +1,8 @@
 'use strict';
-// Laptop layout for the canvas lessons (body.shell), the same anatomy as lessons/attention.html on a desktop:
-// top bar, step pills on their own row, the picture, a centered caption card, an optional Try-it card,
-// Back / Play / Next. Phones keep each lesson's own PORT / LAND zones.
-const deskOn = (W, H) => W > H && W >= 900 && H >= 600;
+// Desktop cinema layout for the canvas lessons (body.shell): top bar 48, step tabs 48, the stage, then a centered bottom
+// dock (beat bar #prog, caption card, optional Try-it card, Back / Play / Next). No mobile layout: every screen gets it,
+// and below 900 px wide a small banner (#deskhint) says the course is best viewed on a desktop.
+const deskOn = () => true;
 
 // Height of the caption card (#cap) at width w for the longest of says (CSS px), so the picture never jumps between beats.
 // The head is measured with the longest step name (from the step pills) and `beats` dots plus the "›" step marker, so a name
@@ -22,11 +22,11 @@ function capH(w, says, beats = 6) {
 function deskZones(W, H, says, hasTry) {
   const app = document.getElementById('app');
   app.classList.add('desk');
-  const cw = Math.min(720, W - 32), cx = (W - cw) / 2, bw = Math.min(560, W - 32), ch = capH(cw, says);
+  const cw = Math.min(760, W - 32), cx = (W - cw) / 2, bw = Math.min(560, W - 32), ch = capH(cw, says);
   const bar = [(W - bw) / 2, H - 60, bw, 48], tryZ = hasTry ? [cx, bar[1] - 68, cw, 56] : null;
   // capY: caption top with the Try-it card shown, and without it (the card's room then goes to the picture)
   const capY = [(tryZ ? tryZ[1] : bar[1]) - 12 - ch, bar[1] - 12 - ch];
-  return { W, H, desk: true, top: [0, 0, W, 48], chips: [0, 48, W, 52], stage: [0, 100, W, capY[1] - 108], picH: capY[0] - 108, capY, cap: [cx, capY[0], cw, ch], try: tryZ, bar };
+  return { W, H, desk: true, top: [0, 0, W, 48], chips: [0, 48, W, 48], stage: [0, 96, W, capY[1] - 104], picH: capY[0] - 104, capY, cap: [cx, capY[0], cw, ch], try: tryZ, bar };
 }
 // laptop: move the caption down when this beat has no Try-it card; returns how far the picture moves down
 function deskCap(L, tryOn) {
@@ -35,6 +35,7 @@ function deskCap(L, tryOn) {
   if (cap.style.top !== top) cap.style.top = top;
   return tryOn ? 0 : (L.capY[1] - L.capY[0]) / 2;
 }
+// kept for pages not yet ported: wraps #dots in .head .tail (map.html puts "Why?" after it); the cinema layout is always on
 function deskOff() {
   const $ = id => document.getElementById(id), dots = $('dots');
   if (dots && !dots.parentElement.classList.contains('tail')) {
@@ -48,7 +49,9 @@ function deskOff() {
 // Reads only the DOM each lesson already draws (step pills with aria-current, #dots .on, the middle button's label:
 // "❚❚ Pause" / "▶ Play" = the beat is running); lessons need no code for it.
 // The end link says "Next lesson" unless the thumb bar sets another label: <nav id="bar" data-end="Start lesson">.
-// It also keeps the current step pill scrolled into view (deep links on phones, where the pills scroll sideways).
+// Beats come from #prog (setProg: data-beat / data-n) when the page has one, else from #dots.
+// It also keeps the current step pill scrolled into view (deep links, when the tabs overflow sideways).
+let kindsUp = () => {};
 function nextKinds() {
   const $ = id => document.getElementById(id), nx = $('next'), dots = $('dots'), pills = $('chips') || $('steps');
   if (!nx || $('nextlesson') || typeof TOPICS === 'undefined') return;
@@ -58,7 +61,7 @@ function nextKinds() {
   go.innerHTML = next ? `<b>${endLabel} ›</b><small>${next.title}</small>` : '<b>All lessons ›</b><small>Course map</small>';
   go.setAttribute('aria-label', next ? endLabel + ': ' + next.title : 'All lessons: back to the course map');
   nx.after(go);
-  const set = (o, k, v) => { if (o[k] !== v) o[k] = v; }, bar = nx.parentElement, back = $('back'), backText = back?.textContent, mid = nx.previousElementSibling;
+  const set = (o, k, v) => { if (o[k] !== v) o[k] = v; }, bar = nx.parentElement, back = $('back'), mid = nx.previousElementSibling;
   let shown = null; // the pill last scrolled into view
   const showPill = p => { // center the current pill in its sideways-scrolling row
     if (!p || !pills.clientWidth) return; const r = p.getBoundingClientRect(), pr = pills.getBoundingClientRect();
@@ -66,20 +69,18 @@ function nextKinds() {
   };
   if (back && !back.hasAttribute('aria-label')) back.setAttribute('aria-label', 'Back');
   const up = () => {
-    const ds = dots ? [...dots.children] : [], ps = pills ? [...pills.querySelectorAll('button')] : [], at = ps.findIndex(p => p.hasAttribute('aria-current'));
-    const lastBeat = ds.findIndex(d => d.classList.contains('on')) === ds.length - 1, end = lastBeat && at === ps.length - 1 || !ps.length && nx.disabled;
+    const ds = dots ? [...dots.children] : [], ps = pills ? [...pills.querySelectorAll('button')] : [], at = ps.findIndex(p => p.hasAttribute('aria-current')), pg = $('prog');
+    const lastBeat = pg ? +pg.dataset.beat === +pg.dataset.n - 1 : ds.findIndex(d => d.classList.contains('on')) === ds.length - 1, end = lastBeat && at === ps.length - 1 || !ps.length && nx.disabled;
     const run = !!mid && /❚❚|▶/.test(mid.textContent), step = lastBeat && !end && !run, to = step && ps[at + 1];
     bar.classList.toggle('end', end); set(go, 'hidden', !end);
-    const tight = bar.clientWidth < 480; bar.classList.toggle('tight', tight); // phones: at the end Back shrinks to "‹" and the lesson title may take two lines
-    if (back) set(back, 'textContent', end && tight ? '‹' : backText);
     nx.classList.toggle('step', step); nx.classList.toggle('fin', run); set(nx, 'textContent', run ? 'Finish beat ›' : step ? 'Next step ›' : 'Next ›');
     const label = run ? 'Finish beat' : step ? 'Next step' + (to ? ': ' + to.textContent.trim() : '') : 'Next beat';
     if (nx.getAttribute('aria-label') !== label) nx.setAttribute('aria-label', label);
-    ps.forEach(p => p.classList.toggle('up', p === to)); dots?.classList.toggle('end', step && ds.length > 1);
+    ps.forEach(p => p.classList.toggle('up', p === to)); dots?.classList.toggle('end', !pg && step && ds.length > 1);
     if (ps[at] !== shown) showPill(ps[at]);
   };
   const mo = new MutationObserver(up), watch = { attributes: true, attributeFilter: ['disabled', 'aria-current', 'class'], childList: true, subtree: true };
-  [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); if (mid) mo.observe(mid, { childList: true, characterData: true, subtree: true }); new ResizeObserver(up).observe(bar); up();
+  [nx, dots, pills].forEach(e => e && mo.observe(e, watch)); if (mid) mo.observe(mid, { childList: true, characterData: true, subtree: true }); new ResizeObserver(up).observe(bar); kindsUp = up; up();
   if (pills) new ResizeObserver(() => showPill(pills.querySelector('button[aria-current]'))).observe(pills); // after the layout sizes the row
 }
 // Controls spec: the middle button's label for each state of the current beat. Lessons call setMid(btn, state):
@@ -91,5 +92,29 @@ function setMid(btn, state) {
   if (btn.textContent !== text) btn.textContent = text;
   btn.disabled = s === 'static'; btn.dataset.state = s;
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nextKinds); else queueMicrotask(nextKinds);
+// Beat progress bar above the caption (replaces #dots): n segments for the current step's beats. Beats before `beat` are
+// full, beat `beat` is p (0..1) full, later beats empty. Call it every frame while a beat plays (cheap: only changed
+// widths are written). onJump(i), if given, makes the segments clickable. Creates #prog as the first child of #cap.
+function setProg(n, beat, p = 0, onJump) {
+  let g = document.getElementById('prog');
+  if (!g) {
+    g = Object.assign(document.createElement('div'), { id: 'prog' }); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Beats');
+    document.getElementById('cap').prepend(g);
+  }
+  if (g.children.length !== n) g.innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" aria-label="Beat ${i + 1} of ${n}"><span></span></button>`).join('');
+  g.onclick = onJump ? e => { const b = e.target.closest('#prog button'); if (b) onJump([...g.children].indexOf(b)); } : null;
+  const f = Math.min(1, Math.max(0, +p || 0));
+  [...g.children].forEach((b, i) => {
+    const w = (i < beat ? 100 : i === beat ? f * 100 : 0) + '%', s = b.firstChild;
+    if (s.style.width !== w) s.style.width = w;
+    if (b.disabled !== !onJump) b.disabled = !onJump;
+    b.toggleAttribute('aria-current', i === beat);
+  });
+  if (g.dataset.beat !== String(beat) || g.dataset.n !== String(n)) { g.dataset.beat = beat; g.dataset.n = n; kindsUp(); }
+}
+function shellInit() {
+  if (!document.getElementById('deskhint')) document.body.insertAdjacentHTML('beforeend', '<div id="deskhint" role="note">Best viewed on a desktop or laptop screen</div>');
+  nextKinds();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', shellInit); else queueMicrotask(shellInit);
 // toyLabel() lives in draw.js (shared with the tour).
