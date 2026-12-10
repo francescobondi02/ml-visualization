@@ -24,8 +24,7 @@ Laptop (`deskOn`: landscape, ≥ 900x600; `shell.js deskZones` gives the zones):
 ├ caption card (≤ 720 wide, centered)                         │
 │   STEP 5/10 · MASK ●○○                                      │
 │   One short sentence, keywords colored.                     │
-│ [Try it card, optional]                                     │
-│ ▸ Why? · math   (worked numbers, honesty notes, collapsed)  │
+│ [Try it card / actions row, optional]                       │
 └ thumb bar (≤ 560 wide): [‹ Back] [▶ Play / ↺ Replay] [Next ›]┘
 ```
 
@@ -34,30 +33,25 @@ also on deep links), stage, caption card (head, sentence), thumb bar 84 at the b
 - Phone portrait: the card is as tall as the page's tallest beat: caption (and any live slider caption) **plus that beat's
   controls** (slider, guess buttons, picker and its readout). Measure with `capH(w, says, beats)`; add the control row per
   beat (`lessons/rope.html`, `gqa.html` `portCap()`). No fixed card heights (no 212 / 276 constants). The rest goes to the picture.
-- `capH()` measures the head with the longest step name, the most beats' dots plus the "›" step marker, and the Why?
-  toggle, so a wrapping name never pushes the card. Stable per page: the outer card never moves between beats or steps.
+- `capH()` measures the head with the longest step name and the most beats' dots plus the "›" step marker, so a wrapping
+  name never pushes the card. Stable per page: the outer card never moves between beats or steps.
 - Laptop: `deskZones` sizes the card the same way (per page). Only the Try-it card may come and go: `deskCap()` then
   moves the caption by that card's height (picture recentres); nothing else resizes.
 - Phone landscape: a fixed right column (caption over thumb bar); the caption scrolls inside its column if ever needed.
 Phone landscape: pills move into the top bar, stage left, caption + thumb bar right (see multihead `layout()`).
 
-"Why? · math" on phones, one pattern on every page: a toggle in the caption head, right after the beat dots
-(`shell.js deskOff()` puts `#why` there; the label is "Why?" on narrow and landscape screens). It opens a box above the
-card, over the bottom of the picture (landscape: left of the card, over the picture), and closes with the same toggle.
-It is not modal. The worked numbers never sit in the card itself; controls a beat needs (slider, guess buttons) do.
-
 Fixed rules:
 - Top bar: `Home › chapter › Title`, plain links (no outlined pill). Chapter truncates first; the title never does.
 - Progress = step pills + beat dots in the caption head. No progress bars.
-- Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4". A name too long for one line with the dots and Why? takes
-  the whole line; dots and Why? wrap onto a second line (`ui.css` `.head` wraps). Never ellipsize a name that fits a line.
+- Caption head: `STEP n/N · NAME` + dots. Never "BEAT 1 OF 4". A name too long for one line with the dots takes the whole
+  line; dots wrap onto a second line (`ui.css` `.head` wraps). Never ellipsize a name that fits a line.
 - Thumb bar: exactly three buttons, in this order: `‹ Back` · middle (`❚❚ Pause` / `▶ Play` / `↺ Replay`) · `Next ›`.
   `shell.js` turns Next into neutral `Finish beat ›` while the beat plays or is paused, blue `Next step ›` on a finished
   last beat, and, at the end, the teal `Next lesson ›` link (another label: `<nav id="bar" data-end="Start lesson">`, as
   the tour; after the last lesson: `All lessons ›`). Under 480 px the end bar shows Back as an icon-only `‹` (aria-label
   "Back"). No other buttons in the bar.
-- Extra actions (Focus, deeper-lesson link, Generate) go in the "Why? · math" row on laptop and as the last line of the
-  caption card on phone. Never in the thumb bar.
+- Extra actions (Close up, deeper-lesson link, Generate) go in an actions row aligned with the thumb bar on laptop and as
+  the last line of the caption card on phone. Never in the thumb bar.
 
 ### The tour (map.html) on this anatomy
 

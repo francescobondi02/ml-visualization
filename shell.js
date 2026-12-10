@@ -1,16 +1,9 @@
 'use strict';
 // Laptop layout for the canvas lessons (body.shell), the same anatomy as lessons/attention.html on a desktop:
 // top bar, step pills on their own row, the picture, a centered caption card, an optional Try-it card,
-// "Why? · math" (the worked numbers, collapsed), Back / Play / Next. Phones keep each lesson's own PORT / LAND zones.
+// Back / Play / Next. Phones keep each lesson's own PORT / LAND zones.
 const deskOn = (W, H) => W > H && W >= 900 && H >= 600;
 
-// "Why? · math": a <details id="why"> that holds the worked numbers (#formula). Laptop: its own zone under the caption card;
-// phones: a toggle in the caption head (deskOff). Both open above the card.
-function whyBox() {
-  let why = document.getElementById('why');
-  if (!why) { why = document.createElement('details'); why.id = 'why'; why.innerHTML = '<summary>Why?<span> · math</span></summary>'; }
-  why.append(document.getElementById('formula')); return why;
-}
 // Height of the caption card (#cap) at width w for the longest of says (CSS px), so the picture never jumps between beats.
 // The head is measured with the longest step name (from the step pills) and `beats` dots plus the "›" step marker, so a name
 // that wraps onto its own line keeps its room. beats: the most beats of any step.
@@ -21,36 +14,33 @@ function capH(w, says, beats = 6) {
   name.textContent = long ? `Step ${pills.length}/${pills.length} · ${long}` : oldName || 'Step';
   const dots = document.getElementById('dots'), oldDots = dots?.innerHTML, oldEnd = dots?.className;
   if (dots) { dots.innerHTML = '<i></i>'.repeat(beats); dots.classList.add('end'); }
-  const f = document.getElementById('formula'), oldF = f?.innerHTML; if (f && !oldF) f.textContent = '·'; // phones: room for the "Why?" toggle
   cap.hidden = false; Object.assign(cap.style, { width: w + 'px', height: 'auto', visibility: 'hidden' });
   let h = 0; for (const s of says) { say.innerHTML = s; h = Math.max(h, Math.ceil(cap.getBoundingClientRect().height)); }
-  say.innerHTML = old; name.textContent = oldName; if (dots) { dots.innerHTML = oldDots; dots.className = oldEnd; } if (f && !oldF) f.innerHTML = oldF; cap.hidden = hid; cap.style.visibility = vis; return h;
+  say.innerHTML = old; name.textContent = oldName; if (dots) { dots.innerHTML = oldDots; dots.className = oldEnd; } cap.hidden = hid; cap.style.visibility = vis; return h;
 }
 // Zones in CSS px. says: every caption of the lesson; the card is as tall as the longest, so the picture never jumps.
 function deskZones(W, H, says, hasTry) {
-  const app = document.getElementById('app'), why = whyBox();
-  why.className = 'zone'; app.append(why);
+  const app = document.getElementById('app');
   app.classList.add('desk');
   const cw = Math.min(720, W - 32), cx = (W - cw) / 2, bw = Math.min(560, W - 32), ch = capH(cw, says);
-  const bar = [(W - bw) / 2, H - 60, bw, 48], whyZ = [cx, H - 96, cw, 32], tryZ = hasTry ? [cx, whyZ[1] - 64, cw, 56] : null;
+  const bar = [(W - bw) / 2, H - 60, bw, 48], tryZ = hasTry ? [cx, bar[1] - 68, cw, 56] : null;
   // capY: caption top with the Try-it card shown, and without it (the card's room then goes to the picture)
-  const capY = [(tryZ ? tryZ[1] : whyZ[1]) - 8 - ch, whyZ[1] - 8 - ch];
-  why.style.setProperty('--up', whyZ[1] + whyZ[3] - capY[0] + 6 + 'px'); // "Why? · math" opens above the caption, not over it
-  return { W, H, desk: true, top: [0, 0, W, 48], chips: [0, 48, W, 52], stage: [0, 100, W, capY[1] - 108], picH: capY[0] - 108, capY, cap: [cx, capY[0], cw, ch], try: tryZ, why: whyZ, bar };
+  const capY = [(tryZ ? tryZ[1] : bar[1]) - 12 - ch, bar[1] - 12 - ch];
+  return { W, H, desk: true, top: [0, 0, W, 48], chips: [0, 48, W, 52], stage: [0, 100, W, capY[1] - 108], picH: capY[0] - 108, capY, cap: [cx, capY[0], cw, ch], try: tryZ, bar };
 }
-// laptop: put the caption right above "Why?" when this beat has no Try-it card; returns how far the picture moves down
+// laptop: move the caption down when this beat has no Try-it card; returns how far the picture moves down
 function deskCap(L, tryOn) {
   if (!L || !L.desk || !L.try) return 0;
   const cap = document.getElementById('cap'), top = L.capY[tryOn ? 0 : 1] + 'px';
-  if (cap.style.top !== top) { cap.style.top = top; document.getElementById('why').style.setProperty('--up', L.why[1] + L.why[3] - L.capY[tryOn ? 0 : 1] + 6 + 'px'); }
+  if (cap.style.top !== top) cap.style.top = top;
   return tryOn ? 0 : (L.capY[1] - L.capY[0]) / 2;
 }
-// phone layout: "Why? · math" becomes a toggle in the caption head, after the beat dots; it opens above the card
 function deskOff() {
-  const $ = id => document.getElementById(id), why = whyBox();
-  let tail = $('dots').parentElement; // dots + Why? as one unit, so a wrapping head moves them to the next line together
-  if (!tail.classList.contains('tail')) { tail = document.createElement('span'); tail.className = 'tail'; $('dots').before(tail); tail.append($('dots')); }
-  why.className = ''; why.removeAttribute('style'); tail.append(why); $('app').classList.remove('desk');
+  const $ = id => document.getElementById(id), dots = $('dots');
+  if (dots && !dots.parentElement.classList.contains('tail')) {
+    const tail = document.createElement('span'); tail.className = 'tail'; dots.before(tail); tail.append(dots);
+  }
+  $('app').classList.remove('desk');
 }
 // Thumb bar "Next" names what it does: "Finish beat ›" (neutral) while the beat plays or is paused, since one press only
 // shows the beat's end; then "Next ›" (beat: the picture continues), "Next step ›" (blue, like the dashed step

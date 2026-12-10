@@ -294,7 +294,6 @@ body.ph #chal summary{display:flex;align-items:center;min-height:44px}
 <div id="dock">
   <p id="cap" class="say"></p>
   <div id="try"></div>
-  <details id="mathd"><summary>Why?<span> · math</span></summary><div class="sheet"><div id="mathb"></div></div></details>
   <div id="nav"><button id="back">‹ Back</button><button id="replay">▶ Play</button><button id="next">Next ›</button></div>
   <button id="reset0" class="link" hidden>Reset to the original sentence</button>
 </div>
@@ -410,7 +409,7 @@ function layout() {
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   PHONE = Math.min(VW, VH) <= 500; const side = PHONE && VW > VH, bd = document.body.classList; // phone landscape: dock at the right, scene uses the width
   bd.toggle('ph', PHONE); bd.toggle('side', side);
-  placeWhy(); const dk = $('dock'), sd = side && mode === 'watch';
+  const dk = $('dock'), sd = side && mode === 'watch';
   $('cap').style.minHeight = PHONE && !side && !EMBED ? Math.max(0, capMax(STEPS[step].id === 'multihead') - $('try').offsetHeight) + 'px' : ''; // phone portrait: caption + Try it as tall as the tallest of any beat (STYLE.md 1), so the caption head and the picture never jump
   const th = $('top').offsetHeight; TB = sd ? 0 : th; H = sd ? VH : VH - dk.offsetHeight; SX = sd ? dk.getBoundingClientRect().left : VW; // the scene lives between the step bar and the dock, never under them; phone landscape: full height, bar and dock at the right
   if (EMBED) { TB = 0; H = VH; SX = VW; }
@@ -939,7 +938,7 @@ function tick(now) {
 }
 addEventListener('keydown', e => { // ← → and PageUp/PageDown move between steps, except inside controls that use those keys; PageUp/PageDown scroll Free play and Takeaways
   if (EMBED) return frameElement?.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true })); // keys belong to the tour's Focus view
-  if (e.key === 'Escape') { if (PHONE && $('mathd').open) $('mathd').open = false; return hidePop(); }
+  if (e.key === 'Escape') return hidePop();
   if (sheet) { // phones: Tab wraps inside the open sheet, no step keys behind it
     const f = [...sheet.querySelectorAll('button,a[href],input,select')].filter(x => x.getClientRects().length), a = document.activeElement;
     if (e.key === 'Tab' && (e.shiftKey ? a === f[0] || !f.includes(a) : a === f.at(-1) || !sheet.contains(a))) { e.preventDefault(); f.at(e.shiftKey ? -1 : 0)?.focus(); }
@@ -1315,18 +1314,13 @@ function mountTry(s) {
   }, kids = (s.ctl?.() || []).map(one);
   $('try').replaceChildren(...(kids.length ? [el('b', 'pill', 'Try it'), ...kids] : []));
 }
-const MATHD = $('mathd');
-function placeWhy() { // phones: "Why? · math" is a toggle in the caption head, after the dots; it opens above the dock (STYLE.md 1)
-  if (PHONE) $('cap').firstChild?.append(MATHD); else if (MATHD.parentElement !== $('dock')) $('dock').insertBefore(MATHD, $('nav'));
-}
 const DOTS = Object.assign(document.createElement('span'), { id: 'dots', className: 'dots' });
 function dockText() {
   const r = STEPS[step].row?.(), mk = STEPS[step].id === 'mask' && PS.mask;
   cmpFill();
   if (r != null) GD.c[0].forEach((e, j) => { const off = mk && j > r; GD.cl[j].textContent = TOK[j]; e.classList.toggle('m', off); e.style.background = valFill(R.Sc[r][j]); e.textContent = off ? '−∞' : fmtN(R.Sc[r][j]); });
   $('cap').innerHTML = `<span class="lead"><span>Step ${step + 1}/${STEPS.length} · ${STEPS[step].name}</span></span><span>${STEPS[step].cap?.() || ''}</span>`; linkTopics($('cap'));
-  const nb = beats().length + 1; DOTS.innerHTML = nb > 1 ? Array.from({ length: nb }, (_, k) => `<i class="${k === bx() ? 'on' : ''}"></i>`).join('') : '<i class="on"></i>'; $('cap').firstChild.append(DOTS); placeWhy(); // shell.js reads these dots for Next / Next step // captions may hold topic hooks (tokens come from the fixed vocabulary)
-  if (STEPS[step].math) $('mathb').innerHTML = STEPS[step].math(); // keep open math in sync with edits and Reset
+  const nb = beats().length + 1; DOTS.innerHTML = nb > 1 ? Array.from({ length: nb }, (_, k) => `<i class="${k === bx() ? 'on' : ''}"></i>`).join('') : '<i class="on"></i>'; $('cap').firstChild.append(DOTS); // shell.js reads these dots for Next / Next step
   dyn.forEach(([e, f]) => e.textContent = f());
   $('reset0').hidden = JSON.stringify(PS) === JSON.stringify(fresh());
   $('back').disabled = !step && !bx(); // Back also steps back through the beats of the first step
@@ -1338,7 +1332,7 @@ function go(k, atEnd) { // atEnd: arrive on the step's last beat, finished and s
   $('playp').hidden = s.id !== 'play'; $('takep').hidden = s.id !== 'takeaways';
   chips.forEach((b, i) => { i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('seen', i < k); });
   $('next').disabled = !nx; $('next').setAttribute('aria-label', nx ? `Next: ${nx.name}` : 'Next');
-  mountTry(s); $('mathd').open = false; $('mathd').hidden = !s.math; $('mathb').innerHTML = s.math?.() || '';
+  mountTry(s);
   t = s.ch ? atEnd ? s.ch[1] : s.ch[0] : 0; if (s.ch && still && !atEnd) t = beatEnd(); // reduced motion: each beat appears finished
   segN = bx(); dockText(); history.replaceState(null, '', '#step-' + s.id); setPlaying(!!s.ch && !still && !atEnd);
   CAPM.w = 0; layout(); if (!s.ch) $(s.id === 'play' ? 'playp' : 'takep').focus({ preventScroll: true }); $('sr').textContent = `Step ${k + 1} of ${STEPS.length}: ${s.name}. ${$('cap').lastChild?.textContent || ''}`;
@@ -1354,10 +1348,9 @@ $('next').onclick = () => { // during a beat: finish it (one press); when it is 
   if (still) { t = bnd()[bx() + 2]; dirty = true; return setPlaying(false); }
   setPlaying(true);
 };
-$('mathd').ontoggle = () => { if ($('mathd').open) hidePop(); };
 let downOut = false; // phones: a tap that starts outside the open sheet (on the dimmed, inert page) closes it and does nothing else
 document.addEventListener('pointerdown', e => downOut = !!sheet && !sheet.contains(e.target), true);
-document.addEventListener('click', () => { if (downOut) { downOut = false; $('mathd').open = false; hidePop(); } }, true);
+document.addEventListener('click', () => { if (downOut) { downOut = false; hidePop(); } }, true);
 $('reset0').onclick = () => { PS = fresh(); update(); };
 const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, ''); return Math.max(0, STEPS.findIndex(s => s.id === h)); }; // also old #play, #takeaways
 addEventListener('hashchange', () => go(fromHash()));

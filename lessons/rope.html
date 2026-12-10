@@ -55,7 +55,6 @@ a{color:inherit}
   <section id="cap" class="zone">
     <div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div>
     <p class="say" id="say" aria-live="polite"></p>
-    <div class="f" id="formula"></div>
     <div class="qz" id="qz" hidden><span><button>each arrow</button><button>the score</button><button>both</button></span><b id="qa" aria-live="polite"></b></div>
     <div class="qz" id="rq" hidden></div>
     <div id="try" hidden><label><span id="try-l"></span><input type="range" id="rng"><output id="try-v"></output></label><label id="sl2"><span>“sat” in slot</span><input type="range" id="rng2" min="0" max="12" step="1"><output id="try-v2"></output></label></div>
@@ -366,20 +365,17 @@ function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
   const desk = deskOn(vw, vh);
-  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); $('why').ontoggle = layout; } // laptop: sliders and the guess get the Try-it card
+  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); } // laptop: sliders and the guess get the Try-it card
   else { deskOff(); $('cap').append($('qz'), $('try')); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh, portCap(vw)); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); }
   app.classList.toggle('land', !!L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
   const [x, y, w] = L.stage, [w1, h1] = L.desk ? [770, 440] : L.land ? [770, 514] : [390, 530]; // STYLE.md 4
-  let h = L.picH ?? L.stage[3];
-  // laptop: an open "Why? · math" drawer sits above the caption; the picture shrinks to end above it, so ruler and readouts stay visible
-  whyFit = desk && $('why').open && $('formula').textContent !== '';
-  if (whyFit) h = Math.max(h1, Math.min(L.stage[3], L.capY[bt().try || bt().quiz ? 0 : 1] - 6 - $('formula').offsetHeight - 8 - y));
+  const h = L.picH ?? L.stage[3];
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
   OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
   // takeaways (STYLE.md 8): from under the pills to above the thumb bar (phone landscape: the picture's zone); the caption card goes
   L.recap = L.land ? [x, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y];
   L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'recap', 'cap', 'bar', ...desk ? ['try', 'why', 'qz'] : []]) { const [x, y, w, h] = L[z === 'qz' ? 'try' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  for (const z of ['top', 'chips', 'recap', 'cap', 'bar', ...desk ? ['try', 'qz'] : []]) { const [x, y, w, h] = L[z === 'qz' ? 'try' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   { const [x, y, w, h] = L.canvas; Object.assign(cv.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   topChips(!!L.land, L.W);
   DPR = devicePixelRatio || 1;
@@ -402,13 +398,12 @@ function render() {
   // calm: 1 while the beat's moving quantity rests on a whole number, 0 while it moves; readouts fade with it and show the resting value
   NUM.calm = 1;
   if (b.v && ov == null && !RM.matches && p < 1) { const f = u => b.v(clamp(u)), v = f(t); NUM.calm = clamp(1 - Math.abs(v - Math.round(v)) / .06) * clamp(1 - Math.abs(f(t + .01) - f(t - .01)) / .02 / 3); }
-  { const dy = deskCap(L, !!(b.try || b.quiz)); OY = OY0 + (whyFit ? 0 : dy); }
+  { const dy = deskCap(L, !!(b.try || b.quiz)); OY = OY0 + dy; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
   const hd = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, L.desk ? L.stage[2] / 2 : 16, 22, INK.T.title, C.fg, { align: L.desk ? 'center' : 'left', weight: 700, kind: 'title' }); // STYLE.md 2: titles white // laptop: centered over the picture
   if (s.scene !== 'recap' && !b.plain) toyLabel(ctx, DPR, texts);
   ctx.save(); ctx.beginPath(); ctx.rect(0, MAIN[1] - 6, L.stage[2], L.stage[3]); ctx.clip(); SCENES[s.scene](beat, t); ctx.restore();
-  const f = b.f(); if (f !== shownF) { $('formula').innerHTML = shownF = f; if (L.desk && $('why').open) layout(); }
 }
 function setCaption() {
   const s = st(), b = bt(), say = ov != null && s.live ? s.live() : b.say();

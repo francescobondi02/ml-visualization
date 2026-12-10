@@ -54,7 +54,7 @@ a,button{cursor:pointer}
     <li><span><b>MQA</b>, <b>GQA</b>: every <b class="k-q">query head</b> stays; fewer <b class="k-k">K</b>/<b class="k-v">V</b> heads. Llama 2 70B: 64 query, 8 KV.</span></li>
     <li><span>In the <a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>'s tests (summarization, translation, QA), GQA scored close to MHA and decoded nearly as fast as MQA.</span></li>
   </ol><figure class="fig"><div id="cmp"></div><figcaption id="cmpnote">Stored numbers, toy: 5 tokens, 1 layer, 3 per K or V</figcaption></figure><nav class="nav" id="tnav"></nav></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div><div id="act"></div></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div id="act"></div></section>
   <div id="try" class="zone" hidden></div>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -172,7 +172,7 @@ function layout() {
   OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
   L.take = L.land ? [0, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y]; // phone landscape: the picture's zone, beside the thumb bar
   L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', ...desk ? ['try', 'why'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', ...desk ? ['try'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   app.classList.toggle('land', !!L.land);
   topChips(L.land, L.W);
   DPR = devicePixelRatio || 1;
@@ -323,7 +323,7 @@ function setCaption(old = false) {
   $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say;
   const desk = app.classList.contains('desk'), act = f.b.pick || f.b.quiz; $('try').hidden = !(desk && act);
-  $('formula').innerHTML = b.f || ''; $('act').innerHTML = ''; // phones: controls in the card, worked numbers in "Why?"
+  $('act').innerHTML = ''; // phones: controls in the card
   if (f.b.pick) {
     $(desk ? 'try' : 'act').innerHTML = ACT.pick;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (+b.dataset.g === slVal) return; slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });

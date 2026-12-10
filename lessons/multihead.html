@@ -44,7 +44,7 @@ a{cursor:pointer}
   </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span class="fb" id="qres" aria-live="polite"></span></div>
   <figure class="fig" id="minis" hidden></figure>
   <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span class="fb" id="qres2" aria-live="polite"></span></div></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div class="f" id="formula"></div></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
@@ -116,7 +116,7 @@ function layout() { // the shell in CSS px; only the diagram scales (S), inside 
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
   OX = desk ? (w - SW * S) / 2 : 0; OY = desk ? (h - SH * S) / 2 : 0;
   if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot', ...desk ? ['why'] : []]) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot']) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   // takeaways (STYLE.md 8): one top-anchored scroll region from under the pills to above the thumb bar; the caption card goes
   // (phone landscape: the picture's zone, beside the thumb bar)
   Object.assign($('take').style, { left: 0, top: y + 'px', width: (land && !desk ? w : W) + 'px', height: (land && !desk ? h : L.bar[1] - (desk ? 8 : 0) - y) + 'px' });
@@ -444,7 +444,7 @@ function setCaption() {
   const st = STEPS[step], b = cur(), pl = $('play'), done = p >= 1;
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${st.name}`;
   $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
-  $('say').innerHTML = b.say(); $('formula').innerHTML = b.f();
+  $('say').innerHTML = b.say();
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = atEnd(); // shell.js names Next (beat / step) and swaps in "Next lesson" at the end
   setMid(pl, still() ? 'static' : playing ? 'playing' : done ? 'done' : 'paused'); // shell.js: one label per state in every lesson
