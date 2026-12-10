@@ -20,10 +20,6 @@ a,button{cursor:pointer}
 #cmp div{background:#ffffff08;border-radius:10px;padding:6px 4px;text-align:center;font:600 14px/1.3 system-ui,sans-serif;color:#c9ced4}
 #cmp b{display:block;color:#ececec;font-size:15px}
 #cmp svg{display:block;width:100%;height:38px}
-#act:empty{display:none}
-#act nav{display:flex;flex-wrap:wrap;gap:8px;margin:0}
-.land #take .nav,.land #cmpnote{display:none}
-#act nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;color:var(--fg);text-decoration:none;font:600 15px/1.2 system-ui,sans-serif}
 #app.recap #stage{visibility:hidden}
 #formula a{color:var(--accent)}
 .unr{color:#8a929c;font-weight:400;white-space:nowrap}
@@ -34,8 +30,8 @@ a,button{cursor:pointer}
 .pick{display:flex;align-items:center;gap:6px;font-weight:700;color:#ececec}
 .pick button{min-width:52px;height:44px;padding:0 6px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #ffffff26;border-radius:12px;background:#1b2128;color:#ececec;font:700 16px/1 system-ui,sans-serif;touch-action:manipulation}
 .pick button[aria-pressed=true]{border-color:#F4D345;color:#F4D345;background:#F4D3451a}
-#app.desk .pick{white-space:nowrap}
-#app.desk #gout{text-wrap:balance}
+.pick{white-space:nowrap}
+#gout{text-wrap:balance}
 
 .pick button small{font:600 14px/1 system-ui,sans-serif;color:#9aa3ad}
 .pick button[aria-pressed=true] small{color:#F4D345}
@@ -54,7 +50,7 @@ a,button{cursor:pointer}
     <li><span><b>MQA</b>, <b>GQA</b>: every <b class="k-q">query head</b> stays; fewer <b class="k-k">K</b>/<b class="k-v">V</b> heads. Llama 2 70B: 64 query, 8 KV.</span></li>
     <li><span>In the <a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>'s tests (summarization, translation, QA), GQA scored close to MHA and decoded nearly as fast as MQA.</span></li>
   </ol><figure class="fig"><div id="cmp"></div><figcaption id="cmpnote">Stored numbers, toy: 5 tokens, 1 layer, 3 per K or V</figcaption></figure><nav class="nav" id="tnav"></nav></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p><div id="act"></div></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
   <div id="try" class="zone" hidden></div>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -141,40 +137,20 @@ const lerpG = (A, B, u) => typeof A === 'number' ? lerp(A, B, u) : Array.isArray
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 
-// ---------- layout: fixed logical zones, scaled uniformly; phones use their own width (scale 1) so text keeps its size ----------
-// the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size
-const PORT = (W, H, ch) => ({ W, H, land: 0, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] });
-// phone portrait: the card is as tall as its tallest beat, caption plus that beat's controls (#act), never a fixed size
-function portCap(W) {
-  const act = $('act'), old = act.innerHTML; let h = 0;
-  const outs = { pick: `5 tokens × <b>8 KV</b> × 2 (K, V) × 3 = <b>240</b> numbers <span class="unr">was 120</span>`, quiz: `Not 120: <b>30</b> numbers <span class="unr">was 60</span>. Half the KV heads, half the shelf.` }; // the longest readouts
-  for (const f of FLAT) if (f.si < STEPS.length - 1) { const k = f.b.pick ? 'pick' : f.b.quiz ? 'quiz' : '';
-    act.innerHTML = k ? ACT[k] : ''; if (k) $('gout').innerHTML = outs[k]; h = Math.max(h, capH(W, [f.b.say], Math.max(...STEPS.map(s => s.beats.length)))); }
-  act.innerHTML = old; return h;
-}
-const LAND = (W, H) => ({ W, H, land: 1, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 132], bar: [W - 340, H - 84, 340, 84] });
-let L, S = 1, DPR = 1, MAIN, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside a wider laptop stage
-// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
-function topChips(land, W) {
-  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
-  if (!land || !e) return;
-  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
-  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
-}
+// ---------- layout: the desktop shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
+let L, S = 1, DPR = 1, MAIN, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside the wider stage
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  const desk = deskOn(vw, vh);
-  if (desk) L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true); else { deskOff(); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh, portCap(vw)); }
+  prog(); // #prog is part of the caption card that deskZones measures
+  L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true);
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = L.desk ? [770, 440] : L.land ? [770, 514] : [390, 530]; // STYLE.md 4: logical frame, scaled up
+  const [, y, w] = L.stage, h = L.picH, [w1, h1] = [770, 440]; // STYLE.md 4: logical frame, scaled up
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
-  OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
-  L.take = L.land ? [0, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y]; // phone landscape: the picture's zone, beside the thumb bar
-  L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', ...desk ? ['try'] : []]) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  app.classList.toggle('land', !!L.land);
-  topChips(L.land, L.W);
+  OX = (w - sw * S) / 2; OY0 = (h - sh * S) / 2;
+  L.take = [0, y, vw, L.bar[1] - 8 - y];
+  L.canvas = L.stage; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', 'try']) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
   MAIN = [12, 60, sw - 24, sh - 66];
@@ -188,7 +164,7 @@ function geo(X) {
   const r = Math.min(st * .36, 15), bwK = Math.min(st * .78, 36), bhK = Math.min(bwK * .6, 22), kvH = 2 * bhK + 2;
   const lw = 40, hdr = 20, cnt = 46, fixed = 2 * r + kvH + hdr + cnt, c = Math.max(4, Math.min(18, (bw - lw - 6) / 16.5, (bh - fixed - 40) / 5));
   const free = bh - fixed - 5 * c, qy = by + r, kvY = qy + r + free * .55, shY = kvY + kvH + free * .45 + hdr, cx = bx + bw / 2;
-  const x0 = app.classList.contains('desk') ? Math.max(bx + lw, cx - 8 * c - 2) : bx + lw; // laptop: the full-size (MHA) shelf sits centered
+  const x0 = Math.max(bx + lw, cx - 8 * c - 2); // the full-size (MHA) shelf sits centered
   const q = Array.from({ length: NH }, (_, i) => ({ x: X.one ? cx : bx + (i + .5) * st, y: qy }));
   const members = (i, gg) => q.filter((_, j) => grp(j, gg) === grp(i, gg));
   const kv = q.map((_, i) => { const x = members(i, g).reduce((s, m) => s + m.x, 0) / members(i, g).length - bwK / 2; return { kx: x, ky: kvY, vx: x, vy: kvY + bhK + 2 }; });
@@ -284,7 +260,10 @@ function scene() { // the scalars, the main geometry and the cache count at the 
   const capOld = (toR || frR) && u < .5; // the caption swaps with the heading, once the old picture is gone
   return { s, G, la, n, capOld, hA: [toR ? 1 - at('tok') : 1 - 2 * uh, 2 * uh - 1] };
 }
+// beat bar: done beats full, this one fills with p; a click shows that beat of this step, finished and still
+const prog = () => { const f = fl(); setProg(STEPS[f.si].beats.length, f.bi, still() ? 1 : p, i => go(cur - f.bi + i, 1)); };
 function render() {
+  prog();
   if (!MAIN) return;
   const { s, G, la, n, hA, capOld } = scene(), f = fl(), W = L.stage[2];
   if (capOld !== capShown) setCaption(capOld);
@@ -306,30 +285,28 @@ const NAMES = { 1: 'MQA', 2: 'GQA', 4: 'GQA', 8: 'MHA' }, SHARE = { 1: 'all 8 qu
 function pickOut() {
   const g = slVal, was = slPrev !== g ? ` <span class="unr">was ${5 * slPrev * 2 * DK}</span>` : '';
   document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g));
-  $('gout').innerHTML = `${app.classList.contains('desk') ? SHARE[g] + '<br>' : ''}5 tokens × <b>${g} KV</b> × 2 (K, V) × 3 = <b>${5 * g * 2 * DK}</b> numbers${was}`;
+  $('gout').innerHTML = `${SHARE[g]}<br>5 tokens × <b>${g} KV</b> × 2 (K, V) × 3 = <b>${5 * g * 2 * DK}</b> numbers${was}`;
 }
 function quizOut(pick) {
   const ok = pick === 30;
   $('gout').innerHTML = pick == null ? '' : `${ok ? 'Yes' : `Not ${pick}`}: <b>30</b> numbers <span class="unr">was 60</span>. Half the KV heads, half the shelf.`;
   document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === pick));
 }
-// the beat's controls: on phones in the caption card (#act), on laptops in the Try-it card
+// the beat's controls, in the Try-it card
 const ACT = { pick: `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`,
   quiz: `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>` };
 let capShown = false;
 function setCaption(old = false) {
   const f = fl(), st = STEPS[f.si], b = old ? FLAT[cur - 1].b : f.b; capShown = old;
   $('beatname').textContent = `Step ${f.si + 1}/${STEPS.length} · ${st.name}`;
-  $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === f.bi ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say;
-  const desk = app.classList.contains('desk'), act = f.b.pick || f.b.quiz; $('try').hidden = !(desk && act);
-  $('act').innerHTML = ''; // phones: controls in the card
+  $('try').hidden = !(f.b.pick || f.b.quiz);
   if (f.b.pick) {
-    $(desk ? 'try' : 'act').innerHTML = ACT.pick;
+    $('try').innerHTML = ACT.pick;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (+b.dataset.g === slVal) return; slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
     pickOut();
   } else if (f.b.quiz) {
-    $(desk ? 'try' : 'act').innerHTML = ACT.quiz;
+    $('try').innerHTML = ACT.quiz;
     document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (slVal === 1) return quizOut(+b.dataset.a); slPrev = 2; slVal = 1; slT0 = performance.now(); playing = false; setPlay(); quizOut(+b.dataset.a); kick(); });
   }
   $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;

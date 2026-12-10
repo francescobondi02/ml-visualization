@@ -31,8 +31,6 @@ a{color:inherit}
 .desk #qz b{min-height:0}
 .desk #qz b:empty{display:none}
 .desk #qz[hidden]{display:none}
-/* phone: controls sit at the bottom of the caption card, so a wrapping line above never moves them */
-#app:not(.desk) #cap :is(#try,#qz){position:absolute;left:16px;right:16px;bottom:10px;margin:0}
 
 #rq:not([hidden]){display:block}
 #rq p{margin:0 0 6px}
@@ -53,7 +51,7 @@ a{color:inherit}
   <canvas id="stage" class="zone" aria-label="Arrows that rotate with position. Swipe for next or previous beat."></canvas>
   <section id="recap" class="zone take" aria-label="Takeaways" hidden></section>
   <section id="cap" class="zone">
-    <div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div>
+    <div class="head"><span id="beatname"></span></div>
     <p class="say" id="say" aria-live="polite"></p>
     <div class="qz" id="qz" hidden><span><button>each arrow</button><button>the score</button><button>both</button></span><b id="qa" aria-live="polite"></b></div>
     <div class="qz" id="rq" hidden></div>
@@ -285,7 +283,7 @@ function strip(t) {
 // Each beat: caption, worked numbers, stage heading, and v(t): the beat's moving quantity (the beat's slider can take it over).
 // Steps with a slider give `live`: the caption while the slider drives the picture, built from the drawn values.
 const pairF = () => { const [f, s] = NUM.cos || [1, 1], c = v => B(v >= 0 ? 'k-pos' : 'k-neg', fmt(v)), ok = fmt(r2(f) + r2(s)) === fmt(f + s);
-  return `fast: cos(Δ) = ${c(f)} · slow: cos(0.1 Δ) = ${c(s)}${L.desk ? `<br>these 2 unit pairs add into the score: ${c(f)} + ${c(s)} ${ok ? '=' : '≈'} ${fmt(f + s)}` : ''}`; };
+  return `fast: cos(Δ) = ${c(f)} · slow: cos(0.1 Δ) = ${c(s)}<br>these 2 unit pairs add into the score: ${c(f)} + ${c(s)} ${ok ? '=' : '≈'} ${fmt(f + s)}`; };
 const S42 = dot2(rot(Q, M0), rot(K, N0)); // the score of “the” in slot 4 and “sat” in slot 2
 const RMAT = `R(mθ) = [cos mθ  −sin mθ ; sin mθ  cos mθ]`;
 // a slot or gap is a whole number: name it only at whole-number stops, never mid-motion
@@ -293,8 +291,7 @@ const slot = v => Math.abs(v - Math.round(v)) < .02 ? Math.round(v) : null;
 const apart = v => slot(v) != null ? `words ${slot(v)} slot${slot(v) === 1 ? '' : 's'} apart` : 'the gap changes';
 // one pair's score: the coordinate sum, and the same number as |q′| |k′| cos(angle) (one pair, before the sum over pairs and ÷ √d)
 const scoreF = () => { const n = `${fmt(len(Q))} × ${fmt(len(K))} × cos ${Math.round(NUM.gap)}°`;
-  return (L.desk ? `${B('k-w', 'score')} = ${B('k-q', 'q′')}·${B('k-k', 'k′')} = ${dot(NUM.qr, 'k-q', NUM.kr, 'k-k', NUM.score, 'k-w')}<br>= |q′| |k′| cos(angle) ≈ ${n} <span class="unr">one pair, before the sum and ÷ √d</span>`
-    : `${B('k-w', 'score')} = |q′| |k′| cos(angle) ≈ ${n} ≈ ${B('k-w', fmt(NUM.score))}`); };
+  return `${B('k-w', 'score')} = ${B('k-q', 'q′')}·${B('k-k', 'k′')} = ${dot(NUM.qr, 'k-q', NUM.kr, 'k-k', NUM.score, 'k-w')}<br>= |q′| |k′| cos(angle) ≈ ${n} <span class="unr">one pair, before the sum and ÷ √d</span>`; };
 const STEPS = [
   { id: 'add', name: 'Add', scene: 'add', set: v => NUM.p = v, beats: [
     { head: 'a word as an arrow', v: () => 1, dur: 2.5, say: () => `A word, “${B('k-emb', 'cat')}”, is a list of numbers. Two of them draw an ${B('k-emb', 'arrow')}. Alone, it is the same in every slot: “cat sat” and “sat cat” look alike.`,
@@ -315,9 +312,7 @@ const STEPS = [
       f: () => `turn = m × θ = ${Math.round(NUM.m)} × 1 rad ≈ ${deg(Math.round(NUM.m) * TH[0])}°` },
     { head: () => `slot ${dfmt(NUM.m)}: same length`, v: () => 4, try: { label: 'slot m (from 0)', min: 0, max: 12 }, say: () => `“the” is in slot 4. The ${B('k-q', 'arrow')} turns; length stays ${fmt(len(Q))}.`,
       f: () => { const m = NUM.m, c = Math.cos(m), sn = Math.sin(m), qr = rot(Q, m), l1 = dot(Q, 'k-q', [c, -sn], 'k-tok', qr[0], 'k-q'), l2 = dot(Q, 'k-q', [sn, c], 'k-tok', qr[1], 'k-q');
-        const sym = l => l.includes(' ≈ ') ? '≈' : '='; // phones: a narrow "Why?" box, results only
-        return L.desk ? `${RMAT}<br>m = ${dfmt(m)}: cos m = ${fmt(c)}, sin m = ${fmt(sn)}<br>${B('k-q', 'q′₁')} = ${l1}<br>${B('k-q', 'q′₂')} = ${l2}`
-          : `${B('k-q', 'q′₁')} ${sym(l1)} ${B('k-q', fmt(qr[0]))}, ${B('k-q', 'q′₂')} ${sym(l2)} ${B('k-q', fmt(qr[1]))}`; } },
+        return `${RMAT}<br>m = ${dfmt(m)}: cos m = ${fmt(c)}, sin m = ${fmt(sn)}<br>${B('k-q', 'q′₁')} = ${l1}<br>${B('k-q', 'q′₂')} = ${l2}`; } },
   ] },
   { id: 'relative', name: 'Shift', scene: 'relative', set: v => { NUM.s = v; NUM.d = 2; },
     live: () => `“the” in slot ${Math.round(NUM.m)}, “sat” in slot ${Math.round(NUM.n)}: ${Math.round(NUM.m - NUM.n)} apart, ${B('k-w', 'score')} ${fmt(NUM.score)}.`, beats: [
@@ -325,16 +320,16 @@ const STEPS = [
       f: scoreF },
     { head: 'Predict', v: () => 0, still: true, quiz: true, say: () => `Next, both words move 3 slots later. What changes? Tap a guess.`, f: () => '' },
     { head: 'move both: same score', v: t => 3 * ease(lin(t, .1, .85)), try: 2, say: () => `Both words move 3 slots later. Still 2 apart: the ${B('k-w', 'score')} stays.`,
-      f: () => scoreF() + (L.desk ? '<br>R(mθ)q · R(nθ)k = q · R(−(m − n)θ)k: only the gap m − n counts' : '') },
+      f: () => scoreF() + '<br>R(mθ)q · R(nθ)k = q · R(−(m − n)θ)k: only the gap m − n counts' },
     { head: 'move one: new score', set: v => { NUM.s = 3; NUM.d = 7 - v; }, v: t => path(t, [5, 4, 3, 2]), try: 2,
       say: () => `Now move only “sat”. The gap changes, so the ${B('k-w', 'score')} can change.`,
-      f: () => scoreF() + (L.desk ? '<br>Later: the score sums all pairs, then ÷ √d<sub>k</sub>.' : '') },
+      f: () => scoreF() + '<br>Later: the score sums all pairs, then ÷ √d<sub>k</sub>.' },
   ] },
   { id: 'speeds', name: 'Speeds', scene: 'speeds', set: v => NUM.v = v,
     live: () => `${Math.round(NUM.v)} slots apart: the fast pair gives ${fmt(NUM.cos[0])}, the slow pair ${fmt(NUM.cos[1])}.`, beats: [
     { head: () => apart(NUM.v), v: t => 2 * ease(lin(t, .1, .8)), try: { label: 'slots apart', min: 0, max: 30 },
       say: () => `Real ${B('k-q', 'q')} and ${B('k-k', 'k')} have many pairs, each turning at its own speed. Each pair adds to the score.`,
-      f: () => `pair i adds |q<sub>i</sub>| |k<sub>i</sub>| cos(angle<sub>i</sub>); here length 1, so cos(angle)${L.desk ? `<br>θᵢ = 100<sup>−i/4</sup> rad/slot <span class="unr">toy; Llama 2: 64 pairs, base 10,000</span>` : ''}` },
+      f: () => `pair i adds |q<sub>i</sub>| |k<sub>i</sub>| cos(angle<sub>i</sub>); here length 1, so cos(angle)<br>θᵢ = 100<sup>−i/4</sup> rad/slot <span class="unr">toy; Llama 2: 64 pairs, base 10,000</span>` },
     { head: () => apart(NUM.v), v: t => lerp(2, 6, ease(lin(t, .1, .8))), try: { label: 'slots apart', min: 0, max: 30 },
       say: () => `Watch the gap grow from 2 to 6. The fast pair turns almost once and nearly lines up again. The slow pair has not.`, f: pairF },
     { head: () => apart(NUM.v), v: t => lerp(6, 30, ease(lin(t, .05, .9))), try: { label: 'slots apart', min: 0, max: 30 },
@@ -343,41 +338,20 @@ const STEPS = [
   { id: 'recap', name: 'Takeaways', scene: 'recap', beats: [{ head: '', still: true, say: () => `${B('k-slot', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
-const PORT = (W, H, ch) => ({ W, H, land: false, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] });
-// phone portrait: the card is as tall as its tallest beat: caption (or the slider's live caption) plus that beat's slider or guess row
-function portCap(W) {
-  const cap = $('cap'), pb = cap.style.paddingBottom; cap.style.paddingBottom = '';
-  const ctl = b => { const e = b.quiz ? $('qz') : b.try ? $('try') : null; if (!e) return 0;
-    const hid = e.hidden, h2 = $('sl2').hidden; e.hidden = false; $('sl2').hidden = b.try !== 2; const h = e.offsetHeight + 12; e.hidden = hid; $('sl2').hidden = h2; return h; };
-  const keep = { ...NUM }; Object.assign(NUM, { m: 12, n: 10, score: -1.04, cos: [-0.99, -0.99], v: 30 }); // live captions at their widest numbers
-  let h = 0; for (const s of STEPS) if (s.scene !== 'recap') for (const b of s.beats) h = Math.max(h, capH(W, [b.say(), ...b.try && s.live ? [s.live()] : []], Math.max(...STEPS.map(s => s.beats.length))) + ctl(b));
-  for (const k in NUM) delete NUM[k]; Object.assign(NUM, keep); cap.style.paddingBottom = pb; return h;
-}
-const LAND = (W, H) => ({ W, H, land: true, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - 340, H - 48], cap: [W - 340, 48, 340, H - 48 - 82], bar: [W - 340, H - 82, 340, 82] });
-// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
-function topChips(land, W) {
-  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
-  if (!land || !e) return;
-  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
-  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
-}
 function layout() {
   const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
   const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  const desk = deskOn(vw, vh);
-  if (desk) { L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); } // laptop: sliders and the guess get the Try-it card
-  else { deskOff(); $('cap').append($('qz'), $('try')); L = vw > vh ? LAND(vw, vh) : PORT(vw, vh, portCap(vw)); $('try').removeAttribute('style'); $('qz').removeAttribute('style'); }
-  app.classList.toggle('land', !!L.land); app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w] = L.stage, [w1, h1] = L.desk ? [770, 440] : L.land ? [770, 514] : [390, 530]; // STYLE.md 4
-  const h = L.picH ?? L.stage[3];
+  prog(); // #prog is part of the caption card that deskZones measures
+  L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say())), true); app.append($('try'), $('qz')); // sliders and the guess get the Try-it card
+  app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
+  const [, y, w] = L.stage, [w1, h1] = [770, 440], h = L.picH; // STYLE.md 4
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
-  OX = desk ? (w - sw * S) / 2 : 0; OY0 = desk ? (h - sh * S) / 2 : 0;
-  // takeaways (STYLE.md 8): from under the pills to above the thumb bar (phone landscape: the picture's zone); the caption card goes
-  L.recap = L.land ? [x, y, w, L.stage[3]] : [0, y, vw, L.bar[1] - (desk ? 8 : 0) - y];
-  L.canvas = desk ? L.stage : [x + (w - sw * S) / 2, y + (h - sh * S) / 2, sw * S, sh * S]; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'recap', 'cap', 'bar', ...desk ? ['try', 'qz'] : []]) { const [x, y, w, h] = L[z === 'qz' ? 'try' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
+  OX = (w - sw * S) / 2; OY0 = (h - sh * S) / 2;
+  // takeaways (STYLE.md 8): from under the pills to above the thumb bar; the caption card goes
+  L.recap = [0, y, vw, L.bar[1] - 8 - y];
+  L.canvas = L.stage; L.stage = [0, 0, sw, sh];
+  for (const z of ['top', 'chips', 'recap', 'cap', 'bar', 'try', 'qz']) { const [x, y, w, h] = L[z === 'qz' ? 'try' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   { const [x, y, w, h] = L.canvas; Object.assign(cv.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  topChips(!!L.land, L.W);
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
   MAIN = [14, 44, sw - 28, sh - 54];
@@ -389,7 +363,10 @@ const DUR = 5, RM = matchMedia('(prefers-reduced-motion: reduce)');
 let step = 0, beat = 0, p = 0, playing = !RM.matches, last = 0, ov = null, shownF = '', raf = 0;
 const st = () => STEPS[step], bt = () => st().beats[beat];
 const lastBeat = () => step === STEPS.length - 1 && beat === st().beats.length - 1;
+// beat bar: done beats full, this one fills with p; a click shows that beat of this step, finished and still
+const prog = () => setProg(st().beats.length, beat, still() ? 1 : p, i => go(step, i, 1));
 function render() {
+  prog();
   if (!MAIN) return;
   const t = RM.matches ? 1 : clamp(p), s = st(), b = bt();
   texts = []; drawn = []; segs = []; missed = [];
@@ -401,19 +378,16 @@ function render() {
   { const dy = deskCap(L, !!(b.try || b.quiz)); OY = OY0 + dy; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
-  const hd = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, L.desk ? L.stage[2] / 2 : 16, 22, INK.T.title, C.fg, { align: L.desk ? 'center' : 'left', weight: 700, kind: 'title' }); // STYLE.md 2: titles white // laptop: centered over the picture
+  const hd = b.head; if (hd) text(typeof hd === 'function' ? hd() : hd, L.stage[2] / 2, 22, INK.T.title, C.fg, { align: 'center', weight: 700, kind: 'title' }); // STYLE.md 2: titles white, centered over the picture
   if (s.scene !== 'recap' && !b.plain) toyLabel(ctx, DPR, texts);
   ctx.save(); ctx.beginPath(); ctx.rect(0, MAIN[1] - 6, L.stage[2], L.stage[3]); ctx.clip(); SCENES[s.scene](beat, t); ctx.restore();
 }
 function setCaption() {
   const s = st(), b = bt(), say = ov != null && s.live ? s.live() : b.say();
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
-  $('dots').innerHTML = s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   if ($('say').innerHTML !== say) $('say').innerHTML = say;
   $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('rq').hidden = s.scene !== 'recap'; $('sl2').hidden = b.try !== 2;
   if (b.try) { const o = b.try === 2 ? { label: 'move both by', min: 0, max: 8 } : b.try; Object.assign($('rng'), { min: o.min, max: o.max, step: 1 }); $('try-l').textContent = o.label; }
-  // phone: the slider or the guess sits at the card's bottom; the text above keeps clear of it
-  const low = !L?.desk && [$('try'), $('qz')].find(e => !e.hidden && $('cap').contains(e)); $('cap').style.paddingBottom = low ? low.offsetHeight + 12 + 'px' : '';
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = lastBeat();
   // controls spec: Pause while the beat plays, Play when paused, Replay (this beat) when finished; greyed Replay on still beats
