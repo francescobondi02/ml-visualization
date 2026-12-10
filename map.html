@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The whole model: a tour · Inside a tiny GPT</title>
 <link rel="stylesheet" href="ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
 body{position:fixed;inset:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:var(--font);color:var(--fg)}
-#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
 #app{position:absolute;left:0;top:0;background:var(--bg);overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 [hidden]{display:none!important}
@@ -23,34 +22,21 @@ a{color:var(--accent)}
 #card p{margin:0 0 10px;font:500 15px/1.5 var(--font);color:var(--fg2)}
 #card .link{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:600 15px var(--font);cursor:pointer;text-decoration:underline}
 #cx{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff12;color:var(--fg);font-size:18px;cursor:pointer}
-/* extra actions: in the "Why? · math" row on laptop, the last line of the caption card on phones (STYLE.md 1) */
-#acts{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:500 14px/1 var(--font);color:var(--dim)}
+/* extra actions (lesson link, Generate / Restart): one centered row above the thumb bar, gone when empty (STYLE.md 1) */
+#acts{display:flex;align-items:center;justify-content:center;gap:8px;z-index:1;pointer-events:none;font:500 14px/1 var(--font);color:var(--dim)}
+#acts>*{pointer-events:auto}
+#acts:not(:has(a,button:not([hidden]))){display:none}
 #acts :is(button,a){display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 14px;box-sizing:border-box;border:1px solid var(--edge);border-radius:999px;background:var(--chip);color:var(--fg2);font:600 15px/1 var(--font);text-decoration:none;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 #acts :is(button,a):hover:not(:disabled){color:#fff;border-color:#ffffff55}
 #acts button:disabled{opacity:.4;cursor:default}
-#acts #focus{border-color:#F4D34599;color:#fff}
 .lens{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-2px;margin-right:6px;flex:none}
 #acts #more:empty{display:none}
-.desk #acts{z-index:1;pointer-events:none;justify-content:space-between;flex-wrap:nowrap;gap:8px}
-.desk #acts>*{pointer-events:auto}
-.desk #acts .r{display:flex;gap:8px;margin-left:auto}
-.desk #acts .r:not(:has(a,button:not([hidden]))){display:none}
-#cap #acts{position:static;justify-content:flex-start}
-#cap #acts .r{display:contents}
-/* phones: Close up, a lesson link and Generate share one compact row when they fit; phoneCapH reserves a second row when not */
-#cap #acts{gap:6px}
-#cap #acts :is(button,a){padding:0 12px}
-#cap #acts .long{display:none}
-/* a step name too long for the head row takes its own line; the dots and Why? go below it (phoneCapH reserves it) */
-.shell #cap .head{flex-wrap:wrap;row-gap:10px}
-#cap .head .tail{display:flex;align-items:center;gap:8px;margin-left:auto}   /* dots + Why? (shell.js puts it after #dots) wrap together */
 #ttl:focus{outline:none}
 </style>
 </head>
 <body class="shell">
-<div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1 id="ttl" tabindex="-1">The whole model: a tour</h1></span><span class="sp"></span><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1 id="ttl" tabindex="-1">The whole model: a tour</h1></span><span class="sp"></span><div class="seg" role="group" aria-label="View"><button id="v-over" aria-pressed="true">Overview</button><button id="v-close" aria-pressed="false" title="This step slowly, close up (F)"><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</button></div><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Tour steps"></nav>
   <main id="stage" class="zone">
     <canvas id="c" aria-label="Animated diagram of a transformer predicting the next token"></canvas>
@@ -58,8 +44,8 @@ a{color:var(--accent)}
     <div id="hits"></div>
     <div id="card" role="dialog" aria-labelledby="ct" hidden><button id="cx" aria-label="Close">✕</button><h2 id="ct"></h2><p id="cb"></p><button id="cl" class="link">Close up →</button></div>
   </main>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="tail"><span class="dots" id="dots"></span></span></div><p class="say" id="say"></p></section>
-  <div id="acts" class="zone"><button id="focus" title="This step slowly, close up (F)"><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</button><span class="r"><span id="more"></span><button id="gen" hidden></button></span></div>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
+  <div id="acts" class="zone"><span id="more"></span><button id="gen" hidden></button></div>
   <nav id="bar" class="zone" data-end="Start lesson"><button id="back" aria-label="Back">‹ Back</button><button id="play">↺ Replay</button><button id="next">Next step ›</button></nav>
 </div>
 <script src="topics.js"></script>
@@ -159,7 +145,6 @@ function lay(s) {
   if (s >= 6) d({ in: .9, tok: .8, vec: .8, tf: 2.6, bl: 1, sc: 2, ...dim, a_tf: .6, a_sc: 1, a_tok: .32 });
   if (s == 7) d({ loop: 1, a_in: 1, a_out: 1, a_sc: .6, a_tf: .4 });
   if (s == 8) d({ loop: 1, a_in: 1, a_tok: 1, a_vec: 1, a_tf: .9, a_sc: 1, a_out: 1 });
-  if (horiz && H < 340 && (s == 4 || s == 5)) d({ in: .55, tok: .5, vec: .45, out: .5, tf: 5.4, b1: 5 }); // phone landscape: give the open block the room
   if (!horiz) { L.in *= .5; L.out *= .45; L.tok *= .7; L.vec *= 1.4; L.sc *= 1.8; if (s >= 6) L.vec *= .6; if (L.inner) { L.tf *= 1.5; L.b1 = 6; } }
   return L;
 }
@@ -541,7 +526,7 @@ addEventListener('keydown', e => {
 });
 
 // ---------- step control (main view: one beat per step; the step pills and caption head of every lesson)
-let dirty = true, FON = false;   // FON: the close-up (Focus) view is showing
+let dirty = true, FON = false, mProg = 1;   // mProg: the overview animation's progress (beat bar)   // FON: the close-up (Focus) view is showing
 const PILLS = ['Big picture', 'Tokens', 'Vectors', 'Blocks', 'Attention', 'Feed-forward', 'Probabilities', 'Pick'];
 function lessonLinks(id) {   // a live lesson: a link in the actions row; not yet written: a "coming later" line in "Why? · math" (linkTopics)
   const t = id && topicById(id), url = t && topicUrl(t);
@@ -549,13 +534,12 @@ function lessonLinks(id) {   // a live lesson: a link in the actions row; not ye
 }
 function putLinks(link) {
   $('#more').innerHTML = link;
-  $('#acts').hidden = FON && !link && !app.classList.contains('desk');   // phones: no empty actions line under a close-up
   linkTopics($('#more'));
 }
+// beat bar (shell.js setProg): the overview has one beat per step; Close up has one segment per beat, clickable
+const prog = () => FON ? setProg(FOCUS[fs].beats.length, fb, fRun ? fProg : 1, i => beat(i, false)) : setProg(1, 0, running ? mProg : 1);
 function setHead(s, n, on, extra = '') {
   $('#beatname').textContent = `Step ${s + 1}/8 · ${PILLS[s]}${extra}`;
-  const d = $('#dots'); if (d.children.length != n) d.innerHTML = '<i></i>'.repeat(n);
-  [...d.children].forEach((x, i) => x.classList.toggle('on', i == on));
   [...$('#chips').children].forEach((c, i) => { if (i == s) { if (!c.hasAttribute('aria-current')) { c.setAttribute('aria-current', 'step'); $('#chips').scrollLeft = c.offsetLeft - ($('#chips').clientWidth - c.offsetWidth) / 2; } } else c.removeAttribute('aria-current'); });
 }
 function setCaption() {
@@ -571,7 +555,7 @@ function genCaption(p) {
   setHead(7, 1, 0, ` · token ${k + 1} of ${CONT.length}`);
   $('#say').innerHTML = typeof h == 'function' ? h(w) : h;
 }
-function start(sec) { frozen = 0; t0 = performance.now(); dur = RM.matches ? 0 : sec * 1000; running = dur > 0; genStage = -1; if (!running) finished(); dirty = true; ui(); }
+function start(sec) { frozen = 0; t0 = performance.now(); mProg = 0; dur = RM.matches ? 0 : sec * 1000; running = dur > 0; genStage = -1; if (!running) finished(); dirty = true; ui(); }
 function go(s, animate) {
   closeCard(); from = animate ? step : s; step = s; kind = 'step';
   k = s == 7 ? 1 : 0; setCaption(); start(animate ? STEPS[s].dur : 0); setHash();
@@ -598,10 +582,12 @@ $('#play').onclick = () => {   // Pause freezes the animation, Play resumes it, 
   if (running) { if (frozen) { t0 += performance.now() - frozen; frozen = 0; } else frozen = performance.now(); dirty = true; return ui(); }
   if (step == 8) { k--; generate(); } else go(step, true);
 };
-$('#focus').onclick = () => openFocus();
+$('#v-over').onclick = () => closeFocus();
+$('#v-close').onclick = () => FON || openFocus();
 PILLS.forEach((name, i) => { const b = document.createElement('button'); b.innerHTML = `<small>${i + 1}</small> ${name}`; b.onclick = () => FON ? (go(i, false), openFocus(i)) : go(i, i != step); $('#chips').append(b); });
 function ui() {
   if (FON) return fctl();
+  prog();
   $('#back').disabled = step == 0;
   setMid($('#play'), running ? frozen ? 'paused' : 'playing' : 'done');
   $('#gen').hidden = step < 7;
@@ -616,48 +602,20 @@ function clearStage(c) {   // blank canvas, then logical px: scale S, picture ce
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR); c.globalAlpha = 1;
   texts = [];
 }
-function topChips(land, W) {   // phone landscape: the steps sit in the top bar
-  const t = $('#trail'), c = $('#chips'), e = c.lastElementChild; t.style.maxWidth = '';
-  if (!land || !e) return;
-  const need = t.querySelector('.home').offsetWidth + t.querySelector('h1').offsetWidth + 40;   // the title never truncates; the chapter and the pills give way
-  const cx = Math.max(250, need, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
-  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 60 - cx + 'px' });
-}
 function allSays() { return STEPS.map(s => s.html).concat(GEN_STAGES.map(([, h]) => typeof h == 'function' ? h('purred') : h), FOCUS.flatMap(F => F.beats)); }
-function phoneCapH(W) {   // the caption card fits the longest text of this view (sentence, actions), so the picture never jumps
-  const cap = $('#cap'), say = $('#say'), m = $('#more'), old = [say.innerHTML, m.innerHTML];
-  Object.assign(cap.style, { width: W + 'px', height: 'auto' });
-  const F = FOCUS[fs], GEN = ['Generate<span class="long">&nbsp;next token</span>', '↺ Restart'], rows = FON ? F.beats.map(b => [b, lessonLinks(F.topic)[0]])   // close-up: this step's beats (pills change the step)
-    : allSays().slice(0, STEPS.length + GEN_STAGES.length).flatMap((b, i) => { const st = Math.min(i, 8), link = lessonLinks(STEPS[st].topic)[0]; return st < 7 ? [[b, link]] : GEN.map(gl => [b, link, gl]); });   // each step with its real lesson link; Pick also with Generate / Restart
-  const name = $('#beatname'), dots = $('#dots'), oldHead = [name.textContent, dots.innerHTML], gh = [$('#gen').hidden, $('#gen').innerHTML], ah = $('#acts').hidden;
-  name.textContent = FON ? `Step ${fs + 1}/8 · ${PILLS[fs]}` : `Step 8/8 · ${PILLS[7]} · token ${CONT.length} of ${CONT.length}`;   // the longest head of this view
-  dots.innerHTML = '<i></i>'.repeat(FON ? F.beats.length : 1);
-  let h = 0; for (const r of rows) { [say.innerHTML, m.innerHTML] = r; $('#gen').hidden = !r[2]; if (r[2]) $('#gen').innerHTML = r[2]; $('#acts').hidden = FON && !r[1]; h = Math.max(h, cap.scrollHeight); }
-  $('#acts').hidden = ah; [name.textContent, dots.innerHTML] = oldHead;
-  [say.innerHTML, m.innerHTML] = old; [$('#gen').hidden, $('#gen').innerHTML] = gh;
-  return Math.ceil(h) + cap.offsetHeight - cap.clientHeight;   // + the top border
-}
 function layout() {
-  const cs = getComputedStyle($('#probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
-  deskOff();
-  if (desk) { $('#app').append($('#acts')); LZ = deskZones(W, H, allSays(), false); const d = 60, b = LZ.bar; LZ.acts = [b[0], b[1] - 16 - 44, b[2], 44]; LZ.cap[1] -= d; LZ.capY = LZ.capY.map(y => y - d); LZ.stage[3] -= d; LZ.picH -= d; } // actions row: thumb-bar edges, 16 px above it, caption moved up to make room
-  else {
-    $('#cap').append($('#acts'));   // phones: extra actions are the last line of the caption card; "Why? · math" is in its head (shell.js deskOff)
-    if (land) { const R = H < 560 ? 330 : 400, bar = 84; LZ = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 300, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] }; }
-    else { const ch = phoneCapH(W); LZ = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 104 - ch - 84], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; }
-  }
-  app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [, , w, h] = LZ.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530];
+  const W = innerWidth, H = innerHeight;
+  prog();   // #prog is part of the caption card that deskZones measures
+  LZ = deskZones(W, H, allSays(), false); const d = 60, b = LZ.bar; LZ.acts = [b[0], b[1] - 16 - 44, b[2], 44]; LZ.cap[1] -= d; LZ.capY = LZ.capY.map(y => y - d); LZ.stage[3] -= d; LZ.picH -= d;   // actions row: thumb-bar edges, 16 px above it, caption moved up to make room
+  app.style.width = W + 'px'; app.style.height = H + 'px';
+  const [, , w, h] = LZ.stage, [w1, h1] = [770, 440];
   const hp = h - 22;   // the top 22 px hold the "toy numbers" label, so it never covers the picture
   S = clamp(Math.min(w / w1, hp / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(hp / S, h1); OX = (w - SW * S) / 2; OY = 22 + (hp - SH * S) / 2;
-  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', ...desk ? ['acts'] : []]) { const [x, y, w, h] = LZ[z]; Object.assign($('#' + z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  if (!desk) $('#acts').removeAttribute('style');
-  topChips(land && !desk, W);
+  for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'acts']) { const [x, y, w, h] = LZ[z]; Object.assign($('#' + z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   DPR = devicePixelRatio || 1;
   for (const c of [cv, fcv]) { c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); }
   setWH(SW, SH); horiz = SW / SH >= 1.05; FW = SW; FH = SH; fhz = FW / FH >= 1.15; dirty = fDirty = true;
-  genStage = -1; FON ? fcap() : setCaption();   // laptop and phone put the links in different places
+  genStage = -1; FON ? fcap() : setCaption();
 }
 function setWH(a, b) { W = a; H = b; }
 
@@ -1285,13 +1243,13 @@ function drawFocus() {
   g = fctx; clearStage(g);
   try { F.draw?.(B); } finally { g = mg; }
   if (F.toy !== null) toyLabel(fctx, DPR, texts, F.toy || 'toy numbers');
-  fProg = fp; return fp;
+  fProg = fp; prog(); return fp;
 }
 // Arriving at a beat plays it once, then it holds still. Controls as in every lesson (controls spec).
 let fProg = 1;
 function beat(i, run = true) {
   const F = FOCUS[fs]; fb = clamp(i, 0, F.beats.length - 1);
-  fFrozen = 0; fT0 = performance.now(); fDur = RM.matches || !run ? 0 : F.durs ? F.durs[fb] * 1000 : 2400; fRun = fDur > 0; fDirty = true;
+  fFrozen = 0; fT0 = performance.now(); fDur = RM.matches || !run ? 0 : F.durs ? F.durs[fb] * 1000 : 2400; fRun = fDur > 0; fProg = fRun ? 0 : 1; fDirty = true;
   fcap();
 }
 function fcap() {
@@ -1302,24 +1260,26 @@ function fcap() {
 }
 function beatDone() { fRun = false; fFrozen = 0; fDirty = true; fctl(); }
 function fctl() {   // ‹ Back · ❚❚ Pause / ▶ Play / ↺ Replay · Next › / Next step › / Start lesson › (labels: shell.js from the pills and dots)
-  $('#back').disabled = fb == 0 && fs == 0; $('#gen').hidden = true;
+  $('#back').disabled = fb == 0 && fs == 0; $('#gen').hidden = true; prog();
   setMid($('#play'), fRun ? fFrozen ? 'paused' : 'playing' : 'done');
 }
 // Close up: the same lesson shell, with the current step told slowly in 2-6 beats; ✕ (or Escape) goes back to the overview
 function openFocus(s = Math.min(step, 7), at = 0, run = true) {
   closeCard(); fs = s; FON = true;
   $('#chap').textContent = 'The whole model: a tour'; $('#ttl').textContent = PILLS[s] + ', close up';
-  $('#close').setAttribute('aria-label', 'Close up: back to the tour overview');
-  cv.hidden = hitBox.hidden = $('#focus').hidden = true; fcv.hidden = false;
+  view(true);
   layout(); beat(at, run); $('#ttl').focus({ preventScroll: true }); setHash();   // focus the mode heading, not an action: no forced Next ring
 }
 function closeFocus() {
   if (!FON) return; FON = false; fRun = false;
-  $('#chap').textContent = crumbOf('tour'); $('#ttl').textContent = 'The whole model: a tour'; $('#close').setAttribute('aria-label', 'Close, back to home');
-  cv.hidden = hitBox.hidden = $('#focus').hidden = false; fcv.hidden = true;
-  layout(); setCaption(); dirty = true; $('#focus').focus(); setHash();
+  $('#chap').textContent = crumbOf('tour'); $('#ttl').textContent = 'The whole model: a tour';
+  view(false);
+  layout(); setCaption(); dirty = true; if (document.activeElement?.id != 'v-over') $('#v-close').focus(); setHash();   // focus returns to the Close-up button (Escape, F)
 }
-$('#close').addEventListener('click', e => { if (FON) { e.preventDefault(); closeFocus(); } });
+function view(close) {   // the top bar's Overview | Close up toggle
+  $('#v-over').setAttribute('aria-pressed', !close); $('#v-close').setAttribute('aria-pressed', close);
+  cv.hidden = hitBox.hidden = close; fcv.hidden = !close;
+}
 function fplay() {   // Pause freezes the beat, Play resumes it, Replay plays this beat again from its start
   if (!fRun) return beat(fb);
   if (fFrozen) { fT0 += performance.now() - fFrozen; fFrozen = 0; } else fFrozen = performance.now();
@@ -1349,7 +1309,7 @@ addEventListener('hashchange', route);
 // ---------- frame loop and sizing
 function frame() {
   if (!FON && (running && !frozen || dirty)) {
-    dirty = false; const p = draw(); if (step) toyLabel(g, DPR, texts, step == 1 ? 'real numbers' : 'toy numbers');
+    dirty = false; const p = mProg = draw(); prog(); if (step) toyLabel(g, DPR, texts, step == 1 ? 'real numbers' : 'toy numbers');
     if (running && p >= 1) finished();
   }
   if (FON && (fRun && !fFrozen || fDirty)) { fDirty = false; const p = drawFocus(); if (fRun && p >= 1) beatDone(); }
