@@ -9,28 +9,24 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
 body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
-#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a,button{cursor:pointer}
-#stage{display:block;touch-action:pan-y pinch-zoom}
+#stage{display:block}
 #try{display:flex;align-items:center;gap:12px;padding:0 18px;font:600 15px/1 system-ui,sans-serif;color:#9aa3ad}
 #try[hidden]{display:none}
 #try input{flex:1;height:44px;margin:0;accent-color:#B189FF;cursor:pointer}
 #app sub{font-size:15px;line-height:0}
-@media (max-height:500px){#take .fig{display:none}} /* phone landscape: no room for the recap picture next to four cards */
-@media (max-height:760px){#take .nav{display:none}} /* small phones: the picture keeps its room; Back still leads back */
 </style>
 </head>
 <body class="shell">
-<div id="probe"></div>
 <div id="app">
   <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>KV cache</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
-  <canvas id="stage" class="zone" aria-label="Animated picture. Swipe for next or previous beat."></canvas>
+  <canvas id="stage" class="zone" aria-label="Animated picture"></canvas>
   <div id="try" class="zone" hidden><label for="len">tokens</label><input id="len" type="range" min="1" max="1024" value="1000"></div>
   <section id="take" class="zone take" hidden tabindex="-1" aria-label="Takeaways"><h2>Takeaways</h2><ol id="ideas"></ol><figure class="fig"><canvas id="shelf" aria-label="The KV cache: 5 stored rows reused, 1 new row computed, the new query reads all 6"></canvas></figure><div class="nav" id="tnav"></div></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span></div><p class="say" id="say"></p></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
@@ -106,36 +102,22 @@ const IDEAS = [
   `Memory per token = layers × 2 × KV heads × head width × bytes per number. Fewer KV heads: <span data-topic="gqa-mla">GQA and MQA</span>.`,
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH ----------
-const PORT = (W, H, ch) => ({ W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }); // ch: the tallest caption
-const LAND = (W, H) => ({ W, H, top: [0, 0, W, 48], stage: [0, 48, W - 320, H - 48], chips: [250, 0, W - 360, 48], cap: [W - 320, 48, 320, H - 128], bar: [W - 320, H - 80, 320, 80] });
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, SW = 0, SH = 0, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside a wider laptop stage
+let L, S = 1, DPR = 1, SW = 0, SH = 0, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside the stage
 const len = () => +$('len').value;
 const tryOn = () => STEPS[step].id === 'memory' && beat === 2;
-// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
-function topChips(land, W) {
-  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
-  if (!land || !e) return;
-  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
-  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
-}
 function layout() {
-  const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2], land = vw > vh, desk = deskOn(vw, vh);
-  const says = STEPS.flatMap(s => s.beats.map(b => b.say()));
-  if (desk) L = deskZones(vw, vh, says, true); else { deskOff(); L = land ? LAND(vw, vh) : PORT(vw, vh, capH(vw, says, Math.max(...STEPS.map(s => s.beats.length)))); }
-  app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w] = L.stage, h = L.picH ?? L.stage[3], [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // STYLE.md section 4
+  const vw = innerWidth, vh = innerHeight, says = STEPS.flatMap(s => s.beats.map(b => b.say()));
+  prog(); L = deskZones(vw, vh, says, true); // #prog first: capH measures the caption card with it
+  app.style.width = vw + 'px'; app.style.height = vh + 'px';
+  const [, y, w] = L.stage, h = L.picH, w1 = 770, h1 = 440; // STYLE.md section 4
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
-  OX = desk ? (w - SW * S) / 2 : 0; OY0 = desk ? (h - SH * S) / 2 : 0;
-  if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
-  const [sx, sy, sw, sh] = L.stage, TRY = 56;
-  Object.assign(L, { try: desk ? L.try : [sx, sy + sh - TRY, sw, TRY], take: [0, y, L.W, L.bar[1] - (desk ? 8 : 0) - y] }); // takeaways: from under the pills to above the thumb bar
+  OX = (w - SW * S) / 2; OY0 = (h - SH * S) / 2;
+  L.take = [0, y, L.W, L.bar[1] - 8 - y]; // takeaways: from under the pills to above the thumb bar
   for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'try', 'take']) { const [x, y, w, h] = L[z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  topChips(land && !desk, L.W);
   DPR = devicePixelRatio || 1;
-  cv.width = Math.round(sw * DPR); cv.height = Math.round(sh * DPR);
+  cv.width = Math.round(w * DPR); cv.height = Math.round(L.stage[3] * DPR);
   render();
 }
 
@@ -344,7 +326,7 @@ const DRAW = {
   },
   memory(b, t) {
     // the wall: x = tokens (to scale, up to GPT-2's 1,024), y = 12 layers, each a k strip over a v strip
-    const labW = 70, x0 = labW, xEnd = SW - 20, T = b ? 84 : 64, Bt = SH - (b === 2 && !L.desk ? 56 : 0) - 46 /* phones: the slider sits on the stage */, sh = (Bt - T) / LAYERS;
+    const labW = 70, x0 = labW, xEnd = SW - 20, T = b ? 84 : 64, Bt = SH - 46, sh = (Bt - T) / LAYERS;
     const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, INK.ease(lin(t, .1, .8)))) : len();
     const col = 40, full = xEnd - x0, w = b === 0 ? col : Math.max(1, full * nTok / CTX);
     const a0 = INK.ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
@@ -387,9 +369,11 @@ const DRAW = {
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let step = 0, beat = 0, p = 0, playing = false, last = 0;
 const beats = () => STEPS[step].beats, still = () => RM.matches || !beats()[beat].dur; // still: nothing to animate
+// beat bar (shell.js setProg): the current beat fills as it plays; a click plays that beat
+const prog = () => setProg(beats().length, beat, RM.matches ? 1 : p, b => playAt(step, b));
 function render() {
   if (!L) return;
-  texts = [];
+  texts = []; prog();
   OY = OY0 + deskCap(L, tryOn());
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
@@ -398,7 +382,6 @@ function render() {
 function setCaption() {
   const s = STEPS[step], bt = s.beats[beat], take = s.id === 'takeaways';
   $('stepname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
-  $('dots').innerHTML = s.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = bt.say(); linkTopics($('cap'));
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
@@ -444,14 +427,6 @@ addEventListener('keydown', e => {
   if (e.target === $('len')) return;
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
   else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
-});
-// ---------- touch: swipe on the stage = next/back beat ----------
-let down = null;
-cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-cv.addEventListener('pointerup', e => {
-  if (!down) return;
-  const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
 });
 { const ch = typeof chapterOf === 'function' && chapterOf('kv-cache'); if (ch) $('chap').textContent = ch.title; }
 
