@@ -11,7 +11,6 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
 body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
-#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a{cursor:pointer}
@@ -30,11 +29,10 @@ a{cursor:pointer}
 </style>
 </head>
 <body class="shell">
-<div id="probe"></div>
 <div id="app">
   <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>Multi-head</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
-  <canvas id="stage" class="zone" aria-label="Animated picture for this step. Swipe for next or previous beat."></canvas>
+  <canvas id="stage" class="zone" aria-label="Animated picture for this step."></canvas>
   <div id="hot" class="zone"></div>
   <section id="take" class="zone take" aria-label="Takeaways" hidden><h2>Takeaways</h2><ol>
     <li><span>One head: one set of <b class="k-w">weights</b> (100%), one mix.</span></li>
@@ -44,7 +42,7 @@ a{cursor:pointer}
   </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span class="fb" id="qres" aria-live="polite"></span></div>
   <figure class="fig" id="minis" hidden></figure>
   <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span class="fb" id="qres2" aria-live="polite"></span></div></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span><span class="dots" id="dots"></span></div><p class="say" id="say"></p></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
@@ -91,36 +89,20 @@ const dotEq = (a, ca, b, cb, v, c) => { const ok = Math.abs(a.reduce((s, x, k) =
 const pctList = (w, c) => w.map((v, j) => `${TOK[j]} ${B(c, pct(v))}`).join(' · ') + (w.reduce((s, v) => s + Math.round(v * 100), 0) === 100 ? '' : ' (rounded)');
 const vec = (v, c) => '(' + v.map(x => B(c, fmt(x))).join(', ') + ')';
 
-// ---------- layout: fixed logical zones, scaled uniformly (portrait never scales below 1, so text stays ≥ 14px) ----------
+// ---------- layout: desktop cinema zones (shell.js deskZones); only the diagram scales (S), inside a logical stage of SW × SH ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-let L, S = 1, DPR = 1, SW = 390, SH = 400, OX = 0, OY = 0; // OX, OY: the picture's offset inside a wider laptop stage
-// landscape: steps sit in the top bar, after the whole breadcrumb when there is room (else the chapter truncates)
-function topChips(land, W) {
-  const t = $('trail'), c = $('chips'), e = c.lastElementChild; t.style.maxWidth = '';
-  if (!land || !e) return;
-  const cx = Math.max(250, Math.min(t.scrollWidth + 16, W - 110 - (e.offsetLeft + e.offsetWidth + 10)));
-  t.style.maxWidth = cx - 14 + 'px'; Object.assign(c.style, { left: cx + 'px', width: W - 110 - cx + 'px' });
-}
-function layout() { // the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH
-  const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const W = innerWidth - ins[1] - ins[3], H = innerHeight - ins[0] - ins[2], land = W > H, desk = deskOn(W, H);
-  if (desk) L = deskZones(W, H, STEPS.flatMap(s => s.beats.map(b => b.say())), false);
-  else if (land) { // steps in the top bar; stage on the left, caption + controls on the right
-    const R = H < 560 ? 330 : 400, bar = 84;
-    L = { W, H, top: [0, 0, W, 48], chips: [250, 0, W - 360, 48], stage: [0, 48, W - R, H - 48], cap: [W - R, 48, R, H - 48 - bar], bar: [W - R, H - bar, R, bar] };
-  } else { deskOff(); const ch = capH(W, STEPS.flatMap(s => s.beats.map(b => b.say())), Math.max(...STEPS.map(s => s.beats.length))); L = { W, H, top: [0, 0, W, 52], chips: [0, 52, W, 52], stage: [0, 104, W, H - 188 - ch], cap: [0, H - 84 - ch, W, ch], bar: [0, H - 84, W, 84] }; } // ch: the tallest caption
-  if (!desk) deskOff();
-  app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [x, y, w, h] = L.stage, [w1, h1] = desk ? [770, 440] : land ? [770, 514] : [390, 530]; // laptop: a flatter frame, scaled up
+let L, S = 1, DPR = 1, SW = 770, SH = 440, OX = 0, OY = 0; // OX, OY: the picture's offset inside the wider stage
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  L = deskZones(W, H, STEPS.flatMap(s => s.beats.map(b => b.say())), false);
+  app.style.width = W + 'px'; app.style.height = H + 'px';
+  const [, y, w, h] = L.stage, w1 = 770, h1 = 440; // a flat frame, scaled up
   S = clamp(Math.min(w / w1, h / h1), 1, 1.9); SW = Math.min(w / S, w1); SH = Math.min(h / S, h1);
-  OX = desk ? (w - SW * S) / 2 : 0; OY = desk ? (h - SH * S) / 2 : 0;
-  if (!desk) L.stage = [x + (w - SW * S) / 2, y + (h - SH * S) / 2, SW * S, SH * S];
+  OX = (w - SW * S) / 2; OY = (h - SH * S) / 2;
   for (const z of ['top', 'chips', 'stage', 'cap', 'bar', 'hot']) { const [x, y, w, h] = L[z === 'hot' ? 'stage' : z]; Object.assign($(z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
   // takeaways (STYLE.md 8): one top-anchored scroll region from under the pills to above the thumb bar; the caption card goes
-  // (phone landscape: the picture's zone, beside the thumb bar)
-  Object.assign($('take').style, { left: 0, top: y + 'px', width: (land && !desk ? w : W) + 'px', height: (land && !desk ? h : L.bar[1] - (desk ? 8 : 0) - y) + 'px' });
-  topChips(land && !desk, L.W);
+  Object.assign($('take').style, { left: 0, top: y + 'px', width: W + 'px', height: L.bar[1] - 8 - y + 'px' });
   DPR = devicePixelRatio || 1;
   cv.width = Math.round(L.stage[2] * DPR); cv.height = Math.round(L.stage[3] * DPR);
   render();
@@ -200,7 +182,6 @@ function brace(x, y, w, h, label, color, alpha, below = false, lc = C.fg) {
 
 // ---------- the lesson: steps of beats. draw(Bt) gets Bt(i) = progress of beat i (1 once passed, 0 before) ----------
 let userQ = null; // step 2 "try it": the token the learner tapped
-let mixTab = null; // step 4 on narrow screens: the head table the learner picked once the beat is done
 // step 4: each head's weight × value rows (exact; rounded only for display)
 const PR = [0, 1].map(h => HEADS[h].A[QI].map((a, j) => HEADS[h].v[j].map(x => a * x)));
 // "=" only when the shown (rounded) numbers really give the shown result
@@ -295,12 +276,12 @@ const STEPS = [
   ], draw(Bt) {
     // a table per head: word · weight × value = weight·value; the rows then add up into z. Numbers never tween:
     // a value copy slides right without numbers, and its product appears together with "=" once it lands.
-    const wide = SW >= 700, hy = wide ? 48 : 64, rh = Math.min(52, (SH - hy - 30) / 6.5), ch = Math.min(48, rh - 2), c = 50, Wt = 134 + 4 * c, b3 = Bt(2);
-    const table = (h, cx, sc, ad, al, noZ = false) => {
+    const hy = 48, rh = Math.min(52, (SH - hy - 30) / 6.5), ch = Math.min(48, rh - 2), c = 50, Wt = 134 + 4 * c, b3 = Bt(2);
+    const table = (h, cx, sc, ad, al) => {
       if (al < .02) return;
       const xl = cx - Wt / 2, xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
       const A = HEADS[h].A[QI], top = argmax(A), col = HC[h], rows = lin(sc, 0, .2) * al, sl = ease(lin(sc, .25, .75)), eqA = lin(sc, .8, .95) * al;
-      if (wide) INK.label(ctx, `head ${h + 1}`, '', cx, 18, col, { alpha: al });
+      INK.label(ctx, `head ${h + 1}`, '', cx, 18, col, { alpha: al });
       [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => INK.text(ctx, s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
       for (let j = 0; j < 5; j++) {
         const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
@@ -316,29 +297,15 @@ const STEPS = [
         pr.forEach((x, k) => INK.text(ctx, fmt(x), xR + (k - .5) * c, y, 14, C.fg, { alpha: eqA * keep, weight: 700, kind: 'cell' }));
         if (fly > 0 && fly < 1) cells(xR, lerp(y, ys, fly), pr, c, { alpha: (1 - fly) * .9 * al, outline: col, nums: false, ch });
       }
-      if (noZ) return;
       const la = lin(ad, .55, .85) * al;
       if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
       cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
       INK.text(ctx, 'z', xE - 2, ys, 16, col, { alpha: la, sub: String(h + 1), align: 'right', weight: 700 });
       INK.text(ctx, `sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, C.mute, { alpha: la, weight: 600 });
     };
-    if (wide) { // laptop: head 1's table slides left and stays; head 2's fills in beside it
-      table(0, lerp(SW / 2, SW / 2 - Wt / 2 - 25, ease(lin(b3, 0, .2))), Bt(0), Bt(1), 1);
-      table(1, SW / 2 + Wt / 2 + 25, lin(b3, .2, .6), lin(b3, .6, 1), lin(b3, .15, .25));
-      return;
-    }
-    // phone: one table at a time; the other head's z stays pinned at the left of the sum row, and tabs bring back either table
-    const tab = b3 >= 1 && mixTab != null, xl = SW / 2 - Wt / 2, ys = hy + 14 + rh * 5.5 + 10 + rh / 2, xR = xl + 134 + 3 * c;
-    let shown = 0, al = 1;
-    if (tab) { shown = mixTab; table(shown, SW / 2, 1, 1, 1); }
-    else if (b3 > 0) { shown = 1; table(0, SW / 2, 1, 1, 1 - lin(b3, 0, .12), true); al = lin(b3, .12, .24); table(1, SW / 2, lin(b3, .24, .6), lin(b3, .6, 1), al); }
-    else table(0, SW / 2, Bt(0), Bt(1), 1);
-    if (b3 > 0) { const o = 1 - shown, mv = tab ? 1 : ease(lin(b3, 0, .12)), zx = lerp(xR, xl + c + 20, mv);
-      cells(zx, ys, HEADS[o].Z[QI], c, { outline: HC[o], ch }); INK.text(ctx, 'z', zx - c - 8, ys, 16, HC[o], { sub: String(o + 1), align: 'right', alpha: lin(mv, .7, 1), weight: 700 }); }
-    if (b3 >= 1) [0, 1].forEach(h => { const x = 10 + h * 84; // tabs: INK chips, the shown head "on" in its color
-      INK.chip(ctx, `head ${h + 1}`, x + 38, 22, { w: 76, on: h === shown, color: HC[h] }); hits.push({ kind: 'tab', h, b: [x, 0, 76, 44] }); });
-    else INK.label(ctx, `head ${shown + 1}`, '', 48, 22, HC[shown], { alpha: al });
+    // head 1's table slides left and stays; head 2's fills in beside it
+    table(0, lerp(SW / 2, SW / 2 - Wt / 2 - 25, ease(lin(b3, 0, .2))), Bt(0), Bt(1), 1);
+    table(1, SW / 2 + Wt / 2 + 25, lin(b3, .2, .6), lin(b3, .6, 1), lin(b3, .15, .25));
   } },
   { id: 'combine', name: 'Join and mix', beats: [
     { say: () => `Join ${B('k-h1', 'z₁')} and ${B('k-h2', 'z₂')} side by side: width 4 again. Joining only places them; nothing mixes.`, f: () => `concat = ${vec(C4, 'k-out')}` },
@@ -372,8 +339,7 @@ const STEPS = [
     INK.text(ctx, 'out', cx, yo + cs / 2 + 16, 16, C.out, { sub: 'the', alpha: lin(Bt(2), .88, .95), weight: 700 });
     const f3 = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '(−' : '') + Math.abs(r).toFixed(3) + (r < 0 ? ')' : ''); }, sum = P1.reduce((a, v) => a + v, 0);
     const terms = `out₁ = ${P1.map(f3).join(' + ')}`, tot = `= ${f3(sum)} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, oa = { alpha: lin(Bt(1), .7, .9), weight: 600 };
-    if (SW >= 480) INK.text(ctx, `${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, C.fg, oa);
-    else INK.text(ctx, `out₁ = ${P1.map(f3).join('+')} ${Math.abs(sum - O4[0]) < 5e-4 ? '=' : '≈'} ${fmt(O4[0])}`, cx, yo + cs / 2 + 42, 14, C.fg, oa); // narrow phones: compact
+    INK.text(ctx, `${terms} ${tot}`, cx, yo + cs / 2 + 42, 15, C.fg, oa);
   } },
   { id: 'cost', name: 'Cost', beats: [
     { say: () => `One head of width 4: ${B('k-q', 'W<sub>Q</sub>')}, ${B('k-k', 'W<sub>K</sub>')}, ${B('k-v', 'W<sub>V</sub>')} are 4 × 4 each: 48 learned numbers.`, f: () => `3 × 4 × 4 = 48 Q/K/V weights. W${sub('O')} (also 4 × 4) is left out; it is the same size either way.` },
@@ -424,7 +390,9 @@ const beatsOf = s => STEPS[s].beats, cur = () => beatsOf(step)[beat], dur = () =
 const still = () => RM.matches || !!cur().static; // nothing to play: shown finished, Replay greyed
 const curQ = () => userQ ?? QI; // step 2 beat 4: "the" until the learner taps a word
 const atEnd = () => step === STEPS.length - 1;
+const jump = i => { playing = false; go(step, i, 1); }; // a #prog segment: that beat, finished and still (like Back)
 function render() {
+  setProg(beatsOf(step).length, beat, still() ? 1 : p, jump); // shell.js beat bar: the current segment fills live with p
   if (!L) return;
   const t = still() ? 1 : clamp(p), Bt = i => i < beat ? 1 : i === beat ? t : 0;
   texts = []; hits = [];
@@ -433,17 +401,16 @@ function render() {
   STEPS[step].draw(Bt);
   if (STEPS[step].id !== 'takeaways') toyLabel(ctx, DPR, texts);
   // real buttons over the tappable shapes (keyboard + 44px targets); rebuilt only when they move
-  const key = S + ',' + OX + ',' + OY + hits.map(h => h.kind + (h.i ?? h.h) + ':' + h.b.map(Math.round)).join();
+  const key = S + ',' + OX + ',' + OY + hits.map(h => h.kind + h.i + ':' + h.b.map(Math.round)).join();
   if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button');
-    b.setAttribute('aria-label', h.kind === 'tab' ? `Show head ${h.h + 1}'s table` : `Make “${TOK[h.i]}” the query`);
+    b.setAttribute('aria-label', `Make “${TOK[h.i]}” the query`);
     Object.assign(b.style, { left: OX + h.b[0] * S + 'px', top: OY + h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' });
-    b.onclick = () => { if (h.kind === 'tab') mixTab = h.h; else { userQ = h.i; p = still() ? 1 : 0; playing = !still(); last = performance.now(); } setCaption(); render(); }; return b; })); }
+    b.onclick = () => { userQ = h.i; p = still() ? 1 : 0; playing = !still(); last = performance.now(); setCaption(); render(); }; return b; })); }
 }
 let hotKey = '';
 function setCaption() {
   const st = STEPS[step], b = cur(), pl = $('play'), done = p >= 1;
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${st.name}`;
-  $('dots').innerHTML = st.beats.map((_, k) => `<i class="${k === beat ? 'on' : ''}"></i>`).join('');
   $('say').innerHTML = b.say();
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = atEnd(); // shell.js names Next (beat / step) and swaps in "Next lesson" at the end
@@ -453,7 +420,7 @@ function setCaption() {
   [...$('chips').children].forEach((c, k) => k === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current')); // shell.js keeps it in view
   history.replaceState(null, '', '#step-' + st.id);
 }
-function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; mixTab = null; setCaption(); render(); }
+function go(s, b, q = 0) { step = clamp(s, 0, STEPS.length - 1); beat = clamp(b, 0, beatsOf(step).length - 1); p = q; userQ = null; setCaption(); render(); }
 function arrive(s, b) { playing = false; go(s, b, 0); playing = !still(); if (!playing) p = 1; last = performance.now(); setCaption(); render(); } // plays this beat once
 function move(d) { // Next arrives (plays); Back shows the previous beat finished and still
   let s = step, b = beat + d;
@@ -481,15 +448,6 @@ function tick(now) {
   }
   last = now; requestAnimationFrame(tick);
 }
-
-// ---------- touch: swipe = next/back beat ----------
-let down = null;
-app.addEventListener('pointerdown', e => { down = e.target.closest('button,a,#take') ? null : { x: e.clientX, y: e.clientY }; });
-app.addEventListener('pointerup', e => {
-  if (!down) return;
-  const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? forward() : move(-1);
-});
 
 // breadcrumb chapter from the learning path (Home › chapter › lesson); hidden if topics.js has no chapters yet
 { const c = typeof chapterOf === 'function' && chapterOf('multihead');
