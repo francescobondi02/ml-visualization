@@ -12,10 +12,10 @@
 html{background:var(--bg)}
 body{margin:0;color:var(--fg);font:15px/1.5 var(--font);background:var(--bg)}
 a{color:var(--go)}
-header,main,footer{max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
-header{padding-top:calc(48px + env(safe-area-inset-top));text-align:center}
+header,main,footer{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding-top:48px;text-align:center}
 h1{margin:0;font-size:34px;font-weight:650;letter-spacing:-.01em}
-header p{margin:8px auto 24px;max-width:620px;color:var(--fg2);font-size:17px}
+header p{margin:8px auto 24px;max-width:680px;color:var(--fg2);font-size:17px}
 /* home = an app screen: the tour as a big hero, then chapters of lessons in recommended order */
 .hero{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:center;margin:8px 0 0;padding:18px;border-radius:20px;border:1px solid var(--edge);background:var(--panel);color:inherit;text-decoration:none;transition:border-color .2s,background .2s}
 .hero canvas{width:100%;aspect-ratio:2;border-radius:12px;background:var(--bg);border:1px solid var(--hair)}
@@ -24,11 +24,10 @@ header p{margin:8px auto 24px;max-width:620px;color:var(--fg2);font-size:17px}
 .badge{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .go{display:inline-flex;align-items:center;min-height:48px;margin-top:14px;padding:0 24px;border-radius:16px;font-size:17px;font-weight:700;color:#10261f;background:var(--go)}
 .sect{margin:0 0 8px;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;scrollbar-width:none}
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px -20px 0}
 /* route pills = lesson step pills (ui.css .shell #chips button): current one = accent */
 .jump a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);background:var(--chip);color:var(--fg2);font:600 15px/1 var(--font);text-decoration:none}
 .jump a:hover{color:var(--fg);border-color:#ffffff40}
-@media (min-width:761px){.jump{margin-inline:-20px}} /* the whole route fits one row on laptops */
 .jump a b{color:var(--dim);font-weight:600}
 .jump a.now{border-color:var(--accent);color:#fff;background:#F4D3451a}
 .jump .lead{flex:none;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;color:var(--mute);font-size:15px}
@@ -65,38 +64,15 @@ header p{margin:8px auto 24px;max-width:620px;color:var(--fg2);font-size:17px}
 /* focus ring = accent (as in lessons); hover = brighter edge and the raised panel */
 :is(a.card,.hero,.jump a,.intour,footer a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){a.card:hover,.hero:hover{border-color:#ffffff40;background:var(--raise)}}
-footer{margin-top:56px;padding-top:18px;padding-bottom:calc(36px + env(safe-area-inset-bottom));border-top:1px solid var(--hair);color:var(--mute);font-size:14px;text-align:center}
+footer{margin-top:56px;padding-top:18px;padding-bottom:36px;border-top:1px solid var(--hair);color:var(--mute);font-size:14px;text-align:center}
 footer a{color:inherit;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 4px}
-/* phones and small tablets: one column, chapter headers above their lessons, compact cards */
-@media (max-width:760px){
-  header{padding-top:calc(24px + env(safe-area-inset-top))}h1{font-size:26px}header p{font-size:15px;margin:6px auto 16px}
-  .hero{grid-template-columns:1fr;gap:12px;padding:14px;border-radius:18px}
-  .hero h3{margin-top:8px;font-size:22px}.hero p{font-size:15px;margin-bottom:8px}
-  .go{display:flex;justify-content:center;margin-top:12px}
-  .chapter{display:block;margin-top:30px}
-  .chapter-head{position:static;margin-bottom:10px}
-  .chapter-head :is(h2,h3){font-size:19px}.chapter-head p{font-size:14px}
-  .upgrades{margin-top:36px}.upgrades-head h2{font-size:20px}
-  .jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;margin:12px -20px 0;padding:0 20px}.jump a{padding:0 12px} /* one row that scrolls sideways, like the lesson step pills on phones */.jump .lead:not(.opt),.hero .meta{display:none}
-  .card{gap:12px;padding:12px}
-  .hero canvas{aspect-ratio:3}
-  .deep.live .card{flex-direction:column;align-items:stretch}
-  .deep.live .card canvas{width:100%;height:auto;aspect-ratio:4;order:1}
-  .short .card{padding:10px 12px}
-  .short .card canvas{display:none}
-  .card>div>p:has(+ .fix){display:none}
-  .card :is(h3,h4){font-size:16px}.short .card :is(h3,h4){font-size:15px}
-  .later .card canvas{display:none}
-  .later .card>div>p:not(.fix){display:none}
-  #later .card:has(.intour) .tag{display:none} /* the section heading already says Coming later; keeps the tour link on the same row */
-}
-@media (max-width:760px) and (max-height:780px){.hero canvas{display:none}.hero h3{font-size:20px}.chapter{margin-top:22px}}
 a.card:active,.hero:active{background:var(--raise)}
-@media (max-height:500px) and (orientation:landscape){header{padding-top:calc(12px + env(safe-area-inset-top))}h1{font-size:22px}header p{margin:2px auto 8px;font-size:14px}.sect{margin-bottom:4px}.hero{grid-template-columns:1fr 1.6fr;gap:16px;padding:10px}.hero h3{margin:6px 0 2px;font-size:20px}.hero p{margin-bottom:4px;font-size:14px}.hero canvas{max-height:110px}.go{min-height:44px;margin-top:6px}.jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin-top:10px}.card>div>p:has(+ .fix){display:none}}
 @media (prefers-reduced-motion:reduce){.card,.hero{transition:none}}
+#deskhint{top:12px} /* ui.css places it under the lesson top bar; home has none */
 </style>
 </head>
 <body>
+<div id="deskhint" role="note">Best viewed on a desktop or laptop screen</div>
 <header>
   <h1>ML Visualization</h1>
   <p>Learn how transformers work by watching them run. Free, visual, interactive.</p>
@@ -141,7 +117,7 @@ const SCENES = {
     W.forEach((s, i) => INK.chip(g, s, cx[i], y1, { w: cw[i], alpha: ease((k - i * .2) / .5) }));
     const down = ease((k - 1) / .6), work = ease((k - 1.7) / .6), out = ease((k - 2.6) / 1); // prompt flows in, the blocks work, "mat" rises into the blank
     frame(g, 12, y2 - 17, w - 24, 34, .45 + .55 * work); txt(g, 'transformer blocks', w / 2, y2, C.fg, { px: INK.T.label, weight: 650, alpha: .6 + .4 * work });
-    const room = y2 - y1 >= 70; // labels on the wires only when the gap is tall enough (not on phones)
+    const room = y2 - y1 >= 70; // labels on the wires only when the gap is tall enough
     if (down > 0) INK.wire(g, px, y1 + 20, px, y1 + 20 + (y2 - y1 - 40) * down), room && txt(g, 'prompt', px - 8, (y1 + y2) / 2, C.mute, { align: 'right', alpha: down });
     INK.chip(g, '?', sx, y1, { w: sw, later: true, alpha: 1 - out });
     if (out > 0) { INK.wire(g, sx, y2 - 20, sx, y1 + 20, { color: C.out, alpha: .7 * out }); if (room) txt(g, 'next token', sx - 10, (y1 + y2) / 2, C.out, { align: 'right', alpha: ease((k - 3.6) / .4) }); INK.chip(g, 'mat', sx, y2 - (y2 - y1) * out, { w: sw, on: true, color: C.out, alpha: out }); }
@@ -265,7 +241,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedi
 let minCanvasPx = Infinity; // smallest canvas text on screen, CSS px (timelinecheck reads it)
 function paint(c, s) {
   const d = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext('2d');
-  if (!w) return; // hidden (coming-later card on phones)
+  if (!w) return;
   if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   const S = clamp(Math.min(w / 340, h / 170), 1, 1.9); // stage scale as in lessons: never below 1, so text stays ≥ 14 px; only the hero grows
   g.rec = (str, b, px) => { minCanvasPx = Math.min(minCanvasPx, px * S); };
