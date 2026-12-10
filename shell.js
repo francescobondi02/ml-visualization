@@ -35,14 +35,6 @@ function deskCap(L, tryOn) {
   if (cap.style.top !== top) cap.style.top = top;
   return tryOn ? 0 : (L.capY[1] - L.capY[0]) / 2;
 }
-// kept for pages not yet ported: wraps #dots in .head .tail (map.html puts "Why?" after it); the cinema layout is always on
-function deskOff() {
-  const $ = id => document.getElementById(id), dots = $('dots');
-  if (dots && !dots.parentElement.classList.contains('tail')) {
-    const tail = document.createElement('span'); tail.className = 'tail'; dots.before(tail); tail.append(dots);
-  }
-  $('app').classList.remove('desk');
-}
 // Thumb bar "Next" names what it does: "Finish beat ›" (neutral) while the beat plays or is paused, since one press only
 // shows the beat's end; then "Next ›" (beat: the picture continues), "Next step ›" (blue, like the dashed step
 // pill and the "›" after the dots it leads to), and at the end of the lesson a "Next lesson" link (topics.js order).
