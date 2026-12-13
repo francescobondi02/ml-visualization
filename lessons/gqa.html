@@ -1,390 +1,279 @@
 <!doctype html>
-<!-- Lesson (Part 2): GQA and MQA. Fixed "game canvas" app: top bar, step chips, stage canvas, caption card, thumb bar.
-     The stage is one diagram (query heads → K/V heads → cache shelf) whose pieces slide and merge between beats. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
-<title>GQA and MQA: a smaller KV cache</title>
+<title>GQA and MQA, step by step</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
-body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
-#probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:var(--font);color:var(--fg)}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a,button{cursor:pointer}
 #stage{display:block}
-#cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;width:100%}
-#cmp div{background:#ffffff08;border-radius:10px;padding:6px 4px;text-align:center;font:600 14px/1.3 system-ui,sans-serif;color:#c9ced4}
-#cmp b{display:block;color:#ececec;font-size:15px}
-#cmp svg{display:block;width:100%;height:38px}
-#app.recap #stage{visibility:hidden}
-#formula a{color:var(--accent)}
-.unr{color:#8a929c;font-weight:400;white-space:nowrap}
-.note{display:block;color:#8a929c;font-weight:400}
-.rb{display:grid;grid-template-columns:10.6em 1fr auto;white-space:nowrap;align-items:center;gap:8px}
-.rb .tr{height:10px;border-radius:3px;background:#ffffff0d}
-.rb i{display:block;height:100%;border-radius:3px;min-width:2px}
-.pick{display:flex;align-items:center;gap:6px;font-weight:700;color:#ececec}
-.pick button{min-width:52px;height:44px;padding:0 6px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #ffffff26;border-radius:12px;background:#1b2128;color:#ececec;font:700 16px/1 system-ui,sans-serif;touch-action:manipulation}
-.pick button[aria-pressed=true]{border-color:#F4D345;color:#F4D345;background:#F4D3451a}
-.pick{white-space:nowrap}
-#gout{text-wrap:balance}
+#try{display:flex;align-items:center;gap:12px;padding:0 18px;font:600 15px/1 system-ui,sans-serif;color:#9aa3ad}
+#try[hidden]{display:none}
+#app sub{font-size:15px;line-height:0}
 
-.pick button small{font:600 14px/1 system-ui,sans-serif;color:#9aa3ad}
-.pick button[aria-pressed=true] small{color:#F4D345}
-.pick button.w{min-width:64px}
-
+#take{overflow:auto;touch-action:pan-y;user-select:text}
+#take:focus{outline:none}
+body #cap[hidden]{display:none}
+.group-picks{display:flex;gap:8px}.group-picks button{min-height:44px;padding:8px 16px;background:var(--chip);color:var(--fg);border:1px solid var(--edge);border-radius:12px;font:600 14px var(--font)}.group-picks button[aria-pressed=true]{color:var(--c-k);border-color:var(--c-k);background:#B189FF15}.group-picks button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 </head>
-<body class="shell">
-<div id="probe"></div>
+<body class="shell lesson-refresh">
 <div id="app">
-  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>GQA and MQA</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to Home">✕</a></header>
-  <nav id="chips" class="zone" aria-label="Steps"></nav>
-  <canvas id="stage" class="zone" aria-label="Query heads, their K and V heads, and the KV cache shelf. Swipe for next or previous beat."></canvas>
-  <section id="take" class="zone take" aria-label="Takeaways" hidden><h2>Takeaways</h2><ol>
-    <li><span>The KV cache stores a <b class="k-k">K</b> and a <b class="k-v">V</b> for every KV head, every token, every layer.</span></li>
-    <li><span><b>MQA</b>, <b>GQA</b>: every <b class="k-q">query head</b> stays; fewer <b class="k-k">K</b>/<b class="k-v">V</b> heads. Llama 2 70B: 64 query, 8 KV.</span></li>
-    <li><span>In the <a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>'s tests (summarization, translation, QA), GQA scored close to MHA and decoded nearly as fast as MQA.</span></li>
-  </ol><figure class="fig"><div id="cmp"></div><figcaption id="cmpnote">Stored numbers, toy: 5 tokens, 1 layer, 3 per K or V</figcaption></figure><nav class="nav" id="tnav"></nav></section>
-  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
-  <div id="try" class="zone" hidden></div>
-  <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>GQA and MQA</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
+  <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
+  <canvas id="stage" class="zone" aria-label="Eight query heads share K/V sets: eight sets in MHA, one in MQA, and two in this GQA example. Each query retains separate attention weights."></canvas>
+  <div id="try" class="zone" hidden><span id="pick-label">KV heads</span><div class="group-picks" role="group" aria-labelledby="pick-label"><button data-g="8" aria-pressed="false">8 · MHA</button>
+<button data-g="4" aria-pressed="false">4 · GQA</button>
+<button data-g="2" aria-pressed="true">2 · GQA</button>
+<button data-g="1" aria-pressed="false">1 · MQA</button></div></div>
+  <section id="take" class="zone lesson-recap" aria-label="Takeaways" tabindex="-1" hidden><div class="twrap">
+    <header class="thead"><span class="eyebrow">Step 7 / 7 · Takeaways</span><h2>Many queries. Less to store.</h2><p>Share <strong>keys and values</strong> while keeping <strong>separate query heads</strong>.</p></header><div class="recap" aria-label="Three ideas to remember"><article class="idea"><small>01 · SHARE</small><h3>Keep every query head.</h3><p><span class="recap-line"><strong>MHA:</strong> one K/V set per query head.</span><span class="recap-line"><strong>GQA:</strong> one set per group. <strong>MQA:</strong> one set for all heads.</span></p></article>
+<article class="idea"><small>02 · ATTEND</small><h3>Shared keys. Distinct weights.</h3><p><span class="recap-line">Each query computes <strong>its own scores and attention weights</strong>.</span><span class="recap-line">Heads still produce <mark>separate outputs</mark>, then join and mix through W<sub>O</sub>.</span></p></article>
+<article class="idea"><small>03 · TRADEOFF</small><h3>Store fewer K/V vectors.</h3><p><span class="recap-line">Cache memory scales with <strong>KV head count</strong>, at fixed context and head width.</span><span class="recap-line">Sharing is a <strong>trained model choice</strong>. Smaller cache does not guarantee identical quality or a matching speedup.</span></p></article></div><section class="quizbox" aria-labelledby="quiz-title"><div class="quizintro"><h3 id="quiz-title">Make it stick.</h3><p><strong>Three questions.</strong> Test the idea, not the arithmetic.</p><span class="quizstatus" id="quizstatus" aria-live="polite">0 of 3 solved</span></div><div class="quizbody"><div class="levels" role="group" aria-label="Quiz topics"><button data-level="0" aria-pressed="true">Sharing</button>
+<button data-level="1" aria-pressed="false">Architecture</button>
+<button data-level="2" aria-pressed="false">Performance</button></div>
+<div class="qz" data-question="0" role="group" aria-labelledby="question-0"><span id="question-0">Two GQA heads share K/V. Must their attention outputs match?</span><button type="button" aria-pressed="false" data-why="Shared values are mixed with **query-specific attention weights**.">Yes, because they read the <strong>same values</strong>.</button>
+<button type="button" aria-pressed="false" data-ok data-why="Correct. Shared keys do not force identical query–key scores.">No. Different queries can produce <strong>different weights and outputs</strong>.</button>
+<button type="button" aria-pressed="false" data-why="Heads in a group use the **same cached K/V**, not private copies.">No, because each head secretly keeps <strong>private cached values</strong>.</button><span class="fb" aria-live="polite"></span></div>
+<div class="qz" data-question="1" role="group" aria-labelledby="question-1" hidden><span id="question-1">Can an ordinary MHA model become MQA by deleting seven out of eight cached K/V sets?</span><button type="button" aria-pressed="false" data-why="Deleting distinct K/V changes what heads read. The model needs compatible trained projections.">Yes. KV sharing is only a <strong>storage setting</strong>.</button>
+<button type="button" aria-pressed="false" data-why="Keeping token positions does not recover the other heads’ distinct K/V vectors.">Yes, if the remaining cache has <strong>all token positions</strong>.</button>
+<button type="button" aria-pressed="false" data-ok data-why="Correct. Models can be trained this way or converted with additional training; arbitrary deletion is not equivalent.">No. Sharing changes the <strong>learned attention architecture</strong>.</button><span class="fb" aria-live="polite"></span></div>
+<div class="qz" data-question="2" role="group" aria-labelledby="question-2" hidden><span id="question-2">With eight query heads and two KV heads, what is reduced by 4× compared with MHA?</span><button type="button" aria-pressed="false" data-ok data-why="Correct. Eight KV heads become two. Query count and context length remain unchanged.">The <strong>logical K/V cache size</strong>, at the same context, layers, head width and precision.</button>
+<button type="button" aria-pressed="false" data-why="All eight queries still score the visible keys. Fewer KV heads reduce storage and K/V projection size.">Every part of attention, including <strong>query–key score computation</strong>.</button>
+<button type="button" aria-pressed="false" data-why="Memory savings are exact under the stated assumptions. Runtime and quality depend on model and implementation.">The total generation time, with <strong>identical output quality guaranteed</strong>.</button><span class="fb" aria-live="polite"></span></div></div></section><footer class="nextbox"><p><strong>See where the idea came from.</strong><a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper · Ainslie et al., 2023</a></p><nav class="nav" id="tnav" aria-label="Lesson navigation"></nav></footer>
+  </div></section>
+  <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span></div><p class="say" id="say"></p></section>
+  <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button>
+<button id="play">▶ Play</button>
+<button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
 <script src="../topics.js"></script>
 <script src="../shell.js"></script>
 <script src="../draw.js"></script>
 <script>
 'use strict';
-// colors and shapes: draw.js (INK, STYLE.md); toy sizes: 8 heads, d_k = 3 numbers per k or v, the toy sentence's 5 tokens
-const C = INK.C;
-const TOKS = ['The', 'cat', 'sat', 'on', 'the'], NH = 8, DK = 3;
-const WTS = [[.10, .55, .10, .05, .20], [.05, .10, .60, .15, .10]]; // toy attention weights of q1 and q8 over the 5 tokens
-const grp = (i, g) => Math.floor(i * g / NH); // KV group of query head i
-const B = (c, s) => `<b class="${c}">${s}</b>`;
-const K = B('k-k', 'K'), V = B('k-v', 'V'), QH = B('k-q', 'query heads');
-const n0 = v => v.toLocaleString('en-US');
-const bars = (rows, note) => { const m = Math.max(...rows.map(r => r[1])); return rows.map(([l, v, t, c]) => `<span class="rb"><span>${l}</span><span class="tr"><i style="width:${100 * v / m}%;background:${c}"></i></span><b>${t}</b></span>`).join('') + `<span class="note">${note}</span>`; };
-// real-model facts (per token): Llama 2 7B MHA 32 layers × 32 heads × 128; Llama 2 70B 80 layers, 64 query / 8 KV heads × 128
-const L7 = 32 * 32 * 2 * 128, L70 = 80 * 8 * 2 * 128, L70M = 80 * 64 * 2 * 128;
-const KiB = n => n0(n * 2 / 1024) + ' KiB';
-const FACTS = { L7, L70, L70M };
-const PAPER = '<a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a>';
-
-// Each beat sets part of the scene state; a beat animates from the previous beat's end state to its own.
-// one: all query heads stacked as one (a single head); g: KV heads in the head row; gs: KV heads on the cache shelf;
-// qa/links/kva: heads, wires, K/V boxes shown; tok: tokens on the shelf; brace: group outlines;
-// wt: two heads' attention weights; base: dashed MHA-size shelf; hl: shelf outline
-const BASE = { one: 1, g: 1, gs: 1, qa: 0, links: 0, kva: 0, tok: 0, brace: 0, wt: 0, base: 0, hl: 0, real: 0, fix: 0 };
-const STEPS = [
-  { id: 'problem', name: 'Problem', beats: [
-    { to: { qa: 1, links: 1, kva: 1, tok: 5 }, h: 'Toy: one attention head',
-      say: `Each token saves a ${B('k-k', 'key K')} and a ${B('k-v', 'value V')} on a shelf: the KV cache. A new ${B('k-q', 'query')} reads them all.`,
-      f: `5 tokens × 1 head × 2 (K, V) × 3 = <b>30</b> numbers <span class="unr">each square: 3 numbers</span>` },
-    { to: { one: 0, g: 8, gs: 8 }, h: 'Multi-head attention (MHA)',
-      say: `MHA: ${B('k-q', '8 query heads')}, each with its own ${K} and ${V} of 3 numbers. The shelf grows 8×.`,
-      f: `5 tokens × 8 heads × 2 × 3 = <b>240</b> numbers <span class="unr">toy: head width stays 3</span>` },
-    { to: { hl: 1 }, h: 'Per token: toy vs real',
-      say: `One token row of the toy: 48 numbers. Llama 2 7B stores ${n0(L7)} per token, over its 32 layers.`,
-      f: `Toy, 1 layer: 8 × 2 × 3 = <b>48</b> per token<br>Llama 2 7B, 32 layers: 32 × 32 × 2 × 128 = <b>${n0(L7)}</b> per token` },
-  ] },
-  { id: 'mqa', name: 'MQA', beats: [
-    { to: { g: 1, hl: 0 }, h: 'Multi-query attention (MQA)',
-      say: `MQA: all 8 ${QH} read one shared ${K} and one ${V}. A model trained this way; cached values are not merged later.`,
-      f: `Each head keeps its own query. Only the K and V projections are shared.` },
-    { to: { gs: 1, base: 1 }, h: 'Cache 8× smaller',
-      say: `So the trained MQA model stores one ${K} and one ${V} per token: the shelf is 8× smaller. Dashed: the MHA shelf.`,
-      f: `5 × 1 head × 2 × 3 = <b>30</b> numbers = 240 ÷ 8` },
-    { to: { wt: 1 }, h: 'Queries still differ',
-      say: `${B('k-q', 'q<sub>1</sub>')} and ${B('k-q', 'q<sub>8</sub>')} read the same ${K}, yet weigh tokens differently. Cost: no head has its own ${K} and ${V}.`,
-      f: `Bars: toy weights of q<sub>1</sub> (${WTS[0].map(w => w.toFixed(2)).join(', ')}) and q<sub>8</sub> (${WTS[1].map(w => w.toFixed(2)).join(', ')}) over the 5 tokens; each column sums to 1. MQA (Shazeer, 2019): PaLM, Falcon-7B.` },
-  ] },
-  { id: 'gqa', name: 'GQA', beats: [
-    { to: { g: 2, wt: 0, brace: 1 }, h: 'Grouped-query attention (GQA)',
-      say: `Middle ground: 2 groups. 4 ${QH} share each ${K}/${V} pair.`,
-      f: `Query heads 1–4 use K<sub>1</sub>, V<sub>1</sub>. Heads 5–8 use K<sub>2</sub>, V<sub>2</sub>.` },
-    { to: { gs: 2 }, h: 'Cache 4× smaller than MHA',
-      say: `The shelf keeps 2 ${K} and 2 ${V} per token: 60 numbers. MHA: 240, MQA: 30.`,
-      f: `5 × 2 heads × 2 × 3 = <b>60</b> numbers = 240 ÷ 4` },
-    { to: { real: 1, g: 8, base: 0, tok: 0, brace: 0 }, h: 'Real model: Llama 2 70B',
-      say: `Llama 2 70B: 64 ${QH} in 8 groups of 8. Each group shares one ${K}/${V} head.`,
-      f: bars([['If MHA (64 KV)', L70M, KiB(L70M), C.mute], ['Llama 2 70B (8 KV)', L70, KiB(L70), C.k]], 'per token, 80 layers, fp16: 8× smaller') },
-  ] },
-  { id: 'try', name: 'Try it', beats: [
-    { to: { real: 0, g: 2, gs: 2, base: 1, tok: 5, brace: 1, fix: 1 }, h: 'Back to the toy: 2 KV heads',
-      say: `Back to the toy: 8 ${QH} in 2 groups, 60 numbers on the shelf.`,
-      f: `Fixed: 8 query heads, 3 numbers per K or V, 5 tokens, 1 layer. Only the KV head count changes.` },
-    { to: {}, h: 'Predict', quiz: true, still: true,
-      say: `Go from 2 KV heads to 1 (MQA). How many numbers stay? Tap a guess.`,
-      f: `5 tokens × KV heads × 2 (K and V) × 3 numbers.` },
-    { to: {}, h: 'Try it', pick: true, still: true,
-      say: `Pick the KV heads. Dashed: the MHA shelf.`,
-      f: `Stored K/V numbers only, one layer: not query work, not output quality. In the ${PAPER}'s tests (Ainslie et al., 2023), GQA scored close to MHA on summarization, translation and question answering, and decoded nearly as fast as MQA.` },
-  ] },
-  { id: 'recap', name: 'Takeaways', beats: [{ to: {}, h: '', still: true, say: `Smaller KV cache: let groups of query heads share K/V heads (MQA, GQA).` }] },
+const C=INK.C, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lin=(t,a,b)=>clamp((t-a)/(b-a)), lerp=(a,b,t)=>a+(b-a)*t;
+const TOK=['The','cat','sat','on','the','mat'],NH=8,DK=3;
+// Independent toy vectors for illustrating sharing, not the previous lesson's model weights.
+const KEYS=[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5]],QUERIES=[[0,2,0],[0,0,2]],VALUES=[[.2,.4,.1],[1,.1,.2],[.1,.2,1],[.3,.3,.2],[.4,.1,.3],[.2,.6,.4]];
+const ATT=QUERIES.map(q=>{const e=KEYS.map(k=>Math.exp(k.reduce((s,x,i)=>s+x*q[i],0)/Math.sqrt(DK)));return e.map(x=>x/e.reduce((a,b)=>a+b));});
+const OUTPUTS=ATT.map(a=>[0,1,2].map(d=>a.reduce((s,w,i)=>s+w*VALUES[i][d],0)));
+const cacheBytes=(g,tokens=1000)=>tokens*12*g*2*64*2;
+let groups=2,previousGroups=2,groupStart=-1000;
+const STEPS=[
+{id:'overview',name:'In the model',beats:[
+{dur:5,say:()=>`In each transformer block, <b>attention</b> reads the visible context. GQA and MQA change <b>how its query heads share keys and values</b>. Residuals, FFN and the next-token prediction stay in the same overall flow.`},
+{dur:5,say:()=>`The KV cache lesson saved <b>past keys and values at every layer</b>. Now ask: does every query head need a separate K/V set? <b>Sharing fewer sets makes that cache smaller.</b>`}]},
+{id:'mha',name:'Start with MHA',beats:[
+{dur:5,say:()=>`Use a toy layer with <b>eight query heads</b>. For the newest token “mat”, MHA makes eight queries. Each head reads <b>its own set of keys and values</b> over the six visible tokens.`},
+{dur:5,say:()=>`A <b>KV head</b> means one key projection and one value projection, applied to every token. Here each tiny K or V box stands for <b>a vector of three toy components</b>. Eight KV heads store <b>288 numbers</b> across six tokens in this one layer.`}]},
+{id:'mqa',name:'Share all · MQA',beats:[
+{dur:6,say:()=>`<b>Multi-query attention (MQA)</b> keeps all eight queries, but gives them <b>one shared K/V set</b>. Watch the connections regroup. This compares model architectures; it does not merge an existing cache.`},
+{dur:5,say:()=>`For every token, store <b>one key vector and one value vector</b>. Six tokens × one KV head × two vectors × three components = <b>36 stored numbers</b>. That is <b>8× less K/V storage</b> than this toy MHA layer.`}]},
+{id:'gqa',name:'Share in groups',beats:[
+{dur:6,say:()=>`<b>Grouped-query attention (GQA)</b> sits between MHA and MQA. Here queries <b>1–4 share K/V set 1</b>, and queries <b>5–8 share set 2</b>. Every query head still produces its own output.`},
+{dur:5,say:()=>`Each group has its own <b>learned W<sub>K</sub> and W<sub>V</sub></b>. Query heads keep their own <b>W<sub>Q</sub></b>. These parameters are learned during training. KV sharing is a model design choice, <b>not a switch that preserves any MHA model’s outputs</b>.`}]},
+{id:'weights',name:'Different queries',beats:[
+{dur:6,say:()=>`Look inside GQA group 1. Queries <b>q₁ and q₂ for “mat”</b> compare with the <b>same six keys</b>. Different queries can produce different scores, so <b>each head gets its own attention weights</b>. This is a separate toy example, not measured model behavior.`},
+{dur:6,say:()=>`Each head mixes the <b>same value vectors</b> with <b>its own attention weights</b>. The two boxes show <b>three toy output components</b> from those weighted sums. All eight outputs are then <b>joined and mixed by learned W<sub>O</sub></b>, just as in multi-head attention. The causal mask still applies.`}]},
+{id:'memory',name:'Memory & work',beats:[
+{dur:5,say:()=>`Choose a KV head count. <b>All eight query heads remain.</b> The cache stores <b>${groups} K/V set${groups===1?'':'s'} per token</b>. This compares trained architectures, not an inference-time toggle on one model.`},
+{dur:5,say:()=>`Illustrative model, held fixed: <b>1,000 tokens, 12 layers, head width 64, 16-bit K/V, one sequence</b>. With ${groups} KV head${groups===1?'':'s'}, the logical cache is <b>${(cacheBytes(groups)/1e6).toFixed(3)} MB</b> versus 24.576 MB for MHA. <b>MB uses 1,000,000 bytes.</b>`},
+{dur:5,say:()=>`Fewer KV heads mean <b>smaller K/V projections and less cache data</b>. All eight queries still score the context. Runtime depends on implementation and hardware. The <a href="https://aclanthology.org/2023.emnlp-main.298/" target="_blank" rel="noopener">GQA paper</a> found a useful quality/speed tradeoff; <b>equal quality or an exact speedup is not guaranteed</b>.`}]},
+{id:'takeaways',name:'Takeaways',beats:[{dur:0,say:()=>''}]}
 ];
-const FLAT = []; // every beat, with the state it starts from and ends at
-{ let st = { ...BASE }; STEPS.forEach((s, si) => s.beats.forEach((b, bi) => { const to = { ...st, ...b.to }; FLAT.push({ si, bi, b, from: st, to }); st = to; })); }
-// ---------- helpers (from lab/game-attention.html) ----------
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const lin = (t, a, b) => clamp((t - a) / (b - a));
-const ease = INK.ease;
-const lerp = (a, b, u) => a + (b - a) * u;
-const lerpG = (A, B, u) => typeof A === 'number' ? lerp(A, B, u) : Array.isArray(A) ? A.map((a, k) => lerpG(a, B[k], u)) : A && typeof A === 'object' ? Object.fromEntries(Object.keys(A).map(k => [k, k === 'labels' || k === 'first' ? B[k] : lerpG(A[k], B[k], u)])) : B;
-const $ = id => document.getElementById(id);
-const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
-
-// ---------- layout: the desktop shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
-let L, S = 1, DPR = 1, MAIN, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside the wider stage
-function layout() {
-  const cs = getComputedStyle($('probe')), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
-  const vw = innerWidth - ins[1] - ins[3], vh = innerHeight - ins[0] - ins[2];
-  prog(); // #prog is part of the caption card that deskZones measures
-  L = deskZones(vw, vh, STEPS.flatMap(s => s.beats.map(b => b.say)), true);
-  app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = `translate(${ins[3]}px,${ins[0]}px)`;
-  const [, y, w] = L.stage, h = L.picH, [w1, h1] = [770, 440]; // STYLE.md 4: logical frame, scaled up
-  S = clamp(Math.min(w / w1, h / h1), 1, 1.9); const sw = Math.min(w / S, w1), sh = Math.min(h / S, h1);
-  OX = (w - sw * S) / 2; OY0 = (h - sh * S) / 2;
-  L.take = [0, y, vw, L.bar[1] - 8 - y];
-  L.canvas = L.stage; L.stage = [0, 0, sw, sh];
-  for (const z of ['top', 'chips', 'canvas', 'cap', 'bar', 'take', 'try']) { const [x, y, w, h] = L[z]; Object.assign($(z === 'canvas' ? 'stage' : z).style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }
-  DPR = devicePixelRatio || 1;
-  cv.width = Math.round(L.canvas[2] * DPR); cv.height = Math.round(L.canvas[3] * DPR);
-  MAIN = [12, 60, sw - 24, sh - 66];
-  setCaption(); render();
+const $=id=>document.getElementById(id),app=$('app'),cv=$('stage'),ctx=cv.getContext('2d');
+let L,S=1,DPR=1,SW=0,SH=0,OX=0,OY=0,OY0=0,texts=[];
+const tryOn=()=>STEPS[step].id==='memory';
+function layout(){const vw=innerWidth,vh=innerHeight;prog();L=deskZones(vw,vh,STEPS.flatMap(s=>s.beats.map(b=>b.say())),true);app.style.width=vw+'px';app.style.height=vh+'px';const [,y,w]=L.stage,h=L.picH;S=clamp(Math.min(w/770,h/440),1,1.9);SW=Math.min(w/S,770);SH=Math.min(h/S,440);OX=(w-SW*S)/2;OY0=(h-SH*S)/2;L.take=[0,y,L.W,L.bar[1]-8-y];for(const z of ['top','chips','stage','cap','bar','try','take']){const [x,y,w,h]=L[z];Object.assign($(z).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});}DPR=devicePixelRatio||1;cv.width=Math.round(w*DPR);cv.height=Math.round(L.stage[3]*DPR);render();}
+ctx.rec=(s,[x,y,w,h],px,kind)=>{const r=cv.getBoundingClientRect();texts.push({s,kind,x:r.left+OX+x*S,y:r.top+OY+y*S,w:w*S,h:h*S,px:px*S});};
+const label=(s,x,y,c=C.mute,px=14,a=1)=>INK.text(ctx,String(s),x,y,px,c,{weight:600,alpha:a,fit:[0,0,SW,SH]});
+function card(x,y,w,h,c=C.fg,a=1){ctx.globalAlpha=a;INK.rr(ctx,x,y,w,h,12);ctx.fillStyle=INK.rgba(c,.05);ctx.fill();ctx.strokeStyle=INK.rgba(c,.45);ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;}
+function wire(x,y,xx,yy,c,a=1){INK.wire(ctx,x,y,xx,yy,{color:c,alpha:a});}
+const col=g=>g%2?C.v:C.k;
+function network(g,t,from=g,footer=true){
+ const xs=Array.from({length:NH},(_,i)=>SW*.08+i*SW*.12),qy=SH*.27,ky=SH*.57,u=INK.ease(lin(t,.08,.78));
+ label('NEWEST TOKEN “mat” · ALL EIGHT QUERY HEADS',SW/2,25,C.q,16);
+ label(g===8?'MHA · each query has its own K/V':g===1?'MQA · all queries share one K/V set':`GQA · ${g} shared K/V sets`,SW/2,58,C.fg,16);
+ const groupX=(i,n)=>SW*((Math.floor(i*n/NH)+.5)/n)*.96+SW*.02;
+ xs.forEach((x,i)=>{const target=lerp(groupX(i,from),groupX(i,g),u),cc=col(Math.floor(i*g/NH));
+  ctx.save();ctx.shadowBlur=14*Math.sin(Math.PI*u);ctx.shadowColor=cc;wire(x,qy+20,target,ky-24,cc,.35+.4*u);ctx.restore();
+  card(x-27,qy-20,54,40,C.q);label('q'+(i+1),x,qy,C.q,16);
+ });
+ for(let j=0;j<g;j++){const x=SW*((j+.5)/g)*.96+SW*.02,w=Math.min(144,SW*.85/g),a=from===g?1:u;card(x-w/2,ky-23,w,46,col(j),a);label('K'+(j+1)+' / V'+(j+1),x,ky,col(j),g===8?13:16,a);}
+ if(footer){label('K/V set = keys AND values for every visible token',SW/2,SH*.79,C.fg,15);label('Sharing is between heads, never between token positions.',SW/2,SH*.88);}
 }
-
-// ---------- geometry for a resting state; beats interpolate between two of these ----------
-// rows top to bottom: query heads, K/V heads, the cache shelf (one row per token)
-function geo(X) {
-  const [bx, by, bw, bh] = MAIN, g = X.g, gs = X.gs, st = bw / NH;
-  const r = Math.min(st * .36, 15), bwK = Math.min(st * .78, 36), bhK = Math.min(bwK * .6, 22), kvH = 2 * bhK + 2;
-  const lw = 40, hdr = 20, cnt = 46, fixed = 2 * r + kvH + hdr + cnt, c = Math.max(4, Math.min(18, (bw - lw - 6) / 16.5, (bh - fixed - 40) / 5));
-  const free = bh - fixed - 5 * c, qy = by + r, kvY = qy + r + free * .55, shY = kvY + kvH + free * .45 + hdr, cx = bx + bw / 2;
-  const x0 = Math.max(bx + lw, cx - 8 * c - 2); // the full-size (MHA) shelf sits centered
-  const q = Array.from({ length: NH }, (_, i) => ({ x: X.one ? cx : bx + (i + .5) * st, y: qy }));
-  const members = (i, gg) => q.filter((_, j) => grp(j, gg) === grp(i, gg));
-  const kv = q.map((_, i) => { const x = members(i, g).reduce((s, m) => s + m.x, 0) / members(i, g).length - bwK / 2; return { kx: x, ky: kvY, vx: x, vy: kvY + bhK + 2 }; });
-  const cells = q.map((_, i) => ({ k: x0 + grp(i, gs) * c, v: x0 + gs * c + 4 + grp(i, gs) * c }));
-  const brace = q.map((_, i) => { const m = members(i, g); return { x0: m[0].x - r - 5, x1: m.at(-1).x + r + 5 }; });
-  const first = q.map((_, i) => i === 0 || grp(i - 1, g) !== grp(i, g));
-  const lab = (s, x, y, o = {}) => ({ s, x, y, px: INK.T.label, color: C.fg, weight: 700, sub: '', on: 'qa', align: 'center', ...o });
-  const labels = X.one ? [lab('q', cx, qy), lab('query', cx - r - 8, qy, { px: 14, color: C.mute, weight: 500, align: 'right' })]
-    : q.map((m, i) => X.real ? lab('8 q', m.x, m.y, { px: 14 }) : lab('q', m.x, m.y, { sub: i + 1 }));
-  if (X.one) labels.push(lab('key', kv[0].kx + bwK + 8, kv[0].ky + bhK / 2, { px: 14, color: C.mute, weight: 500, align: 'left', on: 'kva' }),
-    lab('value', kv[0].vx + bwK + 8, kv[0].vy + bhK / 2, { px: 14, color: C.mute, weight: 500, align: 'left', on: 'kva' }),
-    lab('KV cache', x0 + 2 * c + 14, shY + 2.5 * c, { px: 14, color: C.mute, weight: 500, align: 'left', on: 'tok' }));
-  q.forEach((_, i) => first[i] && labels.push(
-    lab('K', kv[i].kx + bwK / 2, kv[i].ky + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 16 }),
-    lab('V', kv[i].vx + bwK / 2, kv[i].vy + bhK / 2, { sub: g > 1 ? grp(i, g) + 1 : '', on: 'kva', px: 16 })));
-  labels.push(lab('K', x0 + gs * c / 2, shY - 11, { color: C.k, on: 'tok', px: 14 }), lab('V', x0 + gs * c * 1.5 + 4, shY - 11, { color: C.v, on: 'tok', px: 14 }));
-  return { q, r, st, bwK, bhK, kv, cells, brace, first, labels, c, x0, shY, shelfW: 2 * gs * c + 4, per: 2 * gs * DK, g };
+function shelf(g,t){
+ label('ONE LAYER’S KV CACHE · SIX VISIBLE TOKENS',SW/2,25,C.fg,16);
+ label('Each K or V box = one vector · three toy components',SW/2,56);
+ const top=SH*.26,cw=Math.min(68,(SW-180)/g),cx=SW*.56;
+ for(let j=0;j<g;j++)label('KV '+(j+1),cx+(j-(g-1)/2)*cw,top-23,col(j),13);
+ TOK.forEach((token,i)=>{const y=top+i*SH*.083,a=.35+.65*INK.ease(lin(t,i*.07,.4+i*.07));label(token,cx-g*cw/2-38,y+12,i===5?C.q:C.fg,14);for(let j=0;j<g;j++){const x=cx+(j-g/2)*cw;[[C.k,'K'],[C.v,'V']].forEach(([c,s],k)=>{card(x+k*cw*.45,y,cw*.4,25,c,a);label(s,x+k*cw*.45+cw*.2,y+12,c,12,a);});}});
+ label(`6 tokens × ${g} KV heads × 2 vectors × 3 components = ${36*g} numbers`,SW/2,SH*.85,C.fg,16);
+ label(g===8?'MHA baseline':`${8/g}× less K/V storage than eight-head MHA`,SW/2,SH*.94,C.k,15);
 }
-// ---------- drawing ----------
-let texts = [];
-const fontPx = (px, w) => INK.font(px, w), rr = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
-const inside = (b, a) => b[0] >= a[0] - .01 && b[1] >= a[1] - .01 && b[0] + b[2] <= a[0] + a[2] + .01 && b[1] + b[3] <= a[1] + a[3] + .01;
-// every INK text box, in client px, for the checker
-ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); };
-// INK.text, drawn only if its whole box sits on the stage; returns its width (0 when not drawn)
-const text = (str, x, y, px, color, o = {}) => INK.text(ctx, String(str), x, y, px, color, { weight: 700, fit: [0, 0, L.stage[2], L.stage[3]], ...o })?.[2] || 0;
-const line = (x1, y1, x2, y2, color, w = 1.5) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-// G = geometry (possibly between two resting states), s = scene scalars, la = labels with their alpha, n = cache count to show
-function drawDiag(G, s, la, n) {
-  const { q, r, bwK, bhK, c } = G, A = clamp;
-  // group outlines around the query heads that share one K/V
-  if (s.brace > .01) q.forEach((m, i) => G.first[i] && (rr(G.brace[i].x0, m.y - r - 5, G.brace[i].x1 - G.brace[i].x0, 2 * r + 10, r + 5), ctx.globalAlpha = A(s.brace * .9), ctx.strokeStyle = C.heads[grp(i, Math.round(G.g)) % 2], ctx.setLineDash([4, 4]), ctx.lineWidth = 1.5, ctx.stroke(), ctx.setLineDash([])));
-  // wires: each query head to the K/V it reads
-  q.forEach((m, i) => { const k = G.kv[i], u = s.links; ctx.globalAlpha = A(u * .5); line(m.x, m.y + r, lerp(m.x, k.kx + bwK / 2, u), lerp(m.y + r, k.ky, u), C.fg, 2); });
-  const pw = lerp(2 * r, G.st * .84, s.real); // query head circle, or a pill holding a group of 8 real query heads
-  q.forEach(m => { ctx.globalAlpha = A(s.qa); rr(m.x - pw / 2, m.y - r, pw, 2 * r, r); ctx.fillStyle = INK.rgba(C.q, .18); ctx.fill(); ctx.strokeStyle = C.q; ctx.lineWidth = 2; ctx.stroke(); });
-  // K/V heads (slots of one group overlap exactly, so they read as one box)
-  q.forEach((_, i) => { const k = G.kv[i]; for (const [x, y, col] of [[k.kx, k.ky, C.k], [k.vx, k.vy, C.v]]) { rr(x, y, bwK, bhK, 5); ctx.globalAlpha = A(s.kva); ctx.fillStyle = INK.rgba(col, .3); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); } });
-  // cache shelf: one row per token; each cell is one KV head's k or v (3 toy numbers)
-  const H5 = 5 * c, tokA = s.fade ? s.tok / 5 : Math.min(1, s.tok); // toy to real: the whole shelf fades at once, its count unchanged
-  if (s.base > .01) { ctx.globalAlpha = A(s.base); rr(G.x0 - 4, G.shY - 4, 16 * c + 10, H5 + 6, 6); ctx.setLineDash([5, 4]); ctx.strokeStyle = C.mute; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
-    text('MHA', G.x0 + 16 * c + 6, G.shY - 11, 14, C.mute, { align: 'right', weight: 500, alpha: s.base }); }
-  ctx.globalAlpha = A(tokA * .8); rr(G.x0 - 4, G.shY - 4, G.shelfW + 6, H5 + 6, 6); ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 1; ctx.stroke();
-  if (s.hl > .01) { ctx.globalAlpha = A(s.hl); rr(G.x0 - 3, G.shY + 4 * c - 3, G.shelfW + 4, c + 4, 5); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke();
-    text(`${G.per} per toy token (white row)`, G.x0, G.shY + H5 + 36, 14, C.fg, { align: 'left', weight: 500, alpha: s.hl, kind: 'note' }); }
-  for (let row = 0; row < 5; row++) {
-    const ra = s.fade ? tokA : clamp(s.tok - row), y = G.shY + row * c; if (ra <= 0) continue;
-    q.forEach((_, i) => { for (const [x, col] of [[G.cells[i].k, C.k], [G.cells[i].v, C.v]]) { rr(x + 1, y + 1, c - 2, c - 2, Math.min(7, c / 4)); ctx.globalAlpha = A(ra); ctx.fillStyle = INK.rgba(col, .45); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); } });
-    text(TOKS[row], G.x0 - 8, y + c / 2, 14, C.fg, { align: 'right', weight: 500, alpha: ra, kind: 'token' });
-  }
-  // the catch: two query heads read the same shared K/V, yet weigh the tokens differently
-  if (s.wt > .01) {
-    const xs = G.x0 + G.shelfW + 28, colW = Math.min(110, (Math.min(L.stage[2] - 12, G.x0 + 16 * c) - xs - 16) / 2);
-    [0, NH - 1].forEach((h, j) => {
-      const m = q[h], x = xs + j * (colW + 16);
-      ctx.globalAlpha = A(s.wt); ctx.beginPath(); ctx.arc(m.x, m.y, r + 4, 0, 7); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke();
-      ctx.globalAlpha = A(s.wt); ctx.beginPath(); ctx.arc(x + 8, G.shY - 12, 13, 0, 7); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke();
-      text('q', x + 8, G.shY - 12, 14, C.q, { sub: h + 1, alpha: s.wt });
-      const bw = colW - 40; // room for the percent after the longest bar
-      WTS[j].forEach((w, row) => { const y = G.shY + row * c + c / 2, len = w / .6 * bw * s.wt;
-        INK.bar(ctx, x, y, len, C.w, { h: Math.min(c - 4, 14), alpha: A(s.wt) });
-        text(Math.round(w * 100) + '%', x + w / .6 * bw + 5, y, 14, C.w, { align: 'left', weight: 700, alpha: lin(s.wt, .85, 1), kind: 'weight' }); });
-    });
-  }
-  for (const [lb, al] of la) text(lb.s, lb.x, lb.y, lb.px, lb.color, { sub: lb.sub, weight: lb.weight, align: lb.align, alpha: al * A(s[lb.on]) });
-  if (s.real < .5 || s.tok > .05) text(`5 tokens: ${n}`, G.x0, G.shY + H5 + 14, 15, C.fg, { align: 'left', alpha: A(tokA), kind: 'count' });
-  else { const cx = L.stage[2] / 2, ra = Math.min(2 * s.real - 1, 1 - s.tok * 20); text('(8 K + 8 V heads) × 128 numbers', cx, G.shY + 10, 15, C.mute, { weight: 500, alpha: ra });
-    text(`= ${n0(2 * 8 * 128)} numbers per token, per layer`, cx, G.shY + 34, 15, C.fg, { alpha: ra, kind: 'count' }); }
-  if (s.wt < .01 && s.hl < .01) text(s.fix > .5 ? 'fixed: 8 query heads, 3 numbers per K or V' : 'each square: 3 numbers', G.x0, G.shY + H5 + 36, 14, C.mute, { align: 'left', weight: 500, alpha: A(tokA) * Math.abs(2 * s.fix - 1) });
-  ctx.globalAlpha = 1;
-}
-// ---------- state and timeline ----------
-const DUR = 4.5; // seconds per beat; Play then stops
+const DRAW={
+ overview(b,t){
+ label(b?'KV CACHING + KV SHARING':'WHERE GQA / MQA FIT',SW/2,25,C.fg,16);
+ const x=[SW*.2,SW*.5,SW*.8],y=SH*.4;
+ ['Token states','Attention','FFN'].forEach((s,i)=>{if(i)wire(x[i-1]+65,y,x[i]-65,y,C.fg,.45);card(x[i]-64,y-33,128,66,i===1?C.k:C.fg);label(s,x[i],y,i===1?C.k:C.fg,16);});
+ if(!b){card(SW*.34,SH*.63,SW*.32,62,C.q);label('Q heads read K/V sets',SW/2,SH*.7,C.q,15);wire(SW/2,y+34,SW/2,SH*.63,C.k,INK.ease(t));label('Repeat in every transformer block · residuals omitted here',SW/2,SH*.9);}
+ else{wire(SW/2,y+34,SW/2,SH*.62,C.k,INK.ease(t));card(SW*.22,SH*.62,SW*.56,68,C.k);label('This layer’s KV cache',SW/2,SH*.68,C.k,17);label('Reuse across tokens · share across query heads',SW/2,SH*.75,C.fg,14);label('Caching avoids recomputation. Sharing reduces what is stored.',SW/2,SH*.92,C.fg);}
+ },
+ mha(b,t){b?shelf(8,t):network(8,t);},
+ mqa(b,t){b?shelf(1,t):network(1,t,8);},
+ gqa(b,t){if(!b){network(2,t,1);return;}
+ label('LEARNED PROJECTIONS · ONE GQA LAYER',SW/2,25,C.fg,16);label('Apply these matrices to every token’s state at this layer',SW/2,56);
+ const ys=[SH*.32,SH*.53,SH*.74],names=['W_Q','W_K','W_V'],cs=[C.q,C.k,C.v];
+ ys.forEach((y,i)=>{card(SW*.08,y-24,SW*.22,48,cs[i]);label(names[i]+' · learned',SW*.19,y,cs[i],16);wire(SW*.31,y,SW*.46,y,cs[i],INK.ease(lin(t,.1*i,.4+.1*i)));card(SW*.47,y-24,SW*.45,48,cs[i]);label(i===0?'8 query vectors':'2 '+(i===1?'key':'value')+' vectors · one per group',SW*.695,y,cs[i],15);});
+ label('Shown per token · heads are slices of the projected vectors',SW/2,SH*.93,C.fg);
+ },
+ weights(b,t){
+ label(b?'SAME VALUES · SEPARATE HEAD OUTPUTS':'SAME KEYS · SEPARATE ATTENTION WEIGHTS',SW/2,25,C.fg,16);
+ label('Group 1 · queries q1 and q2 of “mat” · six visible tokens',SW/2,55);
+ const left=SW*.25,gap=SW*.115,top=SH*.28,ys=[SH*.47,SH*.69];
+ TOK.forEach((s,i)=>{const x=left+i*gap;label(s,x,top-20,i===5?C.q:C.fg,14);card(x-gap*.4,top,gap*.8,30,b?C.v:C.k);label(b?'V':'K',x,top+15,b?C.v:C.k,14);});
+ if(!b){
+  ys.forEach((y,j)=>{const cc=j?C.v:C.q,a=INK.ease(lin(t,j*.15,.55+j*.15));label('q'+(j+1),SW*.08,y,cc,17);ATT[j].forEach((w,i)=>{const x=left+i*gap;card(x-gap*.4,y-18,gap*.8,36,cc,.3+.7*a);label((100*w).toFixed(1)+'%',x,y,cc,13,a);});});
+  label('Scaled query–key scores → softmax → each row sums to 100%',SW/2,SH*.86,C.fg);label('Toy weights rounded · q1 favors “cat”; q2 favors “sat”',SW/2,SH*.94);
+ }else{
+  const outputsY=SH*.7;
+  [0,1].forEach(j=>{const x=SW*(j?.73:.3),cc=j?C.v:C.q,u=INK.ease(lin(t,.1+j*.12,.7+j*.12));
+   TOK.forEach((_,i)=>{const sx=left+i*gap;ctx.globalAlpha=u;ctx.strokeStyle=INK.rgba(cc,.18+ATT[j][i]);ctx.lineWidth=1+6*ATT[j][i];ctx.beginPath();ctx.moveTo(sx,top+32);ctx.bezierCurveTo(sx,SH*.48,x,SH*.44,x,outputsY-54);ctx.stroke();ctx.globalAlpha=1;});
+   card(x-SW*.18,outputsY-54,SW*.36,88,cc,u);
+   label('Head '+(j+1)+' · its own weighted sum',x,outputsY-34,cc,14,u);
+   label(OUTPUTS[j].map(v=>v.toFixed(2)).join('   '),x,outputsY-4,C.fg,18,u);
+   label('3 toy output components',x,outputsY+20,C.mute,13,u);
+  });
+  label('Line width = that head’s attention weight · same six V vectors',SW/2,SH*.85,C.fg,14);
+  label('All 8 head outputs · join · learned W_O · block continues',SW/2,SH*.96,C.out,15);
+ }
+ },
+ memory(b,t){
+ if(!b){const u=clamp((performance.now()-groupStart)/750);network(groups,u,previousGroups,false);label(`${groups} KV sets per token · ${8/groups} queries share each set`,SW/2,SH*.8,C.fg,16);label('Compare architectures using the buttons below',SW/2,SH*.9);return;}
+ label(b===1?'LOGICAL KV CACHE · SAME CONTEXT, SAME HEAD WIDTH':'LESS MEMORY ≠ THE SAME FACTOR IN SPEED',SW/2,25,C.fg,16);
+ if(b===1){const rows=[['MHA · 8 KV heads',8],['GQA · 2 KV heads',2],['MQA · 1 KV head',1]];rows.forEach(([s,g],i)=>{const y=SH*(.27+i*.19);label(s,SW*.24,y,C.fg,15);const x=SW*.44,w=SW*.38;card(x,y-13,w,26,C.mute);ctx.fillStyle=INK.rgba(C.k,.65);INK.rr(ctx,x,y-13,w*g/8*INK.ease(t),26,6);ctx.fill();label((cacheBytes(g)/1e6).toFixed(3)+' MB',SW*.9,y,C.k,15);});label(`Selected: ${groups} KV heads · ${(cacheBytes(groups)/1e6).toFixed(3)} MB · ${8/groups}× smaller than MHA`,SW/2,SH*.84,C.fg,15);label('bytes = tokens × layers × KV heads × 2 (K,V) × head width × bytes/value',SW/2,SH*.95,C.mute,13);}
+ else{[['LESS','K/V projection size + logical cache storage',C.k],['UNCHANGED','8 queries still score every visible key',C.q],['DEPENDS','Runtime, bandwidth benefit and model quality',C.v]].forEach(([tag,s,c],i)=>{const y=SH*(.3+i*.22);card(SW*.08,y-30,SW*.84,60,c);label(tag,SW*.19,y,c,14);label(s,SW*.61,y,C.fg,15);});}
+ },takeaways(){}
+};
+// ---------- state and timeline (controls spec): a beat plays once, then holds; Replay replays it; Next finishes it, then moves on ----------
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-let cur = 0, p = 0, playing = !RM.matches, last = 0, raf = 0, slPrev = 2, slVal = 2, slT0 = 0;
-const fl = () => FLAT[cur];
-function scene() { // the scalars, the main geometry and the cache count at the current time
-  const f = fl(), t = RM.matches ? 1 : clamp(p), toR = f.to.real > f.from.real, frR = f.to.real < f.from.real;
-  const SHELF = ['tok', 'brace', 'base', 'fix', 'wt'], win = k => toR ? (SHELF.includes(k) ? [.05, .35] : [.4, .9]) : frR ? (SHELF.includes(k) ? [.5, .9] : [.05, .45]) : k === 'tok' ? [.1, .85] : [.1, .7];
-  const at = k => RM.matches ? 1 : k === 'tok' ? lin(t, ...win(k)) : ease(lin(t, ...win(k))), u = at('g');
-  const s = Object.fromEntries(Object.keys(BASE).map(k => [k, lerp(f.from[k], f.to[k], at(k))])); s.fade = toR;
-  const [XA, XB, ug] = f.b.pick || f.b.quiz && slVal !== slPrev ? [{ ...f.to, g: slPrev, gs: slPrev }, { ...f.to, g: slVal, gs: slVal }, RM.matches ? 1 : ease(clamp((performance.now() - slT0) / 450))] : [f.from, f.to, u];
-  const GA = geo(XA), GB = geo(XB), G = lerpG(GA, GB, ug);
-  // labels glide when the picture keeps its structure, else cross-fade (never two at once)
-  const same = GA.labels.length === GB.labels.length && GA.labels.every((l, k) => l.s + l.sub === GB.labels[k].s + GB.labels[k].sub);
-  const la = same ? GB.labels.map((l, k) => [{ ...l, x: lerp(GA.labels[k].x, l.x, ug), y: lerp(GA.labels[k].y, l.y, ug) }, 1])
-    : [...GA.labels.map(l => [l, clamp(1 - ug / .25)]), ...GB.labels.map(l => [l, clamp((ug - .75) / .25)])];
-  // exact counts only: whole token rows while the shelf fills; a change shows "old → new", then "new · was old"
-  const tot = X => X.real ? n0(2 * 8 * 128) : 5 * 2 * X.gs * DK, a = tot(XA), b = tot(XB);
-  const n = (XB.real && !XA.real ? `${a} numbers` : XA.real && !XB.real ? `${GB.per * Math.round(s.tok)} numbers` : XA.tok !== XB.tok ? `${GB.per * Math.floor(s.tok + 1e-6)} numbers` : a === b ? `${b} numbers` : ug < 1 ? `${a} → ${b} numbers` : `${b} numbers · was ${a}`)
-    + (!XB.real && XB.g !== XB.gs && !f.b.still ? ` · ${NAMES[XB.gs]} size` : '');
-  const uh = f.b.still ? 1 : u; // the old heading leaves with the old picture, the new one comes with the new picture
-  const capOld = (toR || frR) && u < .5; // the caption swaps with the heading, once the old picture is gone
-  return { s, G, la, n, capOld, hA: [toR ? 1 - at('tok') : 1 - 2 * uh, 2 * uh - 1] };
-}
-// beat bar: done beats full, this one fills with p; a click shows that beat of this step, finished and still
-const prog = () => { const f = fl(); setProg(STEPS[f.si].beats.length, f.bi, still() ? 1 : p, i => go(cur - f.bi + i, 1)); };
+let step = 0, beat = 0, p = 0, playing = false, last = 0;
+const beats = () => STEPS[step].beats, still = () => RM.matches || !beats()[beat].dur; // still: nothing to animate
+// beat bar (shell.js setProg): the current beat fills as it plays; a click plays that beat
+const prog = () => setProg(beats().length, beat, RM.matches ? 1 : p, b => playAt(step, b));
 function render() {
-  prog();
-  if (!MAIN) return;
-  const { s, G, la, n, hA, capOld } = scene(), f = fl(), W = L.stage[2];
-  if (capOld !== capShown) setCaption(capOld);
-  texts = [];
-  OY = OY0 + deskCap(L, !!(f.b.pick || f.b.quiz));
+  if (!L) return;
+  texts = []; prog();
+  OY = OY0 + deskCap(L, tryOn());
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(S * DPR, 0, 0, S * DPR, OX * DPR, OY * DPR);
-  if (f.si === STEPS.length - 1) return;
-  toyLabel(ctx, DPR, texts, s.real > .5 ? 'real numbers' : 'toy numbers');
-  // heading: white (STYLE.md 2), changes with the picture, never ahead of it
-  const prev = FLAT[cur - 1]?.b.h, chg = prev && prev !== f.b.h;
-  if (chg) text(prev, W / 2, 40, INK.T.title, C.fg, { alpha: hA[0], kind: 'heading' });
-  text(f.b.h, W / 2, 40, INK.T.title, C.fg, { alpha: chg ? hA[1] : 1, kind: 'heading' });
-  drawDiag(G, s, la, n);
+  DRAW[STEPS[step].id](beat, RM.matches ? 1 : clamp(p));
 }
-
-// ---------- caption card and controls ----------
-const NAMES = { 1: 'MQA', 2: 'GQA', 4: 'GQA', 8: 'MHA' }, SHARE = { 1: 'all 8 query heads share 1', 2: '4 query heads share each', 4: '2 query heads share each', 8: 'no sharing' };
-function pickOut() {
-  const g = slVal, was = slPrev !== g ? ` <span class="unr">was ${5 * slPrev * 2 * DK}</span>` : '';
-  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g));
-  $('gout').innerHTML = `${SHARE[g]}<br>5 tokens × <b>${g} KV</b> × 2 (K, V) × 3 = <b>${5 * g * 2 * DK}</b> numbers${was}`;
+function setCaption() {
+  const s = STEPS[step], bt = s.beats[beat], take = s.id === 'takeaways';
+  $('stepname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
+  $('say').innerHTML = bt.say(); linkTopics($('cap'));
+  $('back').disabled = step === 0 && beat === 0;
+  $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
+  setMid($('play'), still() ? 'static' : playing ? 'playing' : p >= 1 ? 'done' : 'paused'); // shell.js: one label per state in every lesson
+  $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take; $('cap').classList.toggle('gone', take);
 }
-function quizOut(pick) {
-  const ok = pick === 30;
-  $('gout').innerHTML = pick == null ? '' : `${ok ? 'Yes' : `Not ${pick}`}: <b>30</b> numbers <span class="unr">was 60</span>. Half the KV heads, half the shelf.`;
-  document.querySelectorAll('.pick button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === pick));
+function go(st, b = 0, q = 0) {
+  const changed = st !== step; step = clamp(st, 0, STEPS.length - 1); beat = clamp(b, 0, beats().length - 1); p = still() ? 1 : q;
+  chips.forEach((c, i) => i === step ? c.setAttribute('aria-current', 'step') : c.removeAttribute('aria-current'));
+  if (changed) history.replaceState(null, '', '#step-' + STEPS[step].id);
+  if (still()) playing = false;
+  if (STEPS[step].id === 'takeaways') $('take').focus({ preventScroll: true });
+  setCaption(); render();
 }
-// the beat's controls, in the Try-it card
-const ACT = { pick: `<div class="pick" role="group" aria-label="KV heads"><span>KV heads</span>${[1, 2, 4, 8].map(g => `<button data-g="${g}">${g}<small>${NAMES[g]}</small></button>`).join('')}</div><span id="gout"></span>`,
-  quiz: `<div class="pick" role="group" aria-label="Your guess"><span>Guess</span>${[120, 60, 30].map(a => `<button class="w" data-a="${a}">${a}</button>`).join('')}</div><span id="gout"></span>` };
-let capShown = false;
-function setCaption(old = false) {
-  const f = fl(), st = STEPS[f.si], b = old ? FLAT[cur - 1].b : f.b; capShown = old;
-  $('beatname').textContent = `Step ${f.si + 1}/${STEPS.length} · ${st.name}`;
-  $('say').innerHTML = b.say;
-  $('try').hidden = !(f.b.pick || f.b.quiz);
-  if (f.b.pick) {
-    $('try').innerHTML = ACT.pick;
-    document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (+b.dataset.g === slVal) return; slPrev = slVal; slVal = +b.dataset.g; slT0 = performance.now(); playing = false; setPlay(); pickOut(); kick(); });
-    pickOut();
-  } else if (f.b.quiz) {
-    $('try').innerHTML = ACT.quiz;
-    document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { if (slVal === 1) return quizOut(+b.dataset.a); slPrev = 2; slVal = 1; slT0 = performance.now(); playing = false; setPlay(); quizOut(+b.dataset.a); kick(); });
-  }
-  $('back').disabled = cur === 0; $('next').disabled = cur === FLAT.length - 1;
-  setPlay();
+// show a beat and play it from the start (reduced motion: its end state, still)
+function playAt(s, b) { go(s, b); playing = !still(); last = performance.now(); setCaption(); }
+function move(d) { // Next plays the next beat (an unfinished beat first jumps to its end); Back shows the previous beat's end state, still
+  if (d > 0 && p < 1) { playing = false; p = 1; setCaption(); render(); return; }
+  let s = step, b = beat + d;
+  if (b < 0) { if (!s) return; s--; b = STEPS[s].beats.length - 1; } else if (b >= STEPS[s].beats.length) { if (s === STEPS.length - 1) return; s++; b = 0; }
+  if (d > 0) playAt(s, b); else { playing = false; go(s, b, 1); }
 }
-// controls spec: middle = Pause while the beat plays, Play when paused, Replay (this beat) when it finished; greyed Replay on still beats
-const still = () => !!fl().b.still || RM.matches;
-function setPlay() { const b = $('play'); b.disabled = still(); b.textContent = still() || !playing && p >= 1 ? '↺ Replay' : playing ? '❚❚ Pause' : '▶ Play'; }
-const chips = STEPS.map((st, k) => { const b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${st.name}`; b.onclick = () => go(FLAT.findIndex(f => f.si === k), 0); $('chips').append(b); return b; });
-// q = 0: arrive and play the beat once; q = 1: show it finished and still (Back, seek)
-function go(k, q) {
-  const old = fl().si; cur = clamp(k, 0, FLAT.length - 1);
-  p = still() ? 1 : q; playing = p < 1;
-  slPrev = slVal = fl().to.g; slT0 = 0;
-  chips.forEach((b, i) => i === fl().si ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  if (old !== fl().si || !location.hash) history.replaceState(null, '', '#step-' + STEPS[fl().si].id);
-  app.classList.toggle('recap', fl().si === STEPS.length - 1);
-  $('take').hidden = fl().si !== STEPS.length - 1; $('cap').classList.toggle('gone', fl().si === STEPS.length - 1);
-  setCaption(); render(); kick(); // shell.js keeps the current pill in view
-}
-// Next: a beat still moving (or paused) first jumps to its end; the next press moves on. Back: previous beat, finished.
-function next() { if (p < 1) { p = 1; playing = false; setPlay(); render(); } else if (cur < FLAT.length - 1) go(cur + 1, 0); }
-const back = () => { if (cur > 0) go(cur - 1, 1); };
 function togglePlay() {
   if (still()) return;
-  if (playing) playing = false; else { if (p >= 1) p = 0; playing = true; } // Replay restarts this beat only
-  setPlay(); kick();
+  if (!playing && p >= 1) p = 0; // Replay this beat
+  playing = !playing;
+  last = performance.now(); setCaption();
 }
-$('back').onclick = back;
-$('next').onclick = next;
-$('play').onclick = togglePlay;
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') back(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); togglePlay(); } });
-// frames run only while playing or while the picked shelf moves; reduced motion still waits the full beat before moving on
 function tick(now) {
+  if (tryOn() && performance.now()-groupStart < 800) render();
   if (playing) {
-    p += (now - last) / 1000 / DUR;
-    if (p >= 1) { p = 1; playing = false; setPlay(); } // one idea per beat: stop and let the learner read
+    p += (now - last) / 1000 / beats()[beat].dur;
+    if (p >= 1) { p = 1; playing = false; setCaption(); } // stop after each idea: nothing moves while the learner reads
+    render();
   }
-  last = now; render();
-  raf = playing || now - slT0 < 450 ? requestAnimationFrame(tick) : 0;
+  last = now; requestAnimationFrame(tick);
 }
-function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
-const fromHash = () => { const id = location.hash.replace(/^#step-/, ''), k = STEPS.findIndex(s => s.id === id); return Math.max(0, FLAT.findIndex(f => f.si === Math.max(0, k))); };
-addEventListener('hashchange', () => go(fromHash(), 0));
-let NAV = '';
-{ const { prev } = topicNeighbors('gqa-mla'), a = (h, t, c = '') => `<a href="${h}" class="${c}">${t}</a>`;
-  // the forward action is the thumb bar's (shell.js #nextlesson); here only the way back
-  NAV = $('tnav').innerHTML = [prev && a(topicUrl(prev), `← ${prev.title}`)].filter(Boolean).join('');
-  const ch = typeof chapterOf === 'function' && chapterOf('gqa-mla');
-  if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
-
-// recap: the three designs side by side, same 8 query heads and head width
-$('cmp').innerHTML = [[8, 'MHA'], [2, 'GQA'], [1, 'MQA']].map(([g, nm]) => {
-  const qx = i => 8 + i * 12, kx = j => 8 + (j + .5) * 84 / g;
-  const svg = Array.from({ length: NH }, (_, i) => `<line x1="${qx(i)}" y1="10" x2="${kx(grp(i, g))}" y2="32" stroke="${C.fg}" stroke-opacity=".5" stroke-width="1"/><circle cx="${qx(i)}" cy="8" r="4" fill="${C.bg}" stroke="${C.q}"/>`).join('')
-    + Array.from({ length: g }, (_, j) => `<rect x="${kx(j) - 4}" y="32" width="8" height="5" fill="${C.k}"/><rect x="${kx(j) - 4}" y="38" width="8" height="5" fill="${C.v}"/>`).join('');
-  return `<div><svg viewBox="0 0 100 46" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${svg}</svg><b>${nm}</b>${g} KV head${g > 1 ? 's' : ''}<br>${5 * g * 2 * DK} numbers</div>`; }).join('');
-
-// ---------- touch: swipe = next/back beat ----------
-let down = null;
-app.addEventListener('pointerdown', e => { down = e.target.closest('button,a') ? null : { x: e.clientX, y: e.clientY }; });
-app.addEventListener('pointerup', e => {
-  if (!down) return;
-  const dx = (e.clientX - down.x) / S, dy = (e.clientY - down.y) / S; down = null;
-  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next : back)();
+const chips = STEPS.map((s, k) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = `<small>${k + 1}</small>${s.name}`; b.setAttribute('aria-label', `Step ${k + 1}: ${s.name}`); b.onclick = () => playAt(k, 0); li.append(b); $('chips').append(li); return b; });
+$('back').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('play').onclick = togglePlay;
+document.querySelectorAll('[data-g]').forEach(button => button.onclick = () => {
+ previousGroups=groups; groups=+button.dataset.g; groupStart=RM.matches?-1000:performance.now();
+ document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b===button)); setCaption(); render();
 });
-document.addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.target.closest('button,input,a') && e.key !== 'Escape') return;
+  if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
+  else if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); togglePlay(); }
+});
+{ const ch = typeof chapterOf === 'function' && chapterOf('gqa-mla'); if (ch) $('chap').textContent = ch.title; }
+
+// Shared conceptual quiz behavior.
+function setQuizFeedback(node, text) {
+  node.replaceChildren(...text.split('**').map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const strong = document.createElement('strong'); strong.textContent = part; return strong;
+  }));
+}
+const solvedQuestions = new Set();
+document.querySelectorAll('[data-level]').forEach(button => button.onclick = () => {
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  document.querySelectorAll('[data-question]').forEach(q => q.hidden = q.dataset.question !== button.dataset.level);
+});
+document.querySelectorAll('[data-question]').forEach(q => {
+  const buttons = [...q.querySelectorAll('button')], feedback = q.querySelector('.fb');
+  buttons.forEach(button => button.onclick = () => {
+    const ok = button.hasAttribute('data-ok');
+    buttons.forEach(b => { b.className = ''; b.setAttribute('aria-pressed', b === button); });
+    button.className = ok ? 'right' : 'wrong'; feedback.className = 'fb ' + button.className; setQuizFeedback(feedback, button.dataset.why);
+    if (ok) solvedQuestions.add(q.dataset.question);
+    $('quizstatus').textContent = `${solvedQuestions.size} of 3 solved`;
+  });
+});
+{
+  const { prev, next } = topicNeighbors('gqa-mla');
+  [prev && [prev, 'Previous: '], next && [next, 'Next lesson: ']].filter(Boolean).forEach(([topic, prefix]) => {
+    const a = document.createElement('a'); a.href = topicUrl(topic); a.textContent = prefix + topic.title; if (topic === next) a.className = 'recap-next'; $('tnav').append(a);
+  });
+}
 
 // ---------- test hook ----------
-window.lesson = {
-  get cur() { return cur; }, get p() { return p; }, get playing() { return playing; }, get texts() { return texts; }, get scene() { const { s } = scene(), f = fl(); return { s, from: f.from, to: f.to }; },
-  steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })), facts: FACTS,
-  seek(si, bi, q = 1) { go(FLAT.findIndex(f => f.si === si && f.bi === bi), q); playing = false; setPlay(); render(); return texts; },
-  setG(v) { document.querySelector(`.pick button[data-g="${v}"]`).click(); slT0 = -1e9; render(); return texts; },
+window.proto = {
+  get step() { return step; }, get beat() { return beat; }, get p() { return p; }, get playing() { return playing; },
+  get texts() { return texts; }, get stage() { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },
+  steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })),
+  nums: { keys:KEYS, queries:QUERIES, values:VALUES, attention:ATT, outputs:OUTPUTS, cacheBytes },
+  seek(s, b, q = 1) { playing = false; go(s, b, q); return texts; },
 };
+const fromHash = () => Math.max(0, STEPS.findIndex(s => s.id === location.hash.replace(/^#step-/, '')));
+addEventListener('hashchange', () => playAt(fromHash(), 0));
 addEventListener('resize', layout);
-RM.addEventListener?.('change', () => go(cur, 1));
-go(fromHash(), 0); layout();
+RM.addEventListener?.('change', () => { if (still()) { playing = false; p = 1; } setCaption(); render(); });
+layout(); go(fromHash()); playing = !still(); setCaption();
+last = performance.now(); requestAnimationFrame(tick);
 </script>
 </body>
 </html>

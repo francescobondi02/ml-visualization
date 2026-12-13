@@ -32,17 +32,47 @@ a{color:var(--accent)}
 .lens{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-2px;margin-right:6px;flex:none}
 #acts #more:empty{display:none}
 #ttl:focus{outline:none}
+/* Tour-specific learning workspace. The diagram and its logical frame stay unchanged. */
+.shell #app{background:#0b0f12}
+.shell #top{padding:0 18px;background:#11171a;border-bottom-color:#ffffff14}
+.shell #top .home{color:var(--go)}
+.shell #top h1{letter-spacing:-.02em}
+.shell #top #close{margin-left:8px;color:var(--mute)}
+.shell .desk #chips{gap:5px;padding:0 18px;background:#11171a;border-bottom:1px solid #ffffff18}
+.shell #chips button{height:34px;padding:0 12px;border-color:transparent;background:transparent;color:var(--mute);font-size:14px}
+.shell #chips button small{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff0a;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.shell #chips button[aria-current]{background:#5cd0b31a;border-color:#5cd0b366;color:var(--fg)}
+.shell #chips button[aria-current] small{background:var(--go);color:#10261f}
+.shell #chips button.up:not([aria-current]){border-color:var(--step)}
+.shell .seg{height:34px;background:#0b0f12;border-color:#ffffff20}
+.shell .seg button{height:26px;font-size:14px}
+.shell .seg button[aria-pressed=true]{background:#5cd0b31a;box-shadow:inset 0 0 0 1px #5cd0b380;color:var(--fg)}
+.shell #stage{background:radial-gradient(ellipse at 50% 45%,#15201e 0%,#0b0f12 72%);box-shadow:inset 0 -1px #ffffff0c}
+.shell .desk #cap{padding:10px 18px 10px;border:1px solid #ffffff1c;border-radius:14px;background:#151c1e;gap:6px}
+.shell .desk #cap .head{color:var(--go);letter-spacing:.1em;font-size:12px}
+.shell .desk #cap .say{font-weight:500}
+.shell #prog button::before,.shell #prog span{height:4px;border-radius:2px}
+.shell #prog span{background:var(--go)}
+.shell .desk #bar{gap:8px}
+.shell #bar button{border-radius:10px;background:#182124;border-color:#ffffff24;font-size:15px}
+.shell #bar #play{border-color:#ffffff30;background:#202b2d}
+.shell #bar #next.step{background:var(--go);border-color:var(--go);color:#10261f}
+.shell #bar #next.fin{background:#283639;border-color:#5cd0b355;color:var(--fg)}
+.shell #bar button:hover:not(:disabled){border-color:var(--go)}
+.shell #nextlesson{border-radius:10px}
+#card{background:#182123;border-color:#5cd0b355;box-shadow:0 18px 50px #000b}
+#acts :is(button,a){background:#192224;border-radius:10px}
 </style>
 </head>
 <body class="shell">
 <div id="app">
-  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1 id="ttl" tabindex="-1">The whole model: a tour</h1></span><span class="sp"></span><div class="seg" role="group" aria-label="View"><button id="v-over" aria-pressed="true">Overview</button><button id="v-close" aria-pressed="false" title="This step slowly, close up (F)"><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</button></div><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1 id="ttl" tabindex="-1">The whole model: a tour</h1></span><span class="sp"></span><div class="seg" role="group" aria-label="Explanation view"><button id="v-over" aria-pressed="true" title="See this step in the whole model">Model view</button><button id="v-close" aria-pressed="false" title="See a detailed, step-by-step explanation (F)"><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Explain this step</button></div><a id="close" href="index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Tour steps"></nav>
   <main id="stage" class="zone">
     <canvas id="c" aria-label="Animated diagram of a transformer predicting the next token"></canvas>
     <canvas id="fc" aria-label="Close-up diagram of this step" hidden></canvas>
     <div id="hits"></div>
-    <div id="card" role="dialog" aria-labelledby="ct" hidden><button id="cx" aria-label="Close">✕</button><h2 id="ct"></h2><p id="cb"></p><button id="cl" class="link">Close up →</button></div>
+    <div id="card" role="dialog" aria-labelledby="ct" hidden><button id="cx" aria-label="Close">✕</button><h2 id="ct"></h2><p id="cb"></p><button id="cl" class="link">Explain this step →</button></div>
   </main>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
   <div id="acts" class="zone"><span id="more"></span><button id="gen" hidden></button></div>
@@ -93,17 +123,17 @@ const AZ = [0, 1, 2, 3].map(i => AV.reduce((t, v, j) => t + ATT[j] * v[i], 0));
 
 const NAMES = ['big-picture', 'tokens', 'vectors', 'blocks', 'attention', 'ffn', 'scores', 'pick'];
 const STEPS = [
-  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Next opens the box; <b><svg class="lens" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12 12l4 4"/></svg>Close up</b> shows each step slowly.' },
+  { lead: 'The big picture', dur: 3.6, html: 'A transformer reads <b>text</b> and predicts the <b class="k-out">next token</b>. Choose <b>Explain this step</b> for a detailed walkthrough.' },
   { lead: '1 · Text → tokens', dur: 4, topic: 'tokens', html: 'The text is cut into <b>tokens</b>: small pieces of text. Each one has an <b>ID number</b>.' },
-  { lead: '2 · Tokens → vectors', dur: 4.2, topic: 'tokens', html: 'Each ID picks one row of a learned table: a <b class="k-emb">vector</b> of numbers (<b class="k-pos">blue +</b>, <b class="k-neg">red −</b>).' },
-  { lead: '3 · A stack of blocks', dur: 5, topic: 'block', html: 'The vectors flow through the same kind of <b>block</b>, repeated (here ×3). Each block <b>adds</b> a little to every vector.' },
-  { lead: '4 · Inside a block: attention', dur: 6, topic: 'attention', html: 'Each token <b class="k-w">looks at</b> itself and earlier tokens, and mixes in what it needs. Here <b class="k-q">“sat”</b> is the query.' },
-  { lead: '5 · Inside a block: feed-forward', dur: 5, topic: 'block', html: 'Then each vector is processed <b class="k-ffn">alone</b> by a small network. Both results are <b>added (+)</b> to the vectors.' },
-  { lead: '6 · Scores → probabilities', dur: 5.5, topic: 'generation', html: 'The last vector gives a <b class="k-w">score</b> to every token in the vocabulary. <b>Softmax</b> turns scores into <b class="k-out">probabilities</b>.' },
+  { lead: '2 · Tokens → vectors', dur: 4.8, topic: 'tokens', html: 'Each token ID selects a row in a learned table. That row is its <b class="k-emb">vector</b>: a list of numbers.' },
+  { lead: '3 · A stack of blocks', dur: 5.4, topic: 'block', html: 'Each <b>block</b> updates every token’s vector: attention shares context, then feed-forward processes each token separately.' },
+  { lead: '4 · Inside a block: attention', dur: 6, topic: 'attention', html: 'Each token mixes visible values. Here <b class="k-q">“sat”</b> uses itself and earlier tokens; later tokens are masked.' },
+  { lead: '5 · Inside a block: feed-forward', dur: 5, topic: 'block', html: 'The same <b class="k-ffn">feed-forward network</b> processes each token separately. Its change is added to that token’s vector.' },
+  { lead: '6 · Scores → probabilities', dur: 5.5, topic: 'generation', html: 'The last token’s vector scores every possible next token. Softmax turns the scores into <b class="k-out">probabilities</b>.' },
   { lead: '7 · Pick and repeat', dur: 6, topic: 'generation', html: 'Pick the most likely token, <b class="k-out">“mat”</b> (greedy), append it to the text, and run the whole model again.' },
-  { lead: 'Generating', dur: 7, topic: 'kv-cache', html: 'Same loop: whole pass, pick the top token, append. <b>One new token per pass</b> (here without a KV cache).' }];
+  { lead: 'Generating', dur: 7, topic: 'kv-cache', html: 'This example repeats the pass, picks the top token and appends it. One new token is added per pass.' }];
 // What happens at each stage of one generated token (shown during the replay).
-const GEN_STAGES = [[0, 'Whole pass: every token runs through the 3 <b>blocks</b>.'],
+const GEN_STAGES = [[0, 'Example pass: every token runs through the 3 <b>blocks</b>.'],
   [.34, w => `The last vector gives <b class="k-w">scores</b>; softmax makes <b class="k-out">probabilities</b>. Top (greedy): <b class="k-out">“${w}”</b>.`],
   [.66, w => `Append <b class="k-out">“${w}”</b> to the text and read it all again.`]];
 
@@ -240,6 +270,503 @@ function polyline(pts, t, col, a, lw = 2) {
 // ---------- state
 let frozen = 0, DPR = 1, step = 0, from = 0, k = 0, kind = 'step', t0 = 0, dur = 0, running = false, focusId = null, hits = [], genStage = -1;
 
+// The opening uses one consistent left-to-right composition in both views.
+// Each phase adds meaning: prompt, prediction, then (in the detailed view) repetition.
+function bigPicture(w, h, input, output, repeat, interactive = false) {
+  const y = h * .46, modelW = Math.min(220, w * .29), modelH = Math.min(120, h * .37);
+  const mx = w * .5, left = w * .17, right = w * .83, top = y - modelH / 2;
+  const inputBox = { x: left - 95, y: y - 35, w: 190, h: 70 };
+  const modelBox = { x: mx - modelW / 2, y: top, w: modelW, h: modelH };
+  const outputBox = { x: right - 45, y: y - 24, w: 90, h: 48 };
+  const inA = seg(input, 0, .22), inFlow = seg(input, .2, .65), outFlow = seg(output, .05, .5), outA = seg(output, .4, .75);
+  const label = (text, x, yy, color, a = 1) => { g.globalAlpha = a; txt(text, x, yy, 14, color, 'center', 650); g.globalAlpha = 1; };
+  label('INPUT TEXT', left, top - 28, C.mute, inA);
+  label('MODEL', mx, top - 28, C.mute);
+  label('NEXT TOKEN', right, top - 28, C.mute);
+  box(inputBox, C.fg, inA, .04); g.globalAlpha = inA;
+  txt('The cat sat', left, y - 11, 17, C.fg, 'center', 650);
+  const added = seg(repeat, .65, .85), tail = 'on the', addition = ' mat';
+  const tailW = tw(tail, 17, 650), addW = tw(addition, 17, 650), tailX = left - (tailW + addW * added) / 2;
+  txt(tail, tailX, y + 13, 17, C.fg, 'left', 650);
+  if (added > 0) { g.globalAlpha = inA * added; txt(addition, tailX + tailW, y + 13, 17, C.out, 'left', 650); } g.globalAlpha = 1;
+  box(modelBox, C.q, 1, .07, 1.5); txt('Transformer', mx, y - 9, 22, C.fg, 'center', 700);
+  label('reads the whole text', mx, y + 20, C.mute);
+  // A brief sweep across the model indicates processing; it settles before the output appears.
+  const processing = seg(input, .62, .9) * (1 - seg(output, .2, .65));
+  if (processing > .01) {
+    const u = clamp((input - .62) / .76 + output * .5), x = modelBox.x + u * modelW;
+    g.save(); rr(modelBox.x, modelBox.y, modelBox.w, modelBox.h, 12); g.clip();
+    const light = g.createLinearGradient(x - 45, 0, x + 45, 0);
+    light.addColorStop(0, rgba(C.q, 0)); light.addColorStop(.5, rgba(C.q, .45 * processing)); light.addColorStop(1, rgba(C.q, 0));
+    g.strokeStyle = light; g.lineWidth = 4; g.shadowColor = C.q; g.shadowBlur = 14; rr(modelBox.x + 2, modelBox.y + 2, modelBox.w - 4, modelBox.h - 4, 10); g.stroke(); g.restore();
+  }
+  const ix = inputBox.x + inputBox.w + 8, ie = modelBox.x - 8;
+  const ox = modelBox.x + modelBox.w + 8, oe = outputBox.x - 8;
+  arrow(ix, y, ie, y, C.fg, .2, 2);
+  if (inFlow > 0) arrow(ix, y, lerp(ix, ie, inFlow), y, C.q, .85, 2.5);
+  arrow(ox, y, oe, y, C.fg, .2, 2);
+  if (outFlow > 0) arrow(ox, y, lerp(ox, oe, outFlow), y, C.out, .85, 2.5);
+  box(outputBox, C.out, .35 + .65 * outA, .02 + .1 * outA);
+  g.globalAlpha = 1 - outA; txt('?', right, y, 20, C.mute, 'center', 650);
+  g.globalAlpha = outA; txt('mat', right, y, 21, C.out, 'center', 700); g.globalAlpha = 1;
+  if (repeat > 0) {
+    const loopY = Math.min(h - 28, y + modelH / 2 + 62), path = [[right, outputBox.y + outputBox.h + 5], [right, loopY], [left, loopY], [left, inputBox.y + inputBox.h + 5]];
+    const loop = seg(repeat, .05, .65);
+    polyline(path, loop, C.out, .65, 2);
+    if (loop >= 1) arrow(left, loopY, left, inputBox.y + inputBox.h + 5, C.out, .8, 2);
+    label('Add the token, then run the model again', w / 2, loopY - 15, C.out, seg(repeat, .45, .8));
+  }
+  if (interactive) hits.push({ id: 'in', r: inputBox }, { id: 'tf', r: modelBox }, { id: 'out', r: outputBox });
+}
+
+// A sentence separates into the same five GPT-2 tokens shown in the detailed view.
+function tokenPicture(w, h, p) {
+  const words = ['The', '␣cat', '␣sat', '␣on', '␣the'], n = words.length;
+  const y = h * .29, row = h * .65, width = Math.min(116, (w - 96) / n - 8), gap = 10;
+  const total = n * width + (n - 1) * gap, start = (w - total) / 2, sentence = { x: w / 2 - 155, y: y - 32, w: 310, h: 64 };
+  g.globalAlpha = 1; txt('INPUT TEXT', w / 2, y - 56, 14, C.mute, 'center', 650);
+  box(sentence, C.fg, 1, .04); txt('The cat sat on the', w / 2, y, 19, C.fg, 'center', 650);
+  const lineEnd = Math.max(y + 40, row - 88), reveal = seg(p, .08, .35);
+  arrow(w / 2, y + 40, w / 2, lerp(y + 40, lineEnd, reveal), C.q, .8 * reveal, 2);
+  const rack = { x: start - 8, y: row - 40, w: total + 16, h: 100 };
+  if (p > .12) { g.globalAlpha = seg(p, .12, .32); txt('TOKENS', w / 2, row - 63, 14, C.mute, 'center', 650); g.globalAlpha = 1; }
+  words.forEach((word, i) => {
+    const a = seg(p, .2 + .09 * i, .42 + .09 * i), id = seg(p, .64 + .035 * i, .79 + .035 * i), x = start + i * (width + gap);
+    if (a <= .01) return;
+    box({ x, y: row - 30, w: width, h: 60 }, C.q, a, .06, 1.2);
+    g.globalAlpha = a; txt(word, x + width / 2, row, 17, C.fg, 'center', 650);
+    g.globalAlpha = id; txt(String(BASE[i][1]), x + width / 2, row + 50, 14, C.mute, 'center', 650); g.globalAlpha = 1;
+  });
+  if (p > .98) { g.globalAlpha = 1; txt('␣ = space · numbers are token IDs', w / 2, Math.min(h - 16, row + 80), 14, C.mute, 'center', 500); }
+  hits.push({ id: 'in', r: sentence }, { id: 'tok', r: rack });
+}
+
+// Follow one token from its ID to a row in the learned embedding table.
+function vectorPicture(w, h, p) {
+  const y = h * .48, tokenX = w * .13, tableX = w * .47, vectorX = w * .83;
+  const tableW = 190, tableH = 150, rowH = 36, tableTop = y - tableH / 2;
+  const tokenBox = { x: tokenX - 54, y: y - 34, w: 108, h: 68 };
+  const tableBox = { x: tableX - tableW / 2, y: tableTop, w: tableW, h: tableH };
+  const cellW = Math.min(48, (w * .33 - 12) / 4), cellH = 48, vectorLeft = vectorX - 2 * cellW;
+  const tokenA = seg(p, 0, .12), lookup = seg(p, .12, .38), selected = seg(p, .3, .48), emerge = seg(p, .48, .72);
+  const label = (s, x, yy, color = C.mute) => txt(s, x, yy, 14, color, 'center', 650);
+  label('TOKEN', tokenX, tableTop - 28); label('LEARNED TABLE', tableX, tableTop - 28); label('VECTOR', vectorX, tableTop - 28);
+  box(tokenBox, C.q, tokenA, .08); g.globalAlpha = tokenA;
+  txt('sat', tokenX, y - 11, 20, C.fg, 'center', 700); txt('ID 3332', tokenX, y + 14, 14, C.mute, 'center', 600); g.globalAlpha = 1;
+  box(tableBox, C.fg, 1, .04);
+  [3331, 3332, 3333].forEach((id, i) => {
+    const ry = y + (i - 1) * rowH, active = i === 1;
+    if (active && selected > .01) { g.globalAlpha = selected; rr(tableBox.x + 7, ry - 16, tableW - 14, 32, 7); g.fillStyle = rgba(C.q, .14); g.fill(); g.strokeStyle = rgba(C.q, .8); g.lineWidth = 1.5; g.stroke(); }
+    g.globalAlpha = active ? .6 + .4 * selected : .45; txt(String(id), tableBox.x + 17, ry, 14, active && selected > .5 ? C.q : C.mute, 'left', 650);
+    for (let j = 0; j < 4; j++) { g.globalAlpha = active ? .25 + .45 * selected : .12; rr(tableBox.x + 73 + j * 23, ry - 5, 16, 10, 3); g.fillStyle = active ? C.q : C.fg; g.fill(); }
+  });
+  g.globalAlpha = 1;
+  const a = tokenBox.x + tokenBox.w + 8, b = tableBox.x - 8;
+  arrow(a, y, b, y, C.fg, .2, 2); if (lookup > 0) arrow(a, y, lerp(a, b, lookup), y, C.q, .85, 2.5);
+  const c = tableBox.x + tableBox.w + 8, d = vectorLeft - 8;
+  arrow(c, y, d, y, C.fg, .2, 2); if (emerge > 0) arrow(c, y, lerp(c, d, emerge), y, C.q, .85, 2.5);
+  EMB.forEach((value, i) => {
+    const a = seg(p, .57 + .07 * i, .75 + .07 * i);
+    if (a > .01) INK.cell(g, vectorLeft + i * cellW, y - cellH / 2, cellW, cellH, value, { outline: C.q, alpha: a, nums: true });
+  });
+  if (p > .96) label('4 numbers here · 768 in GPT-2 small', vectorX, y + 55);
+  if (p > .96) label('The same lookup is used for every token', w / 2, Math.min(h - 18, y + 92));
+  hits.push({ id: 'tok', r: tokenBox }, { id: 'vec', r: tableBox }, { id: 'vec', r: { x: vectorLeft, y: y - cellH / 2, w: 4 * cellW, h: cellH } });
+}
+
+// The model view shows the structure without selecting an example token.
+function blocksPicture(w, h, p) { blockStack(w, h, p, false); }
+
+// The stack stays on screen; a broad illuminated band traces processing depth.
+function blockStack(w, h, p, explained) {
+  const cx = w / 2, bw = Math.min(190, (w - 140) / 3), gap = 38;
+  const top = h * .25, bh = Math.min(190, h * .48), progress = p * 3;
+  txt(explained ? 'BLOCK 1’S OUTPUT BECOMES BLOCK 2’S INPUT' : 'A STACK THAT REFINES EVERY TOKEN', cx, top - 48, 16, C.fg, 'center', 700);
+  for (let block = 0; block < 3; block++) {
+    const x = cx + (block - 1) * (bw + gap), local = clamp(progress - block), on = progress >= block && progress < block + 1;
+    box({ x: x - bw/2, y: top, w: bw, h: bh }, on ? C.q : C.fg, 1, on ? .065 : .025);
+    txt(`Block ${block + 1}`, x, top + 23, 16, C.fg, 'center', 700);
+    const left = x - bw/2 + 15, inner = bw - 30, ay = top + 53, fy = top + bh - 51;
+    [['Attention', ay, C.w], ['Feed-forward', fy, C.q]].forEach(([name, y, col], stage) => {
+      const reveal = seg(local, stage * .45, stage * .45 + .5);
+      rr(left, y, inner, 32, 6); g.fillStyle = rgba(col, .055 + .13 * reveal); g.fill();
+      g.strokeStyle = rgba(col, .25 + .55 * reveal); g.lineWidth = 1; g.stroke();
+      txt(name, x, y + 16, 14, col, 'center', 650);
+    });
+    // Five parallel rails represent five token vectors, never a changing numeric chart.
+    for (let lane = 0; lane < 5; lane++) {
+      const xx = left + 13 + lane * (inner - 26) / 4;
+      g.strokeStyle = rgba(C.q, .18 + .4 * local); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(xx, ay + 35); g.lineTo(xx, fy - 3); g.stroke();
+    }
+    if (on && p < 1) {
+      const yy = top + 42 + local * (bh - 52);
+      const gradient = g.createLinearGradient(0, yy - 18, 0, yy + 18);
+      gradient.addColorStop(0, rgba(C.q, 0)); gradient.addColorStop(.5, rgba(C.q, .16)); gradient.addColorStop(1, rgba(C.q, 0));
+      g.fillStyle = gradient; g.fillRect(left, yy - 18, inner, 36);
+    }
+    if (block < 2) arrow(x + bw/2 + 5, top + bh/2, x + bw/2 + gap - 5, top + bh/2, C.q, .3 + .6 * local, 2);
+  }
+  txt(explained ? 'Same operations. Different learned weights in each block.' : 'Attention shares context. Feed-forward works on each token.', cx, top + bh + 35, 14, C.fg, 'center', 600);
+  txt('3 blocks illustrated · GPT-2 small uses 12', cx, top + bh + 59, 14, C.mute, 'center', 500);
+}
+
+function blockAttention(w, h, p) {
+  const words = ['The', 'cat', 'sat', 'on', 'the'], cell = 34;
+  const gx = w/2 - 270, gy = h/2 - 63, rx = w/2 + 170;
+  const query = p < .48 ? Math.min(2, Math.floor(p / .16)) : 2;
+  txt('ATTENTION · WHO CAN EACH TOKEN READ?', w/2, 30, 16, C.fg, 'center', 700);
+  txt('Columns provide information · rows receive it', gx + 85, gy - 50, 14, C.mute, 'center', 500);
+  words.forEach((word, i) => {
+    txt(word, gx + i*cell + cell/2, gy - 22, 14, i <= query ? C.w : C.mute, 'center', 600);
+    txt(word, gx - 15, gy + i*cell + cell/2, 14, i === query ? C.q : C.mute, 'right', 600);
+    words.forEach((_, j) => {
+      const allowed = j <= i, active = i === query && allowed;
+      rr(gx + j*cell + 2, gy + i*cell + 2, cell - 4, cell - 4, 5);
+      g.fillStyle = rgba(allowed ? C.w : C.fg, active ? .4 : allowed ? .08 : .025); g.fill();
+      g.strokeStyle = rgba(active ? C.w : C.fg, active ? .9 : .1); g.lineWidth = 1; g.stroke();
+      if (!allowed) { const x = gx+j*cell+cell/2, y = gy+i*cell+cell/2; g.strokeStyle = rgba(C.mute,.4); g.beginPath(); g.moveTo(x-3,y-3);g.lineTo(x+3,y+3);g.moveTo(x+3,y-3);g.lineTo(x-3,y+3);g.stroke(); }
+    });
+  });
+  txt('× Future tokens are blocked', gx + 85, gy + 5*cell + 24, 14, C.mute, 'center', 500);
+  const reveal = seg(p,.48,.8);
+  if (p > .48 && p < .84) {
+    for (let source=0; source<3; source++) {
+      const t=seg(p,.48+source*.04,.73+source*.04);
+      const x=lerp(gx+source*cell+cell/2,rx+63,t), y=lerp(gy+2.5*cell,gy+50,t);
+      g.globalAlpha=Math.sin(Math.PI*t)*.7;
+      rr(x-11,y-11,22,22,4);g.fillStyle=C.w;g.fill();g.globalAlpha=1;
+    }
+  }
+  txt('FOLLOW “SAT”', rx, gy - 26, 14, C.q, 'center', 700);
+  ['The','cat','sat'].forEach((word,i) => {
+    const yy = gy + 12 + i*38, a = seg(p,.48+i*.08,.65+i*.08);
+    box({x:rx-100,y:yy-14,w:64,h:28},C.w,.25+.75*a,.08);
+    txt(word,rx-68,yy,14,C.fg,'center',600);
+    arrow(rx-30,yy,rx+15,gy+50,C.w,.2+.65*a,1.5);
+  });
+  box({x:rx+20,y:gy+26,w:87,h:48},C.w,.4+.6*reveal,.08);
+  txt('Mix',rx+63,gy+50,14,C.w,'center',700);
+  txt('Weighted context + original “sat” vector',rx,gy+135,14,C.fg,'center',500);
+  txt('Updated “sat” is ready for the FFN',rx,gy+159,14,C.q,'center',650);
+}
+
+function blockHandoff(w, h, p) {
+  const words = ['The','cat','sat','on','the'], span = Math.min(600,w-110), y0=h*.28, y1=h*.63, move=seg(p,.15,.75);
+  txt('THE OUTPUT OF ONE BLOCK IS THE INPUT TO THE NEXT',w/2,30,16,C.fg,'center',700);
+  txt('Block 1 · after attention and FFN',w/2,y0-43,14,C.mute,'center',600);
+  box({x:w/2-span/2-38,y:y1-38,w:span+76,h:92},C.q,1,.04);
+  txt('Block 2',w/2,y1+34,14,C.q,'center',700);
+  words.forEach((word,i)=>{
+    const x=w/2+(i-2)*span/4, yy=lerp(y0,y1,move);
+    arrow(x,y0+20,x,y1-20,C.q,.2,1.5);
+    box({x:x-32,y:y0-16,w:64,h:32},C.fg,1-move,.025);
+    box({x:x-32,y:yy-16,w:64,h:32},i===2?C.q:C.fg,1,.08);
+    txt(word,x,yy,14,i===2?C.q:C.fg,'center',650);
+  });
+  txt('Five token vectors continue. Their identities stay the same.',w/2,y1+88,14,C.fg,'center',600);
+  txt('Block 2 repeats the operations with its own learned weights.',w/2,y1+112,14,C.mute,'center',500);
+}
+
+// Conceptual flow: arrows show permitted information flow, not attention weights.
+function blockStory(w, h, phase, p) {
+  const words = ['The', 'cat', 'sat', 'on', 'the'];
+  const span = Math.min(w - 100, 640), xs = words.map((_, i) => w / 2 + (i - 2) * span / 4);
+  const y0 = h * (phase === 1 ? .21 : .25), y1 = h * (phase === 1 ? .51 : .64), small = w < 600;
+  const label = (s, x, y, col = C.mute, a = 1) => { g.globalAlpha = a; txt(s, x, y, 14, col, 'center', 650); g.globalAlpha = 1; };
+  if (phase === 0) { blockAttention(w, h, p); return; }
+  if (phase === 2) { blockHandoff(w, h, p); return; }
+  label(phase === 0 ? 'ATTENTION · FOLLOW “SAT”' : 'FEED-FORWARD · EVERY TOKEN', w / 2, Math.max(14, y0 - 78), C.fg);
+  label(phase === 0 ? 'Each token starts with its own vector' : 'Each token’s vector after attention', w / 2, y0 - 43);
+  words.forEach((word, i) => {
+    const active = i === 2, masked = phase === 0 && i > 2;
+    box({ x: xs[i] - (small ? 29 : 38), y: y0 - 19, w: small ? 58 : 76, h: 38 }, active ? C.q : C.fg, masked ? .36 : 1, active ? .12 : .035);
+    label(word, xs[i], y0, masked ? C.mute : active ? C.q : C.fg);
+    if (masked) label('masked', xs[i], y0 + 36, C.mute);
+  });
+  {
+    words.forEach((word, i) => {
+      const a = seg(p, .08 + i * .06, .48 + i * .06), x = xs[i], bw = small ? 56 : 70;
+      arrow(x, y0 + 24, x, y1 - 27, C.q, .25 + .65 * a, 2);
+      if (a > 0 && a < 1) dot(x, lerp(y0 + 24, y1 - 27, a), 4, C.q);
+      box({ x: x - bw / 2, y: y1 - 22, w: bw, h: 44 }, C.q, .45 + .55 * a, .04 + .07 * a);
+      // A tiny network expands and contracts inside each independent token lane.
+      const pulse = p < 1 ? (p * 2 + i * .12) % 1 : 1;
+      const nx = [x - bw * .28, x, x + bw * .28];
+      for (let layer = 0; layer < 2; layer++) for (let n = 0; n < 3; n++) for (let m = 0; m < 3; m++) {
+        g.globalAlpha = .13 + .18 * a; g.strokeStyle = C.q; g.lineWidth = .8; g.beginPath(); g.moveTo(nx[layer], y1 + (n - 1) * 10); g.lineTo(nx[layer + 1], y1 + (m - 1) * 10); g.stroke();
+      }
+      g.globalAlpha = 1;
+      nx.forEach((xx, layer) => { for (let n = 0; n < 3; n++) dot(xx, y1 + (n - 1) * 10, 2.2, C.q, .4 + .6 * Math.max(0, 1 - Math.abs(pulse * 3 - layer - .5))); });
+      label('FFN', x, y1 - 34, C.q);
+      const outY = h * .78, out = seg(p, .5 + i * .04, .76 + i * .04);
+      arrow(x, y1 + 25, x, outY - 19, C.q, .2 + .65 * out, 2);
+      if (out > 0 && out < 1) dot(x, lerp(y1 + 25, outY - 19, out), 4, C.q);
+      box({ x: x - (small ? 29 : 38), y: outY - 17, w: small ? 58 : 76, h: 34 }, i === 2 ? C.q : C.fg, .35 + .65 * out, .04 + .06 * out);
+      label(word, x, outY, i === 2 ? C.q : C.fg, .4 + .6 * out);
+    });
+    label('FFN change is added to each token’s vector', w / 2, h * .92, C.fg);
+  }
+}
+
+// Make the causal choices and their weights visible before showing the resulting mix.
+function attentionPicture(w, h, p) {
+  const xs = [0,1,2,3,4].map(i => w * .18 + i * w * .16), words = ['The','cat','sat','on','the'];
+  const y = h * .29, resultY = h * .75, reveal = seg(p, .64, .88), boxW = 75, boxH = 44;
+  const label = (s, x, yy, col = C.mute, a = 1) => { g.globalAlpha = a; txt(s, x, yy, 14, col, 'center', 650); g.globalAlpha = 1; };
+  label('WHICH TOKENS CAN “SAT” USE?', w / 2, y - 60);
+  words.forEach((word, i) => {
+    const later = i > QI, r = { x: xs[i] - boxW / 2, y: y - boxH / 2, w: boxW, h: boxH };
+    box(r, i === QI ? C.q : C.fg, later ? .4 : 1, i === QI ? .12 : .04);
+    label(word, xs[i], y, later ? C.mute : i === QI ? C.q : C.fg);
+    if (later) label('masked', xs[i], y + 40, C.mute, seg(p, .54 + .05 * (i - 3), .66 + .05 * (i - 3)));
+    else {
+      const a = seg(p, .15 + i * .12, .34 + i * .12), weight = `${Math.round(ATT[i] * 100)}%`;
+      if (a > .01) {
+        const x0 = xs[i], y0 = y + 56, x1 = w / 2, y1 = resultY - 28;
+        g.globalAlpha = a * .8; g.strokeStyle = C.w; g.lineWidth = 1.5 + ATT[i] * 7;
+        g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0, y1, x1, y1); g.stroke(); g.globalAlpha = 1;
+        pill(weight, xs[i], y + 40, 14, C.w, a, '#0b0d10', 650);
+      }
+    }
+    hits.push({ id: 'tok', r });
+  });
+  const result = { x: w / 2 - 115, y: resultY - 25, w: 230, h: 50 };
+  box(result, C.q, .35 + .65 * reveal, .04 + .08 * reveal);
+  label('weighted mix for “sat”', w / 2, resultY, C.fg, reveal);
+  if (reveal > .9) {
+    label('weights add up to 100%', w / 2, resultY + 46, C.mute);
+    if (resultY + 68 < h - 8) label('Every token gets its own weights and mix', w / 2, resultY + 68, C.mute);
+  }
+  hits.push({ id: 'att', r: result });
+}
+
+// Follow one token: the network creates a change, which joins the original vector.
+function ffnOverview(w, h, p) {
+  const y=h*.35, x1=w*.16, x2=w*.5, x3=w*.84, yy=Math.min(h-64,y+115), r=15;
+  const input={x:x1-65,y:y-25,w:130,h:50}, network={x:x2-88,y:y-25,w:176,h:50}, change={x:x3-58,y:y-25,w:116,h:50};
+  const copy=seg(p,.08,.3), changeA=seg(p,.3,.52), bypass=seg(p,.38,.65), add=seg(p,.65,.87);
+  const label=(s,x,yy,col=C.mute,a=1)=>{g.globalAlpha=a;txt(s,x,yy,14,col,'center',650);g.globalAlpha=1;};
+  label('FOLLOW ONE TOKEN THROUGH THE BLOCK',w/2,y-65);
+  box(input,C.fg,1,.04);label('“sat”',x1,y-9,C.fg);label('after attention',x1,y+12,C.mute);
+  box(network,C.q,1,.05+.07*copy*(1-changeA));label('Feed-forward',x2,y,C.q);
+  box(change,C.q,.3+.7*changeA,.03+.07*changeA);label('change',x3,y,C.fg,changeA);
+  arrow(input.x+input.w+5,y,network.x-5,y,C.fg,.25,2);
+  if(copy>0)arrow(input.x+input.w+5,y,lerp(input.x+input.w+5,network.x-5,copy),y,C.q,.85,2);
+  label('normalized copy',(input.x+input.w+network.x)/2,y-45,C.mute,copy);
+  arrow(network.x+network.w+5,y,change.x-5,y,C.fg,.25,2);
+  if(changeA>0)arrow(network.x+network.w+5,y,lerp(network.x+network.w+5,change.x-5,changeA),y,C.q,.85,2);
+  polyline([[x1,y+28],[x1,yy],[x3-r-8,yy]],bypass,C.fg,.7,2);
+  if(bypass>.98)arrow(x3-r-20,yy,x3-r-2,yy,C.fg,.8,2);
+  label('“sat” before FFN',w*.46,yy-16,C.mute,bypass);
+  arrow(x3,y+29,x3,yy-r-3,C.q,.8*add,2);
+  if(add>.01){g.globalAlpha=add;g.beginPath();g.arc(x3,yy,r,0,Math.PI*2);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.q;g.lineWidth=1.5;g.stroke();txt('+',x3,yy,18,C.q,'center',700);g.globalAlpha=1;}
+  label('“sat” after FFN',x3,yy+30,C.fg,add);
+  label('Same network, independently for each token',w*.45,Math.min(h-16,yy+44),C.mute,add);
+  hits.push({id:'vec',r:input},{id:'ffn',r:network});
+}
+
+function attentionResidual(w,h,p) {
+  const cw=58, x=w/2-2*cw+75, gap=Math.min(86,(h-110)/3), top=h/2-gap;
+  txt('HOW “SAT” BECOMES THE FFN INPUT',w/2,28,16,C.fg,'center',700);
+  const rows=[['“sat” before attention',X0,C.q],['Attention output for “sat”',DA[0],C.w],['“sat” entering FFN',FFN.x,C.fg]];
+  rows.forEach(([name,values,col],i)=>{
+    const a=i===0?1:seg(p,.1+(i-1)*.4,.38+(i-1)*.4), y=top+i*gap;
+    g.globalAlpha=a;txt(name,x-34,y-9,14,col,'right',650);
+    if(i===0)txt('token embedding + position',x-34,y+12,14,C.mute,'right',500);
+    if(i)txt(i===1?'+':'=',x-16,y,20,col,'center',700);g.globalAlpha=1;
+    values.forEach((v,j)=>INK.cell(g,x+j*cw,y-22,cw,44,v,{outline:col,alpha:a,nums:true}));
+  });
+  txt('Add matching components. Keep the original input; add the new context.',w/2,Math.min(h-16,top+2*gap+51),14,C.mute,'center',500);
+}
+
+// Detail uses a separate picture per idea: preserving x, network shape, residual addition.
+function ffnDetail(w, h, beat, p) {
+  const label = (s,x,y,col=C.mute,a=1) => {g.globalAlpha=a;txt(s,x,y,14,col,'center',650);g.globalAlpha=1;};
+  if (beat === 0) {
+    const y=h*.38, xs=[w*.15,w*.39,w*.63,w*.86], widths=[120,120,145,115], names=['“sat” vector','Normalize','Feed-forward','change'];
+    label('BLOCK 1 · “SAT” AFTER ATTENTION',w/2,y-66);
+    xs.forEach((x,i)=>{
+      const a=i===0?1:seg(p,.08+i*.14,.28+i*.14), r={x:x-widths[i]/2,y:y-25,w:widths[i],h:50};
+      box(r,i===1?C.k:i===2?C.q:C.fg,.3+.7*a,.04+.06*a);
+      label(names[i],x,y,i===1?C.k:i===2?C.q:C.fg,a);
+      if(i<3) arrow(x+widths[i]/2+4,y,xs[i+1]-widths[i+1]/2-4,y,C.fg,.35,2);
+    });
+    // The unnormalized original bypasses the network and meets the change at +.
+    const yy=Math.min(h-60,y+110), saved=seg(p,.38,.66), add=seg(p,.66,.88), plusX=xs[3], r=15;
+    polyline([[xs[0],y+28],[xs[0],yy],[plusX-r-8,yy]],saved,C.fg,.7,2);
+    if(saved>.98) arrow(plusX-r-20,yy,plusX-r-2,yy,C.fg,.8,2);
+    label('“sat” before FFN',w*.46,yy-16,C.mute,saved);
+    arrow(plusX,y+29,plusX,yy-r-3,C.q,.8*add,2);
+    if(add>.01){g.globalAlpha=add;g.beginPath();g.arc(plusX,yy,r,0,Math.PI*2);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.q;g.lineWidth=1.5;g.stroke();txt('+',plusX,yy,18,C.q,'center',700);g.globalAlpha=1;}
+    label('“sat” after FFN',plusX,yy+29,C.fg,add);
+  } else if (beat === 1) {
+    const y=h*.48, xs=[w*.22,w*.5,w*.78], spacing=Math.min(36,(h-140)/6), counts=[4,6,4];
+    const nodeY=(count,i)=>y+(i-(count-1)/2)*spacing;
+    const left=seg(p,.08,.3), middle=seg(p,.3,.55), right=seg(p,.58,.82);
+    label('BLOCK 1 · FOLLOW “SAT”',w/2,Math.max(15,y-3*spacing-48));
+    label('4 INPUTS',xs[0],y-3*spacing-24);
+    label('16 NEURONS',xs[1],y-3*spacing-24);
+    label('4 OUTPUTS',xs[2],y-3*spacing-24);
+    // Every displayed neuron is connected; six of the sixteen hidden neurons are drawn.
+    [[0,1,middle],[1,2,right]].forEach(([from,to,a])=>{
+      g.globalAlpha=.3*a;g.strokeStyle=C.q;g.lineWidth=1;
+      for(let i=0;i<counts[from];i++) for(let j=0;j<counts[to];j++){
+        g.beginPath();g.moveTo(xs[from]+10,nodeY(counts[from],i));g.lineTo(xs[to]-10,nodeY(counts[to],j));g.stroke();
+      }
+    });
+    [left,middle,right].forEach((a,col)=>{
+      for(let i=0;i<counts[col];i++){
+        const yy=nodeY(counts[col],i);g.globalAlpha=a;g.beginPath();g.arc(xs[col],yy,9,0,Math.PI*2);
+        g.fillStyle=rgba(C.q,col===1?.28:.13);g.fill();g.strokeStyle=C.q;g.lineWidth=1.5;g.stroke();
+      }
+    });
+    g.globalAlpha=1;
+    label('6 of 16 neurons shown',xs[1],y+3*spacing+18,C.mute,middle);
+    label('GELU activation',xs[1],y+3*spacing+38,C.q,middle);
+  } else {
+    const cw=58, x=w/2-2*cw, rowH=Math.min(82,(h-48)/3), y0=(h-2*rowH)/2;
+    const rows=[['“sat” after attention',FFN.x,C.fg],['FFN change to “sat”',FFN.y,C.q],['“sat” after block 1',FFN.out,C.out]];
+    label('BLOCK 1 · FOLLOW “SAT”',w/2,Math.max(18,y0-46));
+    rows.forEach(([name,values,col],i)=>{
+      const a=i===0?1:seg(p,.12+(i-1)*.32,.35+(i-1)*.32), y=y0+i*rowH;
+      g.globalAlpha=a; txt(name,x-36,y,14,col,'right',650); g.globalAlpha=1;
+      g.globalAlpha=a; if(i) txt(i===1?'+':'=',x-17,y,20,col,'center',700); g.globalAlpha=1;
+      values.forEach((v,j)=>INK.cell(g,x+j*cw,y-24,cw,48,v,{outline:col,alpha:a,nums:true}));
+    });
+    label('Each cell is one component of “sat”’s vector',w/2,Math.min(h-14,y0+2*rowH+42),C.mute,seg(p,.55,.9));
+  }
+}
+
+// From the previous step's token vectors to a probability distribution.
+function probabilityOverview(w,h,p) {
+  const y=h*.48, x1=w*.17,x2=w*.50,x3=w*.83, cw=34, scores=seg(p,.2,.52), probs=seg(p,.57,.9);
+  const label=(s,x,yy,col=C.mute,a=1,align='center')=>{g.globalAlpha=a;txt(s,x,yy,14,col,align,650);g.globalAlpha=1;};
+  label('AFTER THE BLOCKS',x1,y-104);label('SCORES',x2,y-104);label('PROBABILITIES',x3,y-104);
+  box({x:x1-84,y:y-78,w:168,h:156},C.q,1,.05);
+  label('last token: “the”',x1,y-43,C.fg);
+  H_LAST.forEach((v,i)=>INK.cell(g,x1-2*cw+i*cw,y-14,cw,28,v,{outline:C.q,nums:false}));
+  label('final vector',x1,y+40,C.mute);
+  const scoreBox={x:x2-78,y:y-78,w:156,h:156};box(scoreBox,C.fg,.35+.65*scores,.04);
+  [['mat',SM.z[0]],['floor',SM.z[1]],['sofa',SM.z[2]]].forEach(([t,z],i)=>{
+    const a=seg(p,.2+i*.07,.38+i*.07);label(t,x2-55,y-45+i*35,C.fg,a,'left');label(fmt(z,1),x2+50,y-45+i*35,C.fg,a,'right');
+  });
+  label('… more tokens',x2,y+59,C.mute,scores);
+  const probBox={x:x3-80,y:y-78,w:160,h:156};box(probBox,C.w,.35+.65*probs,.03);
+  const items=[['mat',SM.p[0]],['floor',SM.p[1]],['sofa',SM.p[2]],['others',SM.p.slice(3).reduce((a,b)=>a+b,0)]];
+  items.forEach(([t,v],i)=>{const yy=y-48+i*34;label(t,x3-65,yy,C.fg,probs,'left');label(`${(100*v).toFixed(1)}%`,x3+65,yy,C.fg,probs,'right');});
+  arrow(x1+88,y,x2-82,y,C.fg,.6,2);arrow(x2+82,y,x3-84,y,C.w,.6,2);
+  label('softmax',(x2+x3)/2,y-20,C.w,probs);
+  label('Other tokens are grouped · values rounded',w/2,Math.min(h-15,y+125),C.mute,probs);
+  hits.push({id:'vec',r:{x:x1-84,y:y-78,w:168,h:156}},{id:'sc',r:scoreBox});
+}
+
+// Follow one worked score, then show how the operation applies to the whole vocabulary.
+function probabilityDetail(w,h,beat,p) {
+  const label=(s,x,y,col=C.mute,a=1,align='center')=>{g.globalAlpha=a;txt(s,x,y,14,col,align,650);g.globalAlpha=1;};
+  const cells=(values,cx,y,a=1,edge=C.q)=>{const cw=50;values.forEach((v,i)=>INK.cell(g,cx-2*cw+i*cw,y-23,cw,46,v,{outline:edge,alpha:a,nums:true}));};
+  if(beat===0){
+    const y=h*.25, spread=Math.min(105,w*.14), tokens=BASE.map(t=>t[0].trim());
+    label('AFTER ALL BLOCKS: ONE VECTOR PER TOKEN',w/2,y-43);
+    tokens.forEach((t,i)=>{const x=w/2+(i-2)*spread;INK.chip(g,t,x,y,{w:65,on:i===4,color:C.q});});
+    const a=seg(p,.15,.55), yy=h*.68;
+    label('last token “the”',w*.27,yy-50,C.fg,a); label('after final LayerNorm',w*.73,yy-50,C.k,a);
+    cells(H_LAST,w*.27,yy,a);cells(LN_H,w*.73,yy,seg(p,.45,.8),C.k);
+    arrow(w*.27+108,yy,w*.73-108,yy,C.k,.8*seg(p,.32,.65),2);
+    label('This vector is used to predict the next token',w/2,Math.min(h-14,yy+55),C.mute,seg(p,.72,.95));
+  } else if(beat===1){
+    const cw=58, x=w/2-2*cw, y1=h*.25, y2=h*.46, y3=h*.67, rowA=seg(p,.05,.2), sumA=seg(p,.8,.96);
+    label('ONE PAIR PER COLUMN',w/2,Math.max(18,y1-48));
+    label('“the” vector',x-16,y1,C.fg,1,'right');
+    label('“mat” weights',x-16,y2,C.fg,rowA,'right');
+    label('products (rounded)',x-16,y3,C.w,seg(p,.22,.35),'right');
+    for(let i=0;i<4;i++){
+      const cx=x+(i+.5)*cw, a=seg(p,.2+i*.12,.34+i*.12);
+      INK.cell(g,x+i*cw,y1-22,cw,44,LN_H[i],{outline:C.k,nums:true});
+      INK.cell(g,x+i*cw,y2-22,cw,44,W_MAT[i],{outline:C.v,alpha:rowA,nums:true});
+      label('×',cx,(y1+y2)/2,C.fg,a);
+      label('≈',cx,(y2+y3)/2,C.mute,a);
+      INK.cell(g,x+i*cw,y3-22,cw,44,PROD[i],{outline:C.w,alpha:a,nums:true});
+    }
+    const sum=PROD.map((v,i)=>i?(v<0?' − ':' + ')+fmt(Math.abs(v)):fmt(v)).join('');
+    label(`${sum} = ${fmt(LOGIT)}  ·  score for “mat”`,w/2,Math.min(h-14,y3+55),C.w,sumA);
+  } else if(beat===2){
+    const cx=w*.18, cy=h*.48, rowX=w*.55, scoreX=w*.84, rowW=180, rowH=38, y0=h*.31;
+    label('REPEAT FOR EVERY POSSIBLE NEXT TOKEN',w/2,y0-62);
+    label('same vector',cx,cy-52,C.k);
+    const c=34;LN_H.forEach((v,i)=>INK.cell(g,cx-2*c+i*c,cy-16,c,32,v,{outline:C.k,nums:false}));
+    label('of “the”',cx,cy+36,C.mute);
+    [['mat',SM.z[0]],['floor',SM.z[1]],['sofa',SM.z[2]]].forEach(([word,score],i)=>{
+      const y=y0+i*58, a=seg(p,.12+i*.2,.35+i*.2), r={x:rowX-rowW/2,y:y-rowH/2,w:rowW,h:rowH};
+      arrow(cx+75,cy,r.x-8,y,C.fg,.45*a,2);box(r,C.v,.3+.7*a,.04+.05*a);
+      label(`“${word}” output row`,rowX,y,C.fg,a);arrow(r.x+r.w+6,y,scoreX-32,y,C.fg,.45*a,2);
+      label(fmt(score,1),scoreX,y,C.w,a);
+    });
+    label('One learned output row and one score per vocabulary token',w/2,Math.min(h-15,y0+200),C.mute,seg(p,.68,.92));
+  } else if(beat===3){
+    const y=h*.27, ys=[y,y+54,y+108], a=seg(p,.1,.55), sumA=seg(p,.6,.9);
+    label('SOFTMAX · FIRST MAKE POSITIVE VALUES',w/2,y-49);
+    label('SCORE',w*.20,y-20);label('EXPONENTIATE',w*.50,y-20);label('POSITIVE VALUE',w*.80,y-20);
+    const rows=[['mat',SM.z[0],SM.e[0]],['floor',SM.z[1],SM.e[1]],['each of 50,252',SM.zo,Math.exp(SM.zo)]];
+    rows.forEach(([name,z,e],i)=>{
+      const yy=ys[i];label(`${name}: ${fmt(z,1)}`,w*.20,yy,C.fg);label(`exp(${fmt(z,1)})`,w*.50,yy,C.fg,a);label(i===2?'≈ 0.00045':`≈ ${e.toFixed(1)}`,w*.80,yy,C.fg,a);
+      arrow(w*.31,yy,w*.38,yy,C.fg,.45*a,2);arrow(w*.62,yy,w*.69,yy,C.fg,.45*a,2);
+    });
+    label(`sofa, bed, rug together ≈ ${(SM.e[2]+SM.e[3]+SM.e[4]).toFixed(1)}`,w/2,y+137,C.mute,a);
+    label(`50,252 grouped tokens together ≈ ${SM.e[5].toFixed(1)}`,w/2,y+159,C.mute,a);
+    label(`All values together ≈ ${SM.sum.toFixed(1)} · before rounding`,w/2,y+185,C.w,sumA);
+  } else {
+    const y=h*.22, a=seg(p,.12,.55), bars=seg(p,.48,.85), items=[['mat',SM.p[0]],['floor',SM.p[1]],['sofa',SM.p[2]],['others',SM.p.slice(3).reduce((x,z)=>x+z,0)]];
+    label('SOFTMAX · DIVIDE EACH VALUE BY THE TOTAL',w/2,y-32);
+    label(`${SM.e[0].toFixed(1)} ÷ ${SM.sum.toFixed(1)} ≈ ${(100*SM.p[0]).toFixed(1)}% for “mat”`,w/2,y+5,C.w,a);
+    items.forEach(([name,v],i)=>{const yy=y+51+i*40;label(name,w*.22,yy,C.fg,bars,'right');g.globalAlpha=bars;rr(w*.26,yy-7,Math.max(1,w*.46*v*bars),14,4);g.fillStyle=rgba(C.w,name==='others'?.55:.9);g.fill();g.globalAlpha=1;label(`${(100*v).toFixed(1)}%`,w*.76,yy,C.fg,bars,'left');});
+    label('“others” combines all remaining tokens · values rounded',w/2,Math.min(h-14,y+222),C.mute,bars);
+  }
+}
+
+// Show the previous step's distribution, then greedy selection and the appended text.
+function pickScene(w,h,p,distIndex,priorCount,interactive=false) {
+  const D=DIST[distIndex], chosen=CONT[distIndex][0], before=BASE.concat(CONT.slice(0,priorCount)).map(t=>t[0]).join('');
+  const probs=D.slice(0,3).map(x=>x[1]), grouped=1-probs.reduce((a,b)=>a+b,0), rows=D.slice(0,3).map((x,i)=>[x[0],probs[i]]).concat([['others',grouped]]);
+  const top=h*.18, rh=39, left=w*.07, right=w*.56, chartW=w*.38, textW=w*.38;
+  const pick=seg(p,.25,.45), append=seg(p,.62,.85);
+  const label=(s,x,y,col=C.mute,a=1,align='center')=>{g.globalAlpha=a;txt(s,x,y,14,col,align,650);g.globalAlpha=1;};
+  label(distIndex===0?'PROBABILITIES FROM STEP 7':'PROBABILITIES BEFORE THIS PICK',left,top-24,C.mute,1,'left');
+  const chart={x:left-12,y:top-9,w:chartW,h:4*rh+18};box(chart,C.fg,1,.04);
+  rows.forEach(([name,prob],i)=>{
+    const y=top+rh*(i+.5), active=i===0?pick:0;
+    if(active>.01){g.globalAlpha=active;rr(left-5,y-16,chartW-14,32,7);g.fillStyle=rgba(C.w,.13);g.fill();g.globalAlpha=1;}
+    label(name,left+3,y,i===0&&pick>.5?C.w:C.fg,1,'left');
+    const bx=left+80, bw=chartW-152;g.globalAlpha=1;rr(bx,y-6,Math.max(1,bw*prob),12,4);g.fillStyle=rgba(C.w,i===3?.5:.85);g.fill();g.globalAlpha=1;
+    label(`${(100*prob).toFixed(1)}%`,left+chartW-27,y,C.fg,1,'right');
+  });
+  label('“others” combines the remaining tokens',left+chartW/2,top+4*rh+32,C.mute);
+  label('GREEDY: PICK ONE TOKEN',right,top-24,C.mute,1,'left');
+  const textBox={x:right-10,y:top-9,w:textW,h:4*rh+18};box(textBox,C.q,1,.04);
+  label('Chosen token',right+8,top+24,C.mute,1,'left');
+  pill(chosen.trim(),right+155,top+24,16,C.out,pick,rgba(C.out,.12),700);
+  label(append>.5?'Text for the next pass':'Current text',right+8,top+65,C.mute,1,'left');
+  const shown=before+(append>.5?chosen:'');g.font=INK.font(16,650);
+  const words=shown.split(/\s+/), lines=[];let line='';
+  words.forEach(word=>{const next=line?line+' '+word:word;if(g.measureText(next).width>textW-28&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);
+  const visible=lines.slice(-3);if(lines.length>3)visible[0]='… '+visible[0];
+  visible.forEach((line,i)=>{g.globalAlpha=1;txt(line,right+8,top+92+i*23,16,C.fg,'left',650);});
+  label(lines.length>3?'Earlier text hidden here; the model reads it all':append>.8?'Run the model again to predict another token':'Choose the most likely individual token',w/2,Math.min(h-15,top+4*rh+62),C.mute);
+  if(interactive)hits.push({id:'sc',r:chart},{id:'out',r:textBox});
+}
+
+// A single fixed random draw demonstrates sampling; it does not change the tour's greedy choice.
+function samplingScene(w,h,p) {
+  const D=[['mat',SM.p[0]],['floor',SM.p[1]],['sofa',SM.p[2]],['others',SM.p.slice(3).reduce((a,b)=>a+b,0)]];
+  const x=w*.12,width=w*.76,y=h*.48,hh=40,marker=x+width*.62,draw=seg(p,.35,.75);
+  const label=(s,x,y,col=C.mute,a=1,align='center')=>{g.globalAlpha=a;txt(s,x,y,14,col,align,650);g.globalAlpha=1;};
+  label('SAMPLING: EACH TOKEN GETS A SHARE',w/2,y-85);
+  let cum=0;D.forEach(([name,v],i)=>{const bx=x+cum*width,bw=v*width;g.globalAlpha=1;rr(bx+1,y-hh/2,bw-2,hh,4);g.fillStyle=rgba(C.w,[.95,.7,.85,.45][i]);g.fill();g.globalAlpha=1;label(name,bx+bw/2,y,C.bg,1);cum+=v;});
+  label('0%',x,y+hh/2+20,C.mute,1,'left');label('100%',x+width,y+hh/2+20,C.mute,1,'right');
+  if(draw>0){const tip=lerp(y-65,y-hh/2-4,draw);arrow(marker,tip-22,marker,tip,C.fg,draw,2);label('example draw: 62%',marker,y-55,C.fg,draw);}
+  label('This draw lands on “sofa”',w/2,y+hh/2+52,C.out,seg(p,.7,.95));
+}
+
 function draw() {
   const now = frozen || performance.now(), p = running ? clamp((now - t0) / dur) : 1, s = step;
   const A = st => running && kind == 'step' && s == st ? p : 1;      // this step's own animation progress
@@ -247,6 +774,62 @@ function draw() {
   for (const key in L1) L[key] = lerp(L0[key], L1[key], mt);
   geom(L);
   clearStage(g); hits = [];
+  if (s === 0) {
+    bigPicture(W, H, seg(p, 0, .48), seg(p, .42, .95), 0, true);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits();
+    return p;
+  }
+  if (s === 1) {
+    tokenPicture(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits();
+    return p;
+  }
+  if (s === 2) {
+    vectorPicture(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits();
+    return p;
+  }
+  if (s === 3) {
+    blocksPicture(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits();
+    return p;
+  }
+  if (s === 4) {
+    attentionPicture(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits();
+    return p;
+  }
+  if (s === 5) {
+    ffnOverview(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits(); return p;
+  }
+  if (s === 6) {
+    probabilityOverview(W, H, p);
+    const selected = focusId && hits.find(hit => hit.id === focusId);
+    if (selected) { const r = selected.r; g.strokeStyle = rgba(C.w, .9); g.lineWidth = 2.5; rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14); g.stroke(); }
+    syncHits(); return p;
+  }
+  if (s === 7 || s === 8) {
+    const isGenerating = s === 8 && running && kind === 'gen';
+    const index = s === 7 ? 0 : isGenerating ? k : Math.max(0, k-1);
+    const prior = s === 7 ? 0 : isGenerating ? k : Math.max(0, k-1);
+    pickScene(W,H,p,index,prior,true);
+    const selected=focusId&&hits.find(hit=>hit.id===focusId);
+    if(selected){const r=selected.r;g.strokeStyle=rgba(C.w,.9);g.lineWidth=2.5;rr(r.x-4,r.y-4,r.w+8,r.h+8,14);g.stroke();}
+    syncHits();if(isGenerating)genCaption(p);return p;
+  }
   const pres = key => clamp(L[key] / .35), lane = GEO.lane, mid = key => (lane[key][0] + lane[key][1]) / 2, lsz = key => lane[key][1] - lane[key][0];
   const cMid = (GEO.s0 + GEO.s1) / 2;
 
@@ -372,24 +955,26 @@ function draw() {
       const p4 = A(4), p5 = A(5), aa = L.inner * L.a_att, fa = L.inner * L.a_ffn;
       const AR = rect(att.a, att.b, att.ca + 4, att.cb - 4), FR = rect(ffn.a, ffn.b, ffn.ca + 4, ffn.cb - 4);
       box(AR, C.w, aa, .04, 1.2); box(FR, C.q, fa, .04, 1.2);
-      g.globalAlpha = aa; txt('Attention', AR.x + 10, AR.y + 15, 14, C.w, 'left', 650);
-      g.globalAlpha = fa; txt(FR.w < 120 ? 'FFN' : 'Feed-forward', FR.x + 10, FR.y + 15, 14, C.q, 'left', 650); g.globalAlpha = 1;
+      // The sublayer boxes grow during transitions. Only show headings once they fit inside their own box.
+      const attLabel = 'Attention', ffLabel = FR.w < 120 ? 'FFN' : 'Feed-forward';
+      if (L.inner >= .95 && tw(attLabel, 14, 650) + 20 <= AR.w) { g.globalAlpha = aa; txt(attLabel, AR.x + 10, AR.y + 15, 14, C.w, 'left', 650); }
+      if (L.inner >= .95 && tw(ffLabel, 14, 650) + 20 <= FR.w) { g.globalAlpha = fa; txt(ffLabel, FR.x + 10, FR.y + 15, 14, C.q, 'left', 650); } g.globalAlpha = 1;
       if (L.inner > .5) { hits.push({ id: 'att', r: AR }, { id: 'ffn', r: FR }); }
       // attention arcs: "sat" and the tokens before it flow into the track of "sat"; later tokens are masked (weight 0)
       const q = QI, mA = horiz ? att.a + (att.b - att.a) * .22 : att.a + 50, mE = att.b - 16, cq = cross(q);
       vis.forEach(j => {
-        const w = ATT[j] ?? 0, cj = cross(j), t = s == 4 ? seg(p4, .25 + .06 * j, .5 + .06 * j) : 1, later = j > q;
+        const w = ATT[j] ?? 0, cj = cross(j), t = s == 4 ? seg(p4, .24 + .1 * j, .42 + .1 * j) : 1, later = j > q;
         const P0 = pt(mA, cj), P1 = pt(mE, cj), P2 = pt(mE, cq);
-        if (later) { const la = aa * (s == 4 ? seg(p4, .45, .62) : 1); if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill('0%', lx, ly, 14, C.mute, la * .8, '#0b0d10', 600); if (horiz && mE - mA > 60) { g.globalAlpha = la * .8; txt(mE - mA > 110 ? 'later: masked' : 'masked', lx + 24, ly, 14, C.mute, 'left', 500); g.globalAlpha = 1; } } return; }
+        if (later) { const la = aa * (s == 4 ? seg(p4, .62 + .06 * (j - q - 1), .72 + .06 * (j - q - 1)) : 1); if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill('0%', lx, ly, 14, C.mute, la * .8, '#0b0d10', 600); if (horiz && mE - mA > 60) { g.globalAlpha = la * .8; txt(mE - mA > 110 ? 'later: masked' : 'masked', lx + 24, ly, 14, C.mute, 'left', 500); g.globalAlpha = 1; } } return; }
         g.globalAlpha = aa * t * Math.min(1, .3 + .7 * w / .41); g.strokeStyle = C.w; g.lineWidth = 1.2 + 9 * w; g.lineCap = 'round';
         g.beginPath(); g.moveTo(...P0); g.quadraticCurveTo(...P1, ...P2); g.stroke(); g.globalAlpha = 1;
-        const la = aa * (s == 4 ? seg(p4, .45, .62) : 1);
+        const la = aa * (s == 4 ? seg(p4, .3 + .1 * j, .4 + .1 * j) : 1);
         if (la > .01) { const [lx, ly] = horiz ? pt(mA - 22, cj) : pt(mA - 14, cj); pill(`${Math.round(w * 100)}%`, lx, ly, 14, C.w, la, '#0b0d10', 600); }
         if (s == 4 && p4 > .6 && p4 < .86) { const u = seg(p4, .62, .84), x = (1 - u) * (1 - u) * P0[0] + 2 * u * (1 - u) * P1[0] + u * u * P2[0], y = (1 - u) * (1 - u) * P0[1] + 2 * u * (1 - u) * P1[1] + u * u * P2[1]; dot(x, y, 2.5 + 6 * w, C.w, aa); }
       });
       if (s == 4) {
         g.globalAlpha = aa; txt('query', ...(horiz ? pt(mE, cq + 22) : pt(mA - 36, cq)), 14, C.q, 'center', 700);
-        g.globalAlpha = aa * seg(p4, .45, .62); if (horiz) txt('weights (sum to 100%)', mA - 46, cross(0) - 24, 14, C.w, 'left', 600); g.globalAlpha = 1;
+        g.globalAlpha = 1;
       }
       // feed-forward boxes, one per token
       const fm = (ffn.a + ffn.b) / 2, fl = Math.min((ffn.b - ffn.a) * .5, 62), fc = Math.min(sl - 8, horiz ? 34 : 56);
@@ -566,7 +1151,7 @@ function next() { if (running) return finished(); if (step < 7) go(step + 1, tru
 function back() { if (step > 0) go(step == 8 ? 7 : step - 1, false); }
 function generate() {
   closeCard();
-  if (k >= CONT.length) return go(0, true);
+  if (k >= CONT.length) return go(7, false);
   if (running) return;
   from = step; step = 8;
   kind = 'gen'; start(STEPS[8].dur);
@@ -591,7 +1176,7 @@ function ui() {
   $('#back').disabled = step == 0;
   setMid($('#play'), running ? frozen ? 'paused' : 'playing' : 'done');
   $('#gen').hidden = step < 7;
-  $('#gen').innerHTML = k >= CONT.length && !running ? '↺ Restart' : 'Generate<span class="long">&nbsp;next token</span>';
+  $('#gen').textContent = k >= CONT.length && !running ? '↺ Restart example' : 'Show next example token';
   $('#gen').disabled = running;
 }
 
@@ -646,6 +1231,52 @@ function chipRow(strs, maxW) {
 }
 // A signed bar on one row: from value a to value b, axis at ax, k px per unit.
 function hbar(ax, k, a, b, y, h, col, alpha = 1, outline) { if (alpha <= .01) return; g.globalAlpha = alpha; rr(ax + Math.min(a, b) * k, y - h / 2, Math.max(2, Math.abs(b - a) * k), h, 5); g.fillStyle = col; g.fill(); if (outline) { g.strokeStyle = outline; g.lineWidth = 2; g.stroke(); } g.globalAlpha = 1; }
+// Position is a separate signal for every token. The wave illustrates another
+// positional encoding scheme; GPT-2 uses learned position vectors instead.
+function positionScene(p) {
+  const compact = !fhz, pad = 18, cx = FW / 2;
+  const top = compact ? 18 : 16, chartH = compact ? FH * .43 : FH * .46;
+  const left = compact ? 42 : Math.max(60, FW * .12), right = FW - left;
+  const chartY = top + chartH * .57, amplitude = Math.min(38, chartH * .22);
+  txt('POSITION GIVES EACH TOKEN A PLACE', cx, top + 8, 15, C.fg, 'center', 700);
+  txt(compact ? 'A different vector for each position' : 'Same token, different position: different position vector', cx, top + 31, 14, C.mute, 'center', 500);
+  // A soft wave is a conceptual example, not the source of the toy values below.
+  const wave = x => chartY - amplitude * Math.cos((x - left) / (right - left) * Math.PI * 2);
+  g.save(); g.beginPath(); g.rect(left - 4, top + 44, (right - left + 8) * seg(p, 0, .5), chartH - 40); g.clip();
+  g.beginPath(); for (let j = 0; j <= 100; j++) { const x = lerp(left, right, j / 100); j ? g.lineTo(x, wave(x)) : g.moveTo(x, wave(x)); }
+  g.strokeStyle = rgba(C.slot, .85); g.lineWidth = 2.5; g.shadowColor = C.slot; g.shadowBlur = 12; g.stroke(); g.restore();
+  const tokens = ['The', 'cat', 'sat', 'on', 'the'];
+  tokens.forEach((token, i) => {
+    const x = lerp(left, right, i / 4), y = wave(x), a = seg(p, .08 + i * .07, .3 + i * .07);
+    if (a <= 0) return;
+    dot(x, y, i === 2 ? 5 : 3, i === 2 ? C.q : C.slot, a);
+    g.globalAlpha = a; txt(token, x, top + chartH - 15, 14, i === 2 ? C.q : C.fg, 'center', i === 2 ? 700 : 500);
+    txt(compact ? `pos ${i}` : `position ${i}`, x, top + chartH + 5, 14, i === 2 ? C.q : C.mute, 'center', 500); g.globalAlpha = 1;
+  });
+  let noteY = top + chartH + 28;
+  if (compact) {
+    txt('Wave: sinusoidal position example.', cx, noteY, 14, C.mute, 'center', 500);
+    noteY += 18; txt('GPT-2 learns its position vectors.', cx, noteY, 14, C.mute, 'center', 500);
+  } else txt('Wave illustrates sinusoidal positions; GPT-2 learns its position vectors.', cx, noteY, 14, C.mute, 'center', 500);
+  const a = seg(p, .48, .72);
+  const rows = [ ['“sat” token vector', EMB, C.q], ['+ position 2 vector', POS1, C.slot], ['= “sat” input to block 1', X0, C.fg] ];
+  if (!compact) {
+    const colW = Math.min(250, (FW - 36) / 3), cw = Math.min(52, (colW - 12) / 4), ch = Math.min(42, Math.max(30, FH - noteY - 65));
+    rows.forEach(([label, values, color], i) => {
+      const reveal = i === 0 ? 1 : a * seg(p, .48 + i * .1, .7 + i * .1), x = cx + (i - 1) * colW;
+      g.globalAlpha = reveal; txt(label, x, noteY + 34, 14, color, 'center', 650); g.globalAlpha = 1;
+      vcells(x, noteY + 50 + ch / 2, values, cw, reveal, true, color, ch);
+    });
+  } else {
+    const cw = Math.min(52, (FW - 40) / 4), rowGap = (FH - noteY - 8) / 3, ch = Math.max(20, Math.min(34, rowGap - 25));
+    rows.forEach(([label, values, color], i) => {
+      const reveal = i === 0 ? 1 : a * seg(p, .48 + i * .1, .7 + i * .1), y = noteY + 20 + i * rowGap;
+      g.globalAlpha = reveal; txt(label, cx, y, 14, color, 'center', 650); g.globalAlpha = 1;
+      vcells(cx, y + 12 + ch / 2, values, cw, reveal, true, color, ch);
+    });
+  }
+  FX.vec = EMB.map((v, i) => ({ tok: fmt(v, 1), pos: fmt(POS1[i], 1), sum: fmt(X0[i], 1) }));
+}
 const gelu = h => .5 * h * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (h + .044715 * h ** 3)));
 // The running example "sat" (ID 3332, position 2) from its embedding through block 1. One decimal each, so the sum shown adds up exactly.
 // The last token "the" after 3 blocks (h), the final LayerNorm (learned scale 1, shift 0 here), and the output row of "mat":
@@ -802,34 +1433,7 @@ const FOCUS = [
       'Out comes one new <b class="k-out">next token</b>: “mat”.',
       'Append it to the text and <b>repeat</b>: each pass adds one new token.'],
     draw(B) {
-      // one picture: the text row on top, the model below; "mat" comes out and fills the empty slot
-      const b0 = B(0), b1 = B(1), b2 = B(2), strs = BASE.map(t => t[0].trim()).concat('mat', '?'), R = chipRow(strs, FW - 40, fhz ? 22 : 19), sz = R.size, X = i => FW / 2 + R.xs[i];
-      const land = FH < 360, ry = FH * (land ? .16 : .26), bw = Math.min(fhz ? 340 : 300, FW * .58), bh = Math.min(150, FH * (land ? .36 : .24)), bx = FW / 2, by = FH * (land ? .62 : .6);
-      const ox = bx + bw / 2 + Math.min(130, (FW - bx - bw / 2) / 2), top = by - bh / 2, rb = ry + R.h / 2, mat = { fill: rgba(C.w, .12), tcol: C.w, lw: 2 };
-      strs.slice(0, 5).forEach((s, i) => chip(s, X(i), ry, sz, '#ffffffaa'));
-      const put = seg(b2, .55, .7);
-      if (put > 0) chip('mat', X(5), ry, sz, C.w, 1, mat); else chip('?', X(5), ry, sz, '#ffffff55', 1 - seg(b2, .45, .55), { dash: true, tcol: C.mute });
-      chip('?', X(6), ry, sz, '#ffffff55', seg(b2, .75, .95), { dash: true, tcol: C.mute });   // the next blank
-      arrow(bx, rb + 8, bx, top - 8, '#ffffff', .3);
-      g.globalAlpha = seg(b0, 0, .3); txt('whole text in', bx + 10, (rb + top) / 2, 14, C.mute, 'left', 500); g.globalAlpha = 1;
-      const glow = Math.sin(Math.PI * seg(b0, .35, 1)) + Math.sin(Math.PI * seg(b1, 0, .4)) + Math.sin(Math.PI * seg(b2, .75, 1));
-      box({ x: bx - bw / 2, y: top, w: bw, h: bh }, C.fg, 1, .06 + .1 * glow, 1.5 + glow);
-      txt('Transformer', bx, by - 11, fhz ? 24 : 21, C.fg, 'center', 650);
-      if (tw('3 blocks here · 12 in GPT-2 small', 14, 500) < bw - 16) txt('3 blocks here · 12 in GPT-2 small', bx, by + 18, 14, C.mute, 'center', 500); else { txt('3 blocks here', bx, by + 16, 14, C.mute, 'center', 500); txt('12 in GPT-2 small', bx, by + 34, 14, C.mute, 'center', 500); }
-      const flow = (n, u) => { for (let i = 0; i < n; i++) { const t = seg(u, i * .07, .55 + i * .07); if (t > 0 && t < 1) dot(lerp(X(i), bx + (i - (n - 1) / 2) * 16, t), lerp(rb, top, t), 5, C.fg); } };
-      flow(5, b0); flow(6, seg(b2, .72, 1));
-      // out comes "mat"; then it flies up into the slot and the dashed path stays as the loop
-      const oa = seg(b1, .4, .7), fly = seg(b2, .05, .6);
-      if (b1 > 0 && b1 < .5) dot(lerp(bx + bw / 2 - 12, ox, seg(b1, 0, .45)), by, 6, C.w);
-      g.globalAlpha = oa * (1 - fly); txt('one new token', Math.min(ox, FW - tw('one new token', 14, 500) / 2 - 8), by - R.h / 2 - 14, 14, C.mute, 'center', 500);   // stays inside a 390 px phone
-      if (b2 > 0) {
-        const lp = [[bx + bw / 2 + 4, by], [ox, by], [X(5), rb + 4]];
-        g.setLineDash([5, 5]); polyline(lp, seg(b2, 0, .35), C.w, .6, 2); g.setLineDash([]);
-        if (b2 > .35) arrow(lerp(ox, X(5), .8), lerp(by, rb + 4, .8), X(5), rb + 4, C.w, .7, 2, 8);
-        const mx = (ox + X(5)) / 2, my = (by + rb) / 2; g.globalAlpha = seg(b2, .4, .8);
-        if (FW - mx > 100) txt('repeat', mx + 14, my, 15, C.w, 'left', 650); else txt('repeat', mx - 14, my, 15, C.w, 'right', 650);
-      }
-      g.globalAlpha = 1; if (oa > 0 && put <= 0) chip('mat', lerp(ox, X(5), fly), lerp(by, ry, fly), sz, C.w, oa, mat);
+      bigPicture(FW, FH, B(0), B(1), B(2));
     } },
   { title: 'Text → tokens', toy: 'real numbers', note: 'Real GPT-2 tokens and IDs.', topic: 'tokens', durs: [2.4, 2.4, 2.4, 3.2], beats: [
       'The text is cut into <b>tokens</b>: common pieces of text.',
@@ -876,94 +1480,38 @@ const FOCUS = [
         g.globalAlpha = 1;
       }
     } },
-  { title: 'Tokens → vectors', note: '', topic: 'tokens', beats: [
-      'We follow <b>“sat”</b>. Its ID <b>3332</b> picks one row of a learned <b class="k-emb">table</b>.',
-      'That row is its <b class="k-emb">vector</b> (a list of numbers): 4 here, 768 in GPT-2 small.',
-      'Add a <b class="k-slot">position</b> vector (where the word sits), so the model knows word order.'],
+  { title: 'Tokens → vectors', note: '', topic: 'tokens', durs: [10], beats: [
+      'The ID for <b>“sat”</b> selects its token vector. Add the vector for <b class="k-slot">position 2</b> to give the model both token and position.'],
     draw(B) {
-      // the lit table row turns into 4 bars; the position bars attach at their tips
-      const b0 = B(0), b1 = B(1), b2 = B(2), pad = 16;
-      const T = fhz ? { x: pad, y: pad, w: Math.min(330, FW * .36), h: FH - 2 * pad } : { x: pad, y: pad, w: FW - 2 * pad, h: FH * .42 };
-      const G = fhz ? { x: T.x + T.w + 36, y: pad, w: FW - T.w - 36 - 2 * pad, h: FH - 2 * pad } : { x: pad, y: T.y + T.h + 14, w: FW - 2 * pad, h: FH - T.h - 14 - 2 * pad };
-      // table: a few of its 50,257 rows, row 3797 lit
-      const ids = ['⋮', 3330, 3331, 3332, 3333, 3334, '⋮'], rh = Math.min(44, (T.h - 64) / 7), cs = Math.min(rh - 4, 42), cw = clamp((T.w - 70) / 4, 48, 56), tw0 = 60 + 4 * cw;   // cells ≥ 48 wide: numbers inside
-      const x0 = T.x + T.w / 2 - tw0 / 2, y0 = T.y + 40 + (T.h - 64 - 7 * rh) / 2, ta = seg(b0, 0, .3), hl = seg(b0, .35, .8), rowY = y0 + rh * 3.5, cellX = j => x0 + 60 + j * cw;
-      const cy = Math.max(T.y + 16, y0 - 26); chip('sat', T.x + T.w / 2 - 42, cy, 16, '#ffffffaa', 1, { fill: 1, tcol: C.q }); pill('3332', T.x + T.w / 2 + 42, cy, 16, C.mute, 1, '#ffffff0d', 650);
-      ids.forEach((id, j) => {
-        const y = y0 + rh * (j + .5); g.globalAlpha = ta;
-        if (typeof id == 'string') { txt('⋮', x0 + 36, y, 16, C.mute); return; }
-        const me = id == 3332, r0 = rnd('row' + id), v = me ? EMB : [0, 0, 0, 0].map(() => +(r0() * 2 - 1).toFixed(1));
-        if (me) { g.globalAlpha = hl; rr(x0 - 6, y - rh / 2, tw0 + 12, rh, 8); g.fillStyle = rgba(C.q, .1); g.fill(); g.strokeStyle = rgba(C.q, .9); g.lineWidth = 2; g.stroke(); g.globalAlpha = ta; }
-        txt(String(id), x0 + 52, y, 14, me && hl > .5 ? C.q : C.mute, 'right', 600);
-        vcells(cellX(2), y, v, cw, ta * (me ? 1 : .4), true, undefined, cs);
+      const p = B(0);
+      if (p >= .32) { positionScene((p - .32) / .68); return; }
+      const compact = !fhz, cx = FW / 2, fade = 1 - seg(p, .21, .32), move = seg(p, .19, .32);
+      const cw = Math.min(52, (FW - 90) / 4), ch = 38, rowH = 48, cy = FH * .47;
+      const ids = [3331, 3332, 3333];
+      g.globalAlpha = fade; txt('“sat” · ID 3332', cx, cy - 112, 16, C.q, 'center', 700);
+      txt('SELECT A ROW FROM THE LEARNED TOKEN TABLE', cx, cy - 83, 14, C.mute, 'center', 650); g.globalAlpha = 1;
+      ids.forEach((id, i) => {
+        const y = cy + (i - 1) * rowH, selected = i === 1, random = rnd('row' + id);
+        const values = selected ? EMB : [0, 0, 0, 0].map(() => +(random() * 2 - 1).toFixed(1));
+        g.globalAlpha = fade; txt(String(id), cx - 2 * cw - 20, y, 14, selected ? C.q : C.mute, 'right', 650); g.globalAlpha = 1;
+        if (!selected) vcells(cx, y, values, cw, fade * .35, true, undefined, ch);
       });
-      g.globalAlpha = ta; txt('1 row of 50,257', T.x + T.w / 2, y0 + 7 * rh + 12, 14, C.mute, 'center', 500); g.globalAlpha = 1;
-      // bars: token (teal) on top, position (sand) below starting at its tip, white tick = the sum
-      const lab = 70, L = Math.min(560, G.w - lab - 10), k = Math.min(L / 1.5, (G.w - 130) / 1.4), ax = G.x + 10 + .6 * k, rH = Math.min(84, (G.h - 34) / 4), bh = Math.min(24, rH * .3), Y = i => G.y + 34 + (G.h - 34 - 4 * rH) / 2 + rH * (i + .5);
-      const head = b2 > .6 ? ['token + position = x, what enters block 1', C.fg] : b2 > 0 ? ['+ position 2 (counting from 0)', C.slot] : b1 > 0 ? ['“sat” vector: 4 numbers', C.q] : null;
-      if (head) txt(head[0], G.x + 10, Math.max(G.y + 10, Y(0) - rH / 2 - 8), 15, head[1], 'left', 650);
-      if (b1 > 0) { g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, Y(0) - rH / 2 + 6); g.lineTo(ax, Y(3) + rH / 2 - 6); g.stroke(); g.globalAlpha = seg(b1, 0, .3); txt('0', ax, Y(3) + rH / 2 + 4, 14, C.mute); g.globalAlpha = 1; }
-      FX.vec = [];
-      EMB.forEach((e, i) => {
-        const t = seg(b1, .05 + .1 * i, .55 + .1 * i), d = seg(b2, .05 + .1 * i, .45 + .1 * i), ra = seg(b2, .5 + .08 * i, .76 + .08 * i), p = POS1[i], y = Y(i), yt = y - bh / 2 - 1, yp = y + bh / 2 + 1;
-        if (t <= 0) return;
-        if (t < 1) { const x = lerp(cellX(i) + 1.5, ax + Math.min(0, e) * k, t), yy = lerp(rowY - cs / 2 + 1.5, yt - bh / 2, t); g.globalAlpha = 1; g.globalAlpha = 1; rr(x, yy, lerp(cw - 3, Math.abs(e) * k, t), lerp(cs - 3, bh, t), lerp(7, 5, t)); g.fillStyle = rgba(INK.sign(e), .58); g.fill(); g.strokeStyle = C.q; g.lineWidth = 2; g.stroke(); }
-        else hbar(ax, k, 0, e, yt, bh, rgba(INK.sign(e), .58), 1, C.q);   // a signed vector: fill = sign, outline = role (token teal, position sand)
-        hbar(ax, k, e, e + p * d, yp, bh, rgba(INK.sign(p), .58), d > 0 ? 1 : 0, C.slot);
-        const s = X0[i], endX = Math.max(ax, ax + e * k, ax + (e + p * d) * k) + 10;
-        if (ra > 0) { g.globalAlpha = ra; g.strokeStyle = C.fg; g.lineWidth = 2; g.beginPath(); g.moveTo(ax + s * k, yt - bh / 2 - 5); g.lineTo(ax + s * k, yp + bh / 2 + 5); g.stroke(); }
-        g.globalAlpha = seg(t, .6, 1); txt(fmt(e, 1), endX, yt, 15, C.q, 'left', 700);
-        g.globalAlpha = d; txt((p >= 0 ? '+ ' : '− ') + fmt(Math.abs(p), 1), endX, yp, 15, C.slot, 'left', 700);
-        g.globalAlpha = ra; txt('= ' + fmt(s, 1), endX + 52, y, 15, C.fg, 'left', 700); g.globalAlpha = 1;
-        FX.vec.push({ tok: fmt(e, 1), pos: fmt(p, 1), sum: fmt(s, 1) });
-      });
+      // Move the selected row into its place in the addition, preserving its values.
+      const top = compact ? 18 : 16, chartH = compact ? FH * .43 : FH * .46;
+      const noteY = top + chartH + 28 + (compact ? 18 : 0);
+      const colW = Math.min(250, (FW - 36) / 3), targetX = compact ? cx : cx - colW;
+      const targetCh = compact ? Math.max(20, Math.min(34, (FH - noteY - 8) / 3 - 25)) : Math.min(42, Math.max(30, FH - noteY - 65));
+      const targetY = compact ? noteY + 32 + targetCh / 2 : noteY + 50 + targetCh / 2;
+      vcells(lerp(cx, targetX, move), lerp(cy, targetY, move), EMB, cw, 1, true, C.q, lerp(ch, targetCh, move));
+      g.globalAlpha = fade; txt('The highlighted row is “sat”’s token vector', cx, cy + 93, 14, C.mute, 'center', 500); g.globalAlpha = 1;
     } },
-  { title: 'A stack of blocks', note: 'LayerNorm not drawn.', topic: 'block', durs: [2.4, 5, 5.6, 2.4], beats: [
-      'The vector of <b>“sat”</b> is a <b>running total</b> (the residual stream): 4 bars.',
-      'Block 1 adds two changes: <b class="k-w">attention</b> (clues from other words), then <b class="k-ffn">FFN</b> (this token alone).',
-      'Blocks 2 and 3 do the same: same design, their own weights.',
-      'After 3 blocks the same token row holds new values, with context. GPT-2 small: 12 blocks.'],
-    draw(B) {
-      // the residual stream as 4 running bars; each block nudges their tips, attention first, then FFN. Block 1 alone, then blocks 2-3.
-      const b0 = B(0), q = B(2) > 0 ? 2 + 4 * B(2) : 2 * B(1), u = q / 6, b2 = B(3), pad = 16, side = fhz && FH < 360, ph = [];
-      let cur = X0;
-      DELTA.forEach((d, b) => { const a = DA[b], m = cur.map((v, i) => +(v + a[i]).toFixed(2)), e = cur.map((v, i) => +(v + d[i]).toFixed(2)); ph.push([cur, a, C.w], [m, d.map((v, i) => +(v - a[i]).toFixed(2)), C.q]); cur = e; });
-      const s = Math.max(0, Math.ceil(q) - 1), f = q - s, grow = seg(f, .08, .45), abs = seg(f, .55, .92), live = u > 0 && u < 1;
-      // the blocks, each split into its two parts; the active part lights up
-      const bw = side ? 118 : Math.min(170, (FW - 2 * pad - 24) / 3), bk = side ? Math.min(54, (FH - 2 * pad - 16) / 3) : 52;
-      for (let b = 0; b < 3; b++) {
-        const r = side ? { x: pad, y: FH / 2 + (b - 1.5) * (bk + 8) + 4, w: bw, h: bk } : { x: FW / 2 + (b - 1.5) * (bw + 12) + 6, y: pad, w: bw, h: bk };
-        box(r, C.fg, 1, .04); txt(`Block ${b + 1}`, r.x + r.w / 2, r.y + 15, 14, C.fg, 'center', 650);
-        [['Att', C.w], ['FFN', C.q]].forEach(([lab, col], j) => {
-          const n = 2 * b + j, on = live && n == s ? 1 - abs * .6 : n < s || u >= 1 ? .12 : 0, cx = r.x + r.w * (j ? .72 : .28), cy = r.y + r.h - 15;
-          if (on) { g.globalAlpha = 1; rr(cx - 24, cy - 11, 48, 22, 6); g.fillStyle = rgba(col, .3 * on); g.fill(); }
-          txt(lab, cx, cy, 14, col, 'center', 650);
-        });
-      }
-      const G = side ? { x: pad + bw + 24, y: pad, w: FW - bw - 24 - 2 * pad, h: FH - 2 * pad } : { x: pad, y: pad + bk + 18, w: FW - 2 * pad, h: FH - bk - 18 - 2 * pad };
-      if (G.w > 840) { G.x += (G.w - 840) / 2; G.w = 840; }
-      const lab = 74, k = (G.w - lab - 10) / 1.4, ax = G.x + 10 + .6 * k, rH = Math.min(84, (G.h - 56) / 4), bh = Math.min(24, rH * .3), Y = i => G.y + 30 + (G.h - 56 - 4 * rH) / 2 + rH * (i + .5);
-      const head = live ? [`Block ${(s >> 1) + 1}: + ${s % 2 ? 'FFN' : 'attention'}`, ph[s][2]] : u >= 1 ? b2 > 0 ? ['after 3 blocks', C.fg] : ['each block: + attention, then + FFN', C.fg] : ['x of “sat”', C.fg];
-      const hy = Math.max(G.y + 10, Y(0) - rH / 2 - 8); txt(head[0], G.x + 10, hy, 15, head[1], 'left', 650);
-      g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, Y(0) - rH / 2 + 6); g.lineTo(ax, Y(3) + rH / 2 - 6); g.stroke();
-      FX.res = [];
-      X0.forEach((x, i) => {
-        const y = Y(i), yt = y - bh / 2 - 1, yd = y + bh / 2 + 1, [from, dl, col] = ph[s], dv = dl[i];
-        const v = u >= 1 ? cur[i] : live ? from[i] + dv * abs : x * seg(b0, .1 + .1 * i, .6 + .1 * i);
-        if (u > 0) { g.globalAlpha = .5; rr(ax + Math.min(0, x) * k, yt - bh / 2 - 3, Math.abs(x) * k, bh + 6, 4); g.setLineDash([4, 3]); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]); }   // where x started
-        hbar(ax, k, 0, v, yt, bh, rgba(v < 0 ? C.neg : C.pos, .85), b0 > 0 ? 1 : 0);
-        const endX = Math.max(ax, ax + v * k, u > 0 ? ax + x * k : ax, live ? ax + (from[i] + dv * grow) * k : ax) + 10;
-        if (live) { hbar(ax, k, v, from[i] + dv * grow, yd, bh, col, grow * (1 - abs)); g.globalAlpha = grow * (1 - abs); txt((dv >= 0 ? '+' : '') + fmt(dv, 2), endX, yd, 15, col, 'left', 700); }
-        // the number is always a real value (before or after), never a mid-motion one: it dips and switches while the bar moves
-        const shown = u >= 1 ? cur[i] : live ? (abs < .5 ? from[i] : +(from[i] + dv).toFixed(2)) : x;
-        g.globalAlpha = seg(b0, .3 + .1 * i, .7 + .1 * i) * (live ? 1 - Math.sin(Math.PI * abs) : 1); txt(fmt(shown, 2), endX, yt, 15, C.fg, 'left', 700); g.globalAlpha = 1;
-        FX.res.push(fmt(shown, 2));
-      });
-      g.globalAlpha = seg(b2, .2, .6); txt('dashed = where x started', G.x + G.w - 10, hy, 14, C.mute, 'right', 500);
-      txt('GPT-2 small: 12 blocks', G.x + G.w / 2, G.y + G.h - 10, 14, C.mute, 'center', 500); g.globalAlpha = 1;
-    } },
+  { title: 'A stack of blocks', note: 'Conceptual flow; LayerNorm not drawn.', topic: 'block', durs: [5.5, 4.5, 4], beats: [
+      '<b class="k-w">Attention</b> lets “sat” gather information from itself and earlier tokens. Later tokens are masked.',
+      'After attention, each updated token vector enters the same <b class="k-ffn">feed-forward network</b> separately. Its change is added back.',
+      'Each block repeats attention and feed-forward with its own learned weights. GPT-2 small has 12 blocks.'],
+    draw(B) { blockStory(FW, FH, fb, B(fb)); } },
   { title: 'Inside a block: attention', note: 'One query, “sat”. No √d scaling, no output projection. An attention weight is not a next-word probability.', topic: 'attention', durs: [4.6, 3.2, 5.4, 4.4], beats: [
-      '<b class="k-q">“sat”</b> compares its <b class="k-q">query</b> with the <b class="k-k">keys</b> of itself and earlier tokens. Later tokens stay hidden.',
+      '<b class="k-q">“sat”</b> compares its query with visible keys. This toy skips scaling and the output projection.',
       'Softmax turns match scores into <b class="k-w">attention weights</b>. A 0.0 score still gets weight; hidden tokens get 0.',
       'Each <b class="k-v">value</b>, times its weight, adds into one mix: new info for “sat”.',
       'Every token does this. The last, <b class="k-q">“the”</b>, mixes itself and all earlier tokens; it predicts the next word.'],
@@ -1088,229 +1636,28 @@ const FOCUS = [
         if (!eq && T.landed == 3 && plusA <= .02) txt('≈', zx - 14, zy, 18, C.w, 'center', 700);
       } else if (za > 0) for (let i = 0; i < 4; i++) { g.globalAlpha = za * .6; rr(zx + i * vw + 1.5, zy - cs / 2 + 1.5, vw - 3, cs - 3, 6); g.setLineDash([4, 3]); g.strokeStyle = C.w; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       const na = seg(b2, .88, 1);
-      if (two) { two2('added to “sat”: block 1’s attention', '', FW / 2, zy + cs / 2 + 18, C.fg, na, 'center'); two2('change in step 3', '', FW / 2, zy + cs / 2 + 38, C.fg, na, 'center'); }
-      else { const s = 'added to “sat”: the block 1 attention change in step 3', w = tw(s, 14); g.globalAlpha = na; txt(s, clamp(zx + 2 * vw, pad + w / 2, FW - pad - w / 2), zy + cs / 2 + 18, 14, C.fg, 'center', 600); g.globalAlpha = 1; }
+      if (two) { two2('Attention output for “sat”', '', FW / 2, zy + cs / 2 + 18, C.fg, na, 'center'); two2('added to its input vector next', '', FW / 2, zy + cs / 2 + 38, C.fg, na, 'center'); }
+      else { const s = 'added to “sat”: the block 1 attention added to its input vector next', w = tw(s, 14); g.globalAlpha = na; txt(s, clamp(zx + 2 * vw, pad + w / 2, FW - pad - w / 2), zy + cs / 2 + 18, 14, C.fg, 'center', 600); g.globalAlpha = 1; }
     } },
-  { title: 'Inside a block: feed-forward', note: 'A 4 → 16 → 4 network with made-up weights, on “sat” after attention.', topic: 'block', durs: [4, 3.6, 2.4, 2.4, 4], beats: [
-      'The <b class="k-ffn">feed-forward</b> network changes <b class="k-q">“sat”</b> alone: old “sat” + change = new “sat”.',
-      'Inside: the same network for every token. “sat” goes in <b class="k-ln">normalized</b> (rescaled); the old x waits aside.',
-      'One <b class="k-ffn">neuron</b>: a weighted sum of all 4 numbers, then <b>GELU</b> (a smooth on/off rule) sets its output.',
-      'Every number feeds all <b class="k-ffn">16 neurons</b>: 4× wider. Size = strength; <b class="k-neg">red</b> = negative output.',
-      'Follow one path: neuron × weight, + 15 other neurons = the <b class="k-ffn">change</b>, added (+) to the original x.'],
-    draw(B) {
-      if (fb == 0) return ffnUpdate(B(0));
-      // one dense network along the flow: "sat" → 4 inputs → 16 neurons → 4 changes; then change + "sat" = new "sat"
-      const F = FFN, b0 = B(1), b1 = B(2), b2 = B(3), b3 = B(4), pad = 12, FG = C.q, P = (m, c) => fhz ? [m, c] : [c, m];
-      const T = FX.ffn = { rows: [], boxes: [] }, keep = (s, x, y, w, h) => { if (g.globalAlpha > .5) T.boxes.push({ s, x, y, w, h }); };   // drawn boxes, for the overlap check
-      const label = (s, x, y, col, align = 'center', size = 14) => { const w = tw(s, size), x0 = align == 'center' ? x - w / 2 : align == 'right' ? x - w : x; rr(x0 - 4, y - 10, w + 8, 20, 5); g.fillStyle = '#0e1116'; g.fill(); txt(s, x, y, size, col, align, 600); keep(s, x0, y - 9, w, 18); };
-      const node = (x, y, r, fill, stroke, s, col, lw = 1.5, a = 1) => { if (a <= .01) return; g.globalAlpha = a; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#0e1116'; g.fill(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); if (s) txt(s, x, y + .5, 14, col, 'center', 700); keep(s || 'node', x - r, y - r, 2 * r, 2 * r); };
-      // main axis m: the flow (x in landscape, y in portrait); cross axis c. Portrait keeps a label column on the right.
-      let M, cm, spI, spH, LX, grid = true;   // grid: the 16 neurons as 2 × 8
-      if (fhz) {
-        const cTop = pad + 28, cBot = FH - pad - (FW < 700 ? 44 : 24), span = cBot - cTop; cm = (cTop + cBot) / 2;
-        M = [pad + 28, FW * .2, FW * .44, FW * .66, FW * .79, FW * .92]; spI = Math.min(78, span / 4); grid = span / 16 < 20; spH = Math.min(36, span / (grid ? 8 : 16));
-      } else {
-        const n0 = pad + 40, n1 = FH - pad - 40, L = n1 - n0, Wn = FW - 2 * pad - 96; cm = pad + Wn / 2; LX = pad + Wn + 12;
-        spI = Math.min(84, (Wn - 40) / 3); spH = Math.min(36, Wn / 8); M = [pad + 14, n0 + 22, n0 + .36 * L, n0 + .66 * L, 0, n1 - 22]; M[4] = (M[3] + M[5]) / 2;
-      }
-      const rI = Math.min(20, spI * .42), rO = Math.min(fhz ? 24 : 22, spI * .5), rH = Math.min(12, spH * .4), g2 = spH * .65;
-      const cI = i => cm + (i - 1.5) * spI, hP = j => grid ? [M[2] + ((j >> 3) * 2 - 1) * g2, cm + ((j & 7) - 3.5) * spH] : [M[2], cm + (j - 7.5) * spH];
-      const amax = Math.max(...F.a.map(Math.abs)), best = F.a.indexOf(Math.max(...F.a));
-      const line = (m1, c1, m2, c2, w, wmax, a) => { if (a <= .01) return; g.globalAlpha = a; g.strokeStyle = w < 0 ? C.neg : C.pos; g.lineWidth = .4 + 2.6 * Math.abs(w) / wmax; g.beginPath(); g.moveTo(...P(m1, c1)); g.lineTo(...P(m2, c2)); g.stroke(); };
-      // fhz: one line of labels above the columns (a narrow landscape stage shows only the short name); portrait: a label column
-      const rowLabel = (lines, m, col, a) => { if (a <= 0) return; g.globalAlpha = a; if (fhz) label(FW < 700 ? lines[0] : lines.join(' '), m, pad + 10, col); else lines.forEach((s, k) => label(s, LX, m + (k - (lines.length - 1) / 2) * 19, col, 'left')); };
-      const foot = (s, k, a) => { if (a <= 0) return; g.globalAlpha = a; const y = fhz && FW >= 700 ? FH - pad - 8 : FH - pad - 28 + 19 * k, w = tw(s, 14, 500); txt(s, FW / 2, y, 14, C.mute, 'center', 500); keep(s, FW / 2 - w / 2, y - 9, w, 18); };
-      // the token sequence; only "sat" goes in, joined to its 4 numbers
-      const tc = i => fhz ? cm + (i - 2) * Math.min(44, (FH - 2 * pad - 52) / 5) : FW / 2 + (i - 2) * Math.min(70, (FW - 2 * pad) / 5), ia = seg(b0, .3, .45), aside = seg(b0, .48, .72), ln = seg(b0, .72, .92);
-      let satEdge = 0;
-      BASE.forEach(([s], i) => {
-        const me = i == 2, [x, y] = P(M[0], tc(i)), c = chip(s.trim(), x, y, 15, me ? C.q : '#ffffff55', me ? 1 : 1 - .6 * seg(b0, 0, .3), me ? { fill: rgba(C.q, .12), tcol: C.q, lw: 2 } : { tcol: C.mute });
-        g.globalAlpha = 1; keep(s, x - c.w / 2, y - c.h / 2, c.w, c.h); if (me) satEdge = M[0] + (fhz ? c.w : c.h) / 2;
-      });
-      for (let i = 0; i < 4; i++) {
-        g.globalAlpha = .45 * ia; g.strokeStyle = C.q; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...P(satEdge, tc(2))); g.lineTo(...P(M[1], cI(i))); g.stroke();
-        const t0 = seg(b0, .12, .35); if (t0 > 0 && t0 < 1) dot(...P(lerp(satEdge, M[1], t0), lerp(tc(2), cI(i), t0)), 4, C.q);
-      }
-      // input → hidden weights: one neuron first, then all 16; hidden → change: all, output 1 lit. They fade once the change is added.
-      const w1fade = 1 - .8 * seg(b3, 0, .3), w2a = seg(b3, 0, .3) * (1 - .7 * seg(b3, .55, .85));
-      F.W1.forEach((w, j) => { const [hm, hc] = hP(j); w.forEach((v, i) => line(M[1], cI(i), hm, hc, v, 1, Math.max(j == best ? .8 * seg(b1, 0, .35) * (1 - .45 * seg(b2, 0, .3)) : 0, .35 * seg(b2, .05 + .3 * j / 16, .3 + .4 * j / 16)) * w1fade)); });
-      F.W2.forEach((w, i) => w.forEach((v, j) => { if (i || j != best) line(...hP(j), M[3], cI(i), v, .2, .12 * w2a); }));   // all paths dim; one traced in yellow
-      const tr = seg(b3, 0, .3), [tm, tc0] = hP(best), cA = +F.a[best].toFixed(2), wT = F.W2[0][best], cT = +(cA * wT).toFixed(2), rest = +(F.y[0] - cT).toFixed(2);
-      if (tr > 0) { g.globalAlpha = tr; g.strokeStyle = C.w; g.lineWidth = 3; g.beginPath(); g.moveTo(...P(tm, tc0)); g.lineTo(...P(lerp(tm, M[3], tr), lerp(tc0, cI(0), tr))); g.stroke(); }
-      const t1 = seg(b1, .1, .45), [bm, bc] = hP(best);
-      for (let i = 0; i < 4; i++) if (t1 > 0 && t1 < 1) dot(...P(lerp(M[1], bm, t1), lerp(cI(i), bc, t1)), 4, C.fg);
-      // input nodes: the 4 numbers of "sat", then LayerNorm turns them into the normalized numbers the network reads
-      F.x.forEach((x, i) => { const v = ln < .5 ? x : F.nx[i]; node(...P(M[1], cI(i)), rI, rgba(v < 0 ? C.neg : C.pos, .25), rgba(v < 0 ? C.neg : ln > .5 ? C.k : C.pos, .9), fmt(v, 1), '#fff', 1.5, ia * (1 - .7 * Math.sin(Math.PI * ln))); });
-      // hidden neurons: dot size = how strongly GELU lets it fire, color = sign of the output
-      F.a.forEach((a, j) => {
-        const [x, y] = P(...hP(j)), on = j == best ? seg(b1, .45, .8) : seg(b2, .3 + .3 * j / 16, .55 + .3 * j / 16), f = Math.abs(a) / amax, col = a < 0 ? C.neg : FG;
-        node(x, y, rH, '#0e1116', '#ffffff55', '', '', 1, Math.max(seg(b0, .7, 1) * .6, on));
-        if (on > 0) { g.globalAlpha = on * (.35 + .65 * f); g.shadowColor = col; g.shadowBlur = a > 0 ? 16 * f * on : 0; g.beginPath(); g.arc(x, y, rH * (.3 + .7 * f), 0, 7); g.fillStyle = col; g.fill(); g.shadowBlur = 0; }
-      });
-      // the one neuron: its 4 weighted inputs on the wires, then sum → GELU
-      const ca2 = seg(b1, .3, .6) * (1 - seg(b2, 0, .25)), na = seg(b1, .55, .9) * (1 - seg(b2, 0, .25));
-      if (ca2 > 0) F.nx.forEach((v, i) => { const p = F.W1[best][i] * v; g.globalAlpha = ca2; label((p >= 0 ? '+' : '') + fmt(p, 2), ...(fhz ? P(lerp(M[1], bm, .34), lerp(cI(i), bc, .34)) : P(M[1] + rI + 13, cI(i))), p < 0 ? C.neg : C.pos); });
-      if (na > 0) {
-        const shown = F.nx.reduce((t, v, i) => t + +(F.W1[best][i] * v).toFixed(2), 0), eq = fmt(shown, 2) == fmt(F.h[best], 2) ? '' : '≈ ';
-        g.globalAlpha = na; const s = `sum ${eq}${fmt(F.h[best], 2)} → GELU → ${fmt(F.a[best], 2)}`, w = tw(s, 14);
-        if (fhz && FW < 700) { const y = FH - pad - 28; txt(s, FW / 2, y, 14, C.fg, 'center', 600); keep(s, FW / 2 - w / 2, y - 9, w, 18); }   // narrow landscape: no room beside the neuron
-        else if (fhz) label(s, M[2] + (grid ? g2 : 0) + rH + 10, bc, C.fg, 'left'); else label(s, clamp(bc, pad + w / 2 + 4, FW - pad - w / 2 - 4), M[2] + g2 + rH + 16, C.fg);
-      }
-      if (fhz && FW < 700) foot('fully connected', 1, seg(b2, .5, .9) * (1 - seg(b3, 0, .3)));   // narrow landscape: under the picture
-      else { g.globalAlpha = seg(b2, .5, .9); if (g.globalAlpha > 0) label('fully connected', ...P((M[1] + M[2]) / 2, cm), C.mute); }
-      // the traced path: this neuron's output × its weight is one part of the first change; the other 15 neurons give the rest
-      const clampX = (s, x) => { const w = tw(s, 14); return clamp(x, pad + w / 2 + 4, FW - pad - w / 2 - 4); };
-      const sA = `${fmt(cA, 2)} × ${fmt(wT, 2)} = ${fmt(cT, 2)}`, sB = `+ 15 others: ${fmt(rest, 2)}`, [ax, ay] = P(lerp(tm, M[3], .5), lerp(tc0, cI(0), .5)), [bx, by] = P(M[3], cI(0)), bo = rO + 16;
-      FX.ffnTrace = { a: cA, w: wT, c: cT, rest, change: F.y[0] };
-      if (ln < .5) rowLabel(['“sat” x'], M[1], C.q, ia * (1 - 2 * ln)); else rowLabel(fhz && FW >= 700 ? ['normalized (LayerNorm)'] : ['normalized'], M[1], C.k, 2 * ln - 1);
-      rowLabel(b2 > .3 ? ['16 neurons', '= 4 × 4'] : ['neurons'], M[2], b2 > .3 ? FG : C.mute, Math.max(seg(b0, .7, 1), seg(b2, .3, .6)));
-      rowLabel(['change'], M[3], FG, seg(b3, .3, .6));
-      if (b3 < .55) rowLabel(['x waits', '(skips FFN)'], M[4], C.fg, aside * (1 - seg(b3, .4, .55))); else rowLabel(fhz && FW >= 700 ? ['+ original x'] : ['+ x', '(original)'], M[4], C.fg, seg(b3, .55, .7)); rowLabel(fhz && FW >= 700 ? ['= new “sat”'] : ['= new', '“sat”'], M[5], C.w, seg(b3, .85, 1));
-      foot('GPT-2 small: 3,072 = 4 × 768', 0, seg(b2, .5, .9) * (1 - seg(b3, 0, .3)));
-      // change nodes; "sat" comes down as "+ x" and stays; the sum appears
-      F.y.forEach((d, i) => {
-        const ca = seg(b3, .3 + .05 * i, .5 + .05 * i), fly = seg(b3, .55, .8), done = seg(b3, .8, 1), out = F.out[i], x = F.x[i];
-        node(...P(M[3], cI(i)), rO, rgba(FG, .18), FG, (d >= 0 ? '+' : '') + fmt(d, 2), FG, 1.6, ca);
-        if (aside > 0) { g.globalAlpha = aside < 1 ? aside : .6 + .4 * fly; const s = fmt(x, 2); label(fly > 0 && fhz ? (x < 0 ? `+ (${s})` : `+ ${s}`) : s, ...P(lerp(M[1], M[4], aside), cI(i)), C.fg); }
-        node(...P(M[5], cI(i)), rO, rgba(out < 0 ? C.neg : C.pos, .3), C.w, fmt(out, 2), '#fff', 2, done);
-        T.rows.push({ x: ia > .5 ? x : null, change: ca > .5 ? d : null, add: fly >= 1 ? x : null, out: done > .5 ? out : null });
-      });
-      // real scale
-      const s1 = 'GPT-2 small: 768 → 3,072 → 768', s2 = 'Per block: FFN ≈4.7M weights; attention ≈2.4M.', ra = seg(b3, .75, 1);
-      // the traced path's numbers: the first spot clear of the settled picture (fixed geometry, so they never jump mid-beat)
-      const obs = [], box2 = (x, y, w, h) => obs.push({ x, y, w, h }), circ = ([x, y], r) => box2(x - r, y - r, 2 * r, 2 * r);
-      for (let i = 0; i < 4; i++) { circ(P(M[1], cI(i)), rI); circ(P(M[3], cI(i)), rO); circ(P(M[5], cI(i)), rO); const [x, y] = P(M[4], cI(i)), w = tw('+ (−0.00)', 14) + 8; box2(x - w / 2, y - 10, w, 20); }
-      for (let j = 0; j < 16; j++) circ(P(...hP(j)), rH);
-      if (!(fhz && FW < 700)) { const [x, y] = P((M[1] + M[2]) / 2, cm), w = tw('fully connected', 14) + 8; box2(x - w / 2, y - 10, w, 20); }
-      if (fhz) { box2(0, 0, FW, pad + 22); box2(0, FH - pad - (FW < 700 ? 40 : 20), FW, 60); box2(0, 0, M[0] + 40, FH); } else { box2(LX - 4, 0, FW, FH); box2(0, FH - pad - 42, FW, 60); box2(0, 0, FW, M[0] + 22); }
-      const free = (str, x, y) => { const w = tw(str, 14), x0 = x - w / 2; return x0 > 4 && x0 + w < FW - 4 && y > 14 && y < FH - 14 && !obs.some(b => x0 - 5 < b.x + b.w && b.x < x0 + w + 5 && y - 11 < b.y + b.h && b.y < y + 11); };
-      const spot = (str, cands) => { const f = cands.map(([x, y]) => [clampX(str, x), y]).find(([x, y]) => free(str, x, y)), w = tw(str, 14); if (f) box2(f[0] - w / 2 - 4, f[1] - 10, w + 8, 20); return f; };
-      const onPath = [.5, .35, .65, .25, .75].flatMap(t => { const [x, y] = P(lerp(tm, M[3], t), lerp(tc0, cI(0), t)); return [[x, y], [x, y - 22], [x, y + 22]]; });
-      const pA = spot(sA, fhz ? onPath : [[bx, by - bo - 21], ...onPath]), pB = pA && spot(sB, [[bx, by - bo], [pA[0], pA[1] + 21], [pA[0], pA[1] - 21], [bx, by + bo], ...onPath]);
-      if (pA && pB) {
-        g.globalAlpha = seg(b3, .15, .35); if (g.globalAlpha > 0) label(sA, ...pA, C.w);
-        g.globalAlpha = seg(b3, .35, .5); if (g.globalAlpha > 0) label(sB, ...pB, C.fg);
-        if (fhz && FW >= 700) foot(`${s1} · ${s2}`, 0, ra); else { foot(s1, 0, ra); foot(s2, 1, ra); }
-      } else {   // no room beside the path (small phones): the traced sum takes the footer
-        const two = !fhz || FW < 700, fl = !two ? [`traced: ${sA}, ${sB} → change ${fmt(F.y[0], 2)}`] : [`traced: ${sA}`, `${sB} → ${fmt(F.y[0], 2)}`];
-        fl.forEach((t, k) => { g.globalAlpha = seg(b3, .15 + .2 * k, .35 + .2 * k); const y = !two ? FH - pad - 8 : FH - pad - 28 + 19 * k, w = tw(t, 14, 600); txt(t, FW / 2, y, 14, k ? C.fg : C.w, 'center', 600); keep(t, FW / 2 - w / 2, y - 9, w, 18); });
-      }
-      g.globalAlpha = 1;
-      g.globalAlpha = 1;
-    } },
-  { title: 'Scores → probabilities', note: 'Made-up scores, real softmax.', topic: 'generation', durs: [3.4, 4.6, 3, 2.4, 2.4, 2.4], beats: [
-      'The last token, <b>“the”</b>, predicts the next word. Its final vector goes through one last <b class="k-ln">LayerNorm</b>.',
-      'One dot product with the output row of “mat” gives its <b class="k-w">score</b>: 4.0. Each token has its own row.',
-      'If only these 3 tokens existed, softmax would share one <b class="k-out">100%</b> bar between them.',
-      'Really all 50,257 tokens get a score. <b>e</b><sup>x</sup> makes each positive; big scores grow much bigger.',
-      'Put the bars end to end: their length is the <b>sum</b>. 50,252 tiny “others” add up too.',
-      'Divide each by the sum: <b class="k-out">probabilities</b>. Shown rounded; unrounded they add up to exactly 100%.'],
-    draw(B) {
-      if (fb < 3) return logitScene(B(0), B(1), B(2));
-      const B0 = B; B = i => i ? B0(i + 2) : 1;   // the full vocabulary: scores already there, then e^x, sum, divide
-      // own layout: the vector as a narrow column at the left; an e^x curve and the bars share the rest
-      const n = SM.toks.length, rows = n + 1, EL = C.w, pad = 14, a0 = seg(B(0), .05, .5), p1 = B(1), p2 = B(2), p3 = B(3);
-      const S = fhz ? Math.min(110, FW * .13) : Math.min(78, FW * .2), cs = Math.min(fhz ? 52 : 44, S - 18, (FH - 70) / 5);
-      const vx = pad + S / 2, vy = FH / 2; txt('“the”', vx, vy - 2 * cs - 16, 15, C.fg, 'center', 650); vcells(vx, vy, LN_H, cs, 1, false, C.k); FX.smVec = LN_H;   // the normalized vector of beats 1-2, not the raw one
-      txt('LayerNorm', vx, vy + 2 * cs + 16, 14, C.k, 'center', 600); txt('× output rows', Math.max(vx, tw('× output rows', 14) / 2 + 4), vy + 2 * cs + 34, 14, C.v, 'center', 600); arrow(vx + cs / 2 + 6, vy, pad + S + 8, vy, '#ffffff', .35, 2);
-      const x0 = pad + S + 20, x1 = FW - pad, y0 = pad, y1 = FH - pad, W = x1 - x0, H = y1 - y0, wide = W > 1.5 * H;
-      const P = wide ? { x: x0 + W * .62, y: y0 + 10, w: W * .38, h: H - 20 } : { x: x0, y: y0, w: W, h: Math.min(180, H * .32) };
-      const Cr = wide ? { x: x0, y: y0, w: W * .58, h: H } : { x: x0, y: P.y + P.h + 16, w: W, h: y1 - P.y - P.h - 16 };
-      // chart rows: heading, 6 token rows, the stack, its label, the "other" note
-      const rh = Math.min(fhz ? 50 : 44, Cr.h / 9.6), note = rh >= 26; Cr.y += (Cr.h - rh * (note ? 9.6 : 8.6)) / 2; const fsz = rh < 30 ? 14 : 16, tw0 = fhz ? 70 : 52, lab = fhz ? 110 : 66;
-      const lx = Cr.x + tw0, L = Math.max(60, Cr.w - tw0 - lab), Y = j => Cr.y + rh * (j + 1.5), sy = Y(rows) + rh * .25;
-      const ax = lx + L * .25, ks = L * .75 / 4.0, k = L / Math.max(...SM.e), kS = L / SM.sum;   // scales: signed scores from an axis; e^score with the top bar filling the lane; the stack (whole sum fits the lane)
-      const head = p3 > .5 ? ['next-token probabilities', C.w] : p2 > .5 ? ['sum of all', C.fg] : p1 > .3 ? ['e^score', C.fg] : ['scores', C.w];
-      if (head[0] == 'e^score') mtxt([['e'], ['score', 1]], lx, Cr.y + rh * .5, 16, C.fg, 'left', 650); else txt(head[0], lx, Cr.y + rh * .5, 15, head[1], 'left', 650);
-      // e^x curve panel: x in [-8.5, 4.5], y in [0, 60]
-      const PX = x => P.x + 34 + (P.w - 44) * (x + 8.5) / 13, PY = y => P.y + P.h - 22 - (P.h - 40) * y / 60, pa = 1 - .6 * p2;
-      g.globalAlpha = pa * Math.max(a0, .4); g.strokeStyle = '#ffffff55'; g.lineWidth = 1; g.beginPath(); g.moveTo(PX(-8.5), PY(0)); g.lineTo(PX(4.5), PY(0)); g.moveTo(PX(0), PY(0)); g.lineTo(PX(0), PY(60)); g.stroke();
-      txt('score', PX(4.5), PY(0) + 13, 14, C.mute, 'right', 500); txt('0', PX(0), PY(0) + 13, 14, C.mute, 'center', 500);
-      const cA = seg(p1, 0, .25);
-      if (cA > 0) {
-        g.globalAlpha = pa; g.strokeStyle = C.fg; g.lineWidth = 2.5; g.beginPath();
-        for (let i = 0; i <= 80 * cA; i++) { const x = -8.5 + 13 * i / 80, y = Math.exp(x); if (y > 60) break; i ? g.lineTo(PX(x), PY(y)) : g.moveTo(PX(x), PY(y)); } g.stroke();
-        g.globalAlpha = pa * cA; mtxt([['y = e'], ['x', 1]], PX(-3), PY(48), 16, C.fg, 'center', 700);
-      }
-      g.globalAlpha = 1; FX.sm = { rows: [], sum: SM.sum.toFixed(1), sumEq: SM.sumEq, N: SM.N, each: String(SM.each), barFull: L, pFull: 100 * Math.max(...SM.p) };
-      let cum = 0;
-      for (let j = 0; j < rows; j++) {
-        const other = j == n, z = other ? SM.zo : SM.z[j], ez = Math.exp(z), e = SM.e[j], y = Y(j), bh = Math.max(10, rh * .5), col = z < 0 ? C.neg : C.pos;
-        const r1 = seg(p1, .25 + .11 * j, .42 + .11 * j), r2 = seg(p2, .05 + .1 * j, .4 + .1 * j), r3 = seg(p3, .1 + .06 * j, .5 + .06 * j);
-        // the score dot rises onto the curve; this row's bar grows with it
-        const dx = PX(z), dyy = PY(lerp(0, Math.min(ez, 60), r1));
-        if (a0 > 0) { dot(dx, dyy, 5, r1 > .99 ? EL : col, a0 * pa); if (r1 > 0 && r1 < 1 || (r1 >= 1 && p2 < .5 && j < 2)) { g.globalAlpha = .5 * pa; g.setLineDash([3, 4]); g.strokeStyle = EL; g.beginPath(); g.moveTo(dx, dyy); g.lineTo(PX(0), dyy); g.stroke(); g.setLineDash([]); } }
-        g.globalAlpha = 1; txt(other ? 'other' : SM.toks[j], Cr.x + tw0 - 10, y, fsz, other ? C.mute : C.fg, 'right', 600);
-        // bar: signed score → e^score (lane start) → slides into the stack → back as a probability
-        const sx0 = z < 0 ? ax - Math.min(L * .25, -z * ks) : ax, sw0 = z < 0 ? Math.min(L * .25, -z * ks) : z * ks, len = k * e;
-        let bx = lerp(sx0, lx, r1), bw = lerp(sw0, len, r1), by = y; const mv = r2 * (1 - r3);
-        bx = lerp(bx, lx + kS * cum, mv); bw = lerp(bw, kS * e, mv); by = lerp(y, sy, mv);
-        const c = r3 > 0 ? mix(EL, other ? C.mute : C.w, r3) : r1 > 0 ? mix(z < 0 ? C.neg : C.pos, EL, r1) : col;
-        if (p2 > 0) { g.globalAlpha = .25 * r2; rr(lx + kS * cum, sy - bh / 2, kS * e, bh, 3); g.strokeStyle = EL; g.lineWidth = 1; g.stroke(); }   // the stack slot
-        if (a0 > 0) { g.globalAlpha = a0; rr(bx, by - bh / 2, Math.max(2, bw), bh, 3); g.fillStyle = c; g.fill(); if (other && r1 < .5 && -z * ks > L * .25) txt('◂', bx - 2, by, 14, C.neg, 'right', 700); }
-        // the number at the bar end
-        const vx2 = Math.max(lx, bx + bw) + 8, inRow = mv < .5;
-        if (inRow && a0 > 0) {
-          g.globalAlpha = a0 * (1 - seg(r1, .3, .5)); txt(fmt(z, 1) + (other ? fhz ? ' each · bar clipped' : ' each' : ''), vx2, by, fsz, col, 'left', 650);
-          g.globalAlpha = seg(r1, .5, .8) * (1 - seg(p2, 0, .2)) * (1 - r3); txt(other ? '× 50,252 = ' + e.toFixed(1) : e.toFixed(1), vx2, by, fsz, EL, 'left', 650);
-          g.globalAlpha = r3; txt((100 * SM.p[j]).toFixed(1) + '%', vx2, by, fsz, other ? C.mute : C.w, 'left', 700);
-        }
-        g.globalAlpha = 1; FX.sm.rows.push({ label: SM.toks[j] || 'other', z: fmt(z, 1), e: e.toFixed(1), pct: (100 * SM.p[j]).toFixed(1), bar: len });
-        cum += e;
-      }
-      // the stack's label, then the "other" note
-      const ly = sy + Math.max(rh * .9, 22);
-      g.globalAlpha = seg(p2, .75, 1) * (1 - seg(p3, 0, .4)); txt(`sum ${SM.sumEq} ${SM.sum.toFixed(1)}`, lx + L / 2, ly, 16, C.fg, 'center', 700);
-      g.globalAlpha = seg(p3, .45, .85); txt(`each ÷ ${SM.sum.toFixed(1)} · total ${SM.pctEq ? '' : '≈ '}100%`, lx + L / 2, ly, 16, C.w, 'center', 700);
-      if (note && p3 > .5) { g.globalAlpha = seg(p3, .6, 1); txt(`mat: ${SM.e[0].toFixed(1)} ÷ ${SM.sum.toFixed(1)} ≈ ${(100 * SM.p[0]).toFixed(1)}%`, lx + L / 2, ly + rh * .85, 14, C.w, 'center', 600); }
-      else if (note) { g.globalAlpha = seg(p1, .85, 1); mtxt([[`other: ${SM.N.toLocaleString('en-US')} × e`], [fmt(SM.zo, 1), 1], [` (${SM.each}) ≈ ${SM.e[n].toFixed(1)}`]], lx + L / 2, ly + rh * .85, 14, C.mute, 'center', 500); }
-      g.globalAlpha = 1;
-    } },
-  { title: 'Pick and repeat', note: 'A replay of token 1; the dart is one example random draw.', topic: 'generation', beats: [
-      '<b>Greedy</b>: always take the single most likely token, <b class="k-out">“mat”</b>.',
-      '<b>Sampling</b>: lay the bars end to end and throw a dart. This throw lands on <b class="k-out">“sofa”</b>.',
-      'This tour uses <b>greedy</b>: append <b class="k-out">“mat”</b>, then read the <b>whole text</b> again.'],
-    draw(B) {
-      // the probability bars of step 6: greedy takes the longest; sampling lays them end to end and throws a dart
-      const b0 = B(0), b1 = B(1), b2 = B(2), pad = 16, D = SM.toks.concat('other'), n = D.length, pmax = Math.max(...SM.p), R = .62, land = FH < 360;
-      const lw = fhz ? 70 : 56, L = Math.min(640, FW - 2 * pad - lw - 70), lx = (FW - lw - L - 70) / 2 + lw, top = pad + 26, bot = FH * (land ? .62 : .6);
-      const rh = Math.min(fhz ? 46 : 40, (bot - top) / n), y0 = top + (bot - top - rh * n) / 2, sy = y0 + rh * n / 2, bh = Math.max(10, rh * .5), sh = Math.min(36, rh * 1.4);
-      const Ls = Math.min(700, FW - 2 * pad - 24), sx = (FW - Ls) / 2, m = seg(b1, .1, .4), dim = 1 - .6 * seg(b2, 0, .3), da = seg(b1, .4, .75), hit = da >= 1, mx = sx + R * Ls;
-      const head = b2 > 0 ? ['greedy pick appended', C.w] : b1 > .2 ? ['end to end: 0 to 100%', C.fg] : ['probabilities', C.w];
-      txt(head[0], lerp(lx, sx, m), Math.max(pad + 8, lerp(y0 - 18, sy - sh / 2 - 84, m)), 15, head[1], 'left', 650);
-      let cum = 0, pick = -1;
-      D.forEach((t, j) => {
-        const p = SM.p[j], other = j == n - 1, x = lerp(lx, sx + cum * Ls, m), w = lerp(p / pmax * L, p * Ls, m), h = lerp(bh, sh, m), yy = lerp(y0 + rh * (j + .5), sy, m);
-        if (R >= cum && R < cum + p) pick = j;
-        if (j == 0 && b0 > 0) { g.globalAlpha = seg(b0, .3, .6) * (1 - m); rr(lx - lw, yy - rh / 2 + 2, lw + L + 70, rh - 4, 8); g.fillStyle = rgba(C.w, .14); g.fill(); }
-        const sel = hit && j == pick && b2 < 1, keep = j == 0 ? 1 : dim;
-        g.globalAlpha = keep; rr(x + m, yy - h / 2, Math.max(2, w - 2 * m), h, 4); g.fillStyle = other ? rgba(C.mute, .8) : rgba(C.w, j % 2 && m > 0 ? .6 : .88); g.fill();
-        if (sel) { g.globalAlpha = 1 - seg(b2, 0, .3); g.strokeStyle = C.fg; g.lineWidth = 3; g.stroke(); }
-        g.globalAlpha = 1 - seg(b1, 0, .12); txt(t, lx - 10, yy, 15, other ? C.mute : j == 0 && b0 > .4 ? C.w : C.fg, 'right', j == 0 ? 700 : 500);
-        txt((100 * p).toFixed(1) + '%', x + w + 8, yy, 14, other ? C.mute : C.fg, 'left', 600);
-        if (j == 0) { g.globalAlpha = seg(b0, .5, .8) * (1 - m); if (x + w + 140 < FW) txt('← greedy', x + w + 64, yy, 15, C.w, 'left', 700); else txt('greedy', x + 8, yy, 14, '#0b0d10', 'left', 700); }
-        if (m > .5 && tw(t, 14) < w - 8) { g.globalAlpha = seg(m, .5, 1) * keep; txt(t, x + w / 2, yy, 14, '#0b0d10', 'center', 700); }
-        cum += p;
-      });
-      g.globalAlpha = m * dim; txt('0', sx, sy + sh / 2 + 14, 14, C.mute); txt('100%', sx + Ls, sy + sh / 2 + 14, 14, C.mute, 'right');
-      // the dart falls onto the strip at the random draw
-      if (da > 0) {
-        const tip = lerp(sy - sh / 2 - 70, sy - sh / 2 + 4, da), out = 1 - seg(b2, 0, .3);
-        g.globalAlpha = out; g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(mx, tip - 34); g.lineTo(mx, tip - 8); g.stroke();
-        g.beginPath(); g.moveTo(mx, tip); g.lineTo(mx - 6, tip - 11); g.lineTo(mx + 6, tip - 11); g.fill();
-        g.globalAlpha = seg(b1, .75, .9) * out; txt(`random draw: ${Math.round(R * 100)}%`, mx, sy - sh / 2 - 52, 14, C.fg, 'center', 600);
-        g.globalAlpha = 1; pill(D[pick], mx, sy + sh / 2 + 40, 17, C.out, seg(b1, .8, 1) * out, rgba(C.out, .12), 700);
-      }
-      FX.pick = { draw: R, lands: D[pick] };
-      // greedy: "mat" leaves its segment and fills the slot at the end of the text
-      if (b2 > 0) {
-        const strs = BASE.map(t => t[0].trim()).concat('mat'), Rw = chipRow(strs, FW - 40, fhz ? 20 : 17), ry = FH * (land ? .74 : .8), X = i => FW / 2 + Rw.xs[i], a = seg(b2, 0, .3), fly = seg(b2, .2, .65);
-        strs.slice(0, 5).forEach((s, i) => chip(s, X(i), ry, Rw.size, '#ffffffaa', a));
-        if (fly < 1) chip('?', X(5), ry, Rw.size, '#ffffff55', a, { dash: true, tcol: C.mute });
-        chip('mat', lerp(sx + SM.p[0] * Ls / 2, X(5), fly), lerp(sy, ry, fly), Rw.size, C.w, a, { fill: rgba(C.w, .14), tcol: C.w, lw: 2 });
-        g.globalAlpha = seg(b2, .7, 1); txt('next pass reads all 6 tokens', FW / 2, ry + Rw.h / 2 + 16, 14, C.mute, 'center', 500); g.globalAlpha = 1;
-      }
-    } }];
+  { title: 'Inside a block: feed-forward', note: 'A toy 4 → 16 → 4 network; the original vector is added back.', topic: 'block', durs: [5, 3.6, 3.6, 4], beats: [
+      'First, add attention’s output to “sat”’s input vector (token embedding + position). This sum becomes the FFN input.',
+      'In block 1, “sat” after attention splits: one copy is normalized for the FFN; the original waits.',
+      'The network expands 4 inputs to 16 neurons. GELU, a smooth activation, helps produce 4 changes.',
+      'Add the FFN change to “sat” after attention. The result is “sat” after block 1.'],
+    draw(B) { if (fb === 0) attentionResidual(FW, FH, B(0)); else ffnDetail(FW, FH, fb - 1, B(fb)); } },
+  { title: 'Scores → probabilities', note: 'Toy values; products are rounded to two decimals.', topic: 'generation', durs: [3.6, 6.5, 4, 4, 4], beats: [
+      'After the blocks, use the last token’s vector. Final LayerNorm rescales it before prediction.',
+      'For example, multiply the vector by “mat”’s output weights. Add the products to get its score.',
+      'Repeat with every token’s output row. The same input vector produces one score per possible next token.',
+      'Softmax raises e to each score, producing positive values. Add them all for the total.',
+      'Divide each positive value by the total. The results are probabilities over the whole vocabulary.'],
+    draw(B) { probabilityDetail(FW, FH, fb, B(fb)); } },
+  { title: 'Pick and repeat', note: 'The tour uses greedy decoding; sampling is shown as an alternative.', topic: 'generation', durs: [3.4, 3.6, 4], beats: [
+      'Greedy decoding chooses the single most likely token. Here, “mat” has the highest probability.',
+      'Sampling can choose another token. This example draw lands on “sofa”; larger shares are more likely.',
+      'The tour uses greedy decoding: append “mat”, then run the whole text through the model again.'],
+    draw(B) { if(fb===1) samplingScene(FW,FH,B(1)); else pickScene(FW,FH,fb===0?seg(B(0),0,.6)*.48:B(2),0,0); } }];
+
 
 function drawFocus() {
   const F = FOCUS[fs], now = fFrozen || performance.now(), fp = fRun ? clamp((now - fT0) / fDur) : 1;
@@ -1341,7 +1688,7 @@ function fctl() {   // ‹ Back · ❚❚ Pause / ▶ Play / ↺ Replay · Next 
 // Close up: the same lesson shell, with the current step told slowly in 2-6 beats; ✕ (or Escape) goes back to the overview
 function openFocus(s = Math.min(step, 7), at = 0, run = true) {
   closeCard(); fs = s; FON = true;
-  $('#chap').textContent = 'The whole model: a tour'; $('#ttl').textContent = PILLS[s] + ', close up';
+  $('#chap').textContent = 'The whole model: a tour'; $('#ttl').textContent = PILLS[s] + ', explained';
   view(true);
   layout(); beat(at, run); $('#ttl').focus({ preventScroll: true }); setHash();   // focus the mode heading, not an action: no forced Next ring
 }

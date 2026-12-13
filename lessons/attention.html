@@ -31,87 +31,26 @@ body:not([data-mode=watch]) :is(#c,#cap){display:none}
 .panel{position:fixed;inset:var(--tb,48px) 0 var(--dock,64px);overflow:auto;padding:24px 28px 40px;background:var(--bg)}
 .panel[hidden]{display:none}
 .panel:focus{outline:none}
-/* Takeaways: airy, scannable desktop layout */
-#takep{display:flex;flex-direction:column;align-items:center;gap:22px}
-#takep[hidden]{display:none}
-#takep .twrap{width:100%;max-width:940px;display:flex;flex-direction:column;gap:24px}
-#takep .thead h2{margin:0 0 4px;font:800 22px/1.2 var(--font);color:var(--fg)}
-#takep .thead p{margin:0;font:500 15px/1.45 var(--font);color:var(--mute)}
-#takep .flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--edge)}
-#takep .flow .st{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:10px;background:var(--chip);border:1px solid var(--hair);font:600 13px/1.2 var(--font);color:var(--fg);white-space:nowrap}
-#takep .flow .st small{font-weight:500;color:var(--mute)}
-#takep .flow .ar{color:var(--dim);font:700 15px/1 var(--font)}
-#takep h3{margin:0 0 10px;font:700 15px/1.2 var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-#takep ol.cards{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;counter-reset:k}
-#takep ol.cards>li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);font:500 15px/1.45 var(--font);color:var(--fg2)}
-#takep ol.cards>li.wide{grid-column:1/-1}
-#takep ol.cards>li::before{counter-increment:k;content:counter(k);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#F4D34524;color:var(--accent);font:800 13px/1 var(--font);margin-top:1px}
-#takep ol.cards>li div{display:flex;flex-direction:column;gap:3px}
-#takep ol.cards>li strong{font:700 15px/1.3 var(--font);color:var(--fg)}
-#takep .qgrid{display:flex;flex-direction:column;gap:12px}
-#takep .qcard{padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--edge)}
-#takep .qz{gap:8px 10px}
-#takep .qz>span:first-child{font:600 15px/1.4 var(--font);color:var(--fg);margin-bottom:2px}
-#takep .qz button{height:auto;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--edge);background:var(--chip);box-shadow:none;color:var(--fg);font:600 14px/1.3 var(--font)}
-#takep .qz button:hover{border-color:var(--accent);background:#ffffff14}
-#takep .qz button.right{border-color:var(--go);background:#5CD0B31f;color:var(--go)}
-#takep .qz button.wrong{border-color:#ff9a90;background:#FC62551f;color:#ff9a90}
-#takep .qz .fb{margin-top:4px;font:500 14px/1.45 var(--font)}
-#takep .nextbox{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--edge)}
-#takep .nextbox ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font:500 15px/1.45 var(--font);color:var(--fg2)}
-#takep .nextbox a{color:var(--accent)}
-#takep .nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
-#takep .nav :is(a,span){display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--chip);color:var(--fg);text-decoration:none;font:600 14px/1.2 var(--font)}
-#takep .nav a:hover,#takep .nav a:focus-visible{border-color:var(--accent);outline:none}
-#takep .nav span{border-style:dashed;color:var(--mute)}
-@media (max-width:760px){#takep ol.cards{grid-template-columns:1fr}}
+/* A short recap, followed by one focused question at a time. */
+body[data-mode=takeaways] #dock #cap{display:none!important}
+body[data-mode=takeaways] #takep{bottom:84px}
+
 @media (prefers-reduced-motion:reduce){:is(.panel,#dock) *{transition:none !important}}
 </style>
 </head>
-<body class="shell">
+<body class="shell lesson-refresh">
 <canvas id="c" role="img" aria-label="Self-attention step-by-step animation"></canvas>
 <header id="top"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>Self-attention</h1></span><span class="sp"></span><a id="where" href="../map.html#attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a><ol id="steps" aria-label="Lesson steps"></ol></header>
-<section id="takep" class="panel" aria-label="Takeaways" tabindex="-1" hidden>
+<section id="takep" class="panel lesson-recap" aria-label="Takeaways" tabindex="-1" hidden>
   <div class="twrap">
-    <div class="thead">
-      <h2>Self-attention: key takeaways</h2>
-      <p>How one attention head lets every token gather context from itself and earlier tokens.</p>
+    <header class="thead"><span class="eyebrow">Step 8 / 8 · Takeaways</span><h2>Attention is a way to gather context.</h2><p>Each token <strong>finds relevant context</strong> and <strong>mixes it into a new vector</strong>.</p></header>
+    <div class="recap" aria-label="Three ideas to remember">
+<article class="idea"><small>01 · MATCH</small><h3>Find relevant tokens.</h3><p><span class="recap-line">Compare <strong>queries</strong> with <strong>keys</strong>.</span><span class="recap-line">Scale the scores, then use <strong>softmax</strong> to get attention weights.</span></p></article>
+<article class="idea"><small>02 · MASK</small><h3>Keep the future hidden.</h3><p><span class="recap-line">Read <strong>the current token and earlier tokens</strong>.</span><span class="recap-line">The causal mask gives future tokens <mark>zero attention</mark>.</span></p></article>
+<article class="idea"><small>03 · MIX</small><h3>Blend information.</h3><p><span class="recap-line">Attention weights sum to <strong>100% per token</strong>.</span><span class="recap-line">Use them to blend <strong>value vectors</strong> into one output.</span></p></article>
     </div>
-    <div class="flow" aria-label="Self-attention pipeline">
-      <span class="st"><b class="k-q">X</b> <small>vectors</small></span><span class="ar">→</span>
-      <span class="st"><b class="k-q">Q</b>, <b class="k-k">K</b>, <b class="k-v">V</b> <small>project</small></span><span class="ar">→</span>
-      <span class="st"><b class="k-w">q·k / √d<sub>k</sub></b> <small>score &amp; scale</small></span><span class="ar">→</span>
-      <span class="st"><b class="k-mask">Mask</b> <small>future</small></span><span class="ar">→</span>
-      <span class="st"><b class="k-w">Softmax</b> <small>Σ = 1</small></span><span class="ar">→</span>
-      <span class="st"><b class="k-out">Z = A·V</b> <small>mix</small></span>
-    </div>
-    <div>
-      <h3>5 ideas to remember</h3>
-      <ol class="cards">
-        <li><div><strong>Three roles per token</strong><span>Each vector projects into a <b class="k-q">query</b> (what it seeks), a <b class="k-k">key</b> (what it offers) and a <b class="k-v">value</b> (what it passes on).</span></div></li>
-        <li><div><strong>Dot products measure match</strong><span><b class="k-w">Score</b> = <b class="k-q">q</b>·<b class="k-k">k</b>: larger when query and key point the same way, and larger when vectors have more dimensions.</span></div></li>
-        <li><div><strong>Divide by √d<sub>k</sub> to stay balanced</strong><span>Scaling keeps typical score gaps near 1 as vector size grows, so softmax does not collapse onto one token and stall learning.</span></div></li>
-        <li><div><strong>Causal mask hides the future</strong><span>Setting later tokens to <b>−∞</b> makes their softmax weight exactly <b>0</b>, so the model cannot peek at words it must predict.</span></div></li>
-        <li class="wide"><div><strong>Output is a weighted blend of values</strong><span>Softmax turns each row into <b class="k-w">weights</b> summing to <b>100%</b>. Multiplying by <b class="k-v">V</b> mixes the visible value vectors into a new context-aware vector <b class="k-out">z</b> for every token in parallel.</span></div></li>
-      </ol>
-    </div>
-    <div>
-      <h3>Quick check</h3>
-      <div class="qgrid">
-        <div class="qcard"><div class="qz"><span>1. In a causal model, which keys can “sat” (3rd token of “The cat sat on the”) attend to?</span><button aria-pressed="false" data-why="No. “on” and “the” come later; the causal mask sets their weights to 0.">All five tokens</button><button data-ok aria-pressed="false" data-why="Yes. A token sees itself and every earlier token, never a later one.">“The”, “cat” and “sat”</button><button aria-pressed="false" data-why="No. Earlier tokens stay visible — only future tokens are masked.">Only “sat” itself</button><span class="fb" aria-live="polite"></span></div></div>
-        <div class="qcard"><div class="qz"><span>2. Why divide the scores by √d<sub>k</sub>?</span><button aria-pressed="false" data-why="No. Softmax already makes every row sum to 1.">So each row sums to 1</button><button data-ok aria-pressed="false" data-why="Yes. Dot products spread like √dₖ as dₖ grows. Dividing keeps scores in a healthy range so softmax does not saturate onto one key.">To keep score gaps from growing with d<sub>k</sub> and saturating softmax</button><button aria-pressed="false" data-why="No. The mask hides future tokens; scaling shrinks every score by the same factor.">To hide future tokens</button><span class="fb" aria-live="polite"></span></div></div>
-        <div class="qcard"><div class="qz"><span>3. A row of weights is (10%, 60%, 30%). What is the token’s output z?</span><button aria-pressed="false" data-why="No. Attention is a soft mix of all visible values, not a winner-take-all pick.">Only the value with 60% weight</button><button aria-pressed="false" data-why="No. A plain average ignores the weights; here v₂ counts 6× more than v₁.">The plain average of the three values</button><button data-ok aria-pressed="false" data-why="Yes. z is the weighted sum of value vectors: z = 0.1·v₁ + 0.6·v₂ + 0.3·v₃.">0.1·v₁ + 0.6·v₂ + 0.3·v₃</button><span class="fb" aria-live="polite"></span></div></div>
-      </div>
-    </div>
-    <div class="nextbox">
-      <h3>Where this fits &amp; what’s next</h3>
-      <ul>
-        <li>Real transformers run several heads in parallel so each token can track different relationships at once: continue to <span data-topic="multihead">Multi-head attention</span>.</li>
-        <li>Dot products have no built-in word order; position enters through the vectors themselves: see <span data-topic="position">RoPE: rotary positions</span>.</li>
-        <li>During generation, past <b class="k-k">keys</b> and <b class="k-v">values</b> are saved and reused: see <span data-topic="kv-cache">KV cache</span>.</li>
-      </ul>
-      <nav class="nav" id="tnav" aria-label="Lesson navigation"><a href="../map.html#attention">Where this sits in the model</a></nav>
-    </div>
+    <section class="quizbox" aria-labelledby="quiz-title"><div class="quizintro"><h3 id="quiz-title">Make it stick.</h3><p><strong>Three questions.</strong> Test your understanding. No calculations.</p><span class="quizstatus" id="quizstatus" aria-live="polite">0 of 3 solved</span></div><div class="quizbody"><div class="levels" role="group" aria-label="Quiz topics"><button data-level="0" aria-pressed="true">Masking</button><button data-level="1" aria-pressed="false">Q, K &amp; V</button><button data-level="2" aria-pressed="false">Head vs. block</button></div><div class="qz" data-question="0" role="group" aria-labelledby="question-0"><span id="question-0">Future scores are set to <strong>zero before softmax</strong>. Why does this fail to mask them?</span><button type="button" aria-pressed="false" data-why="A **zero score still gets positive weight** after softmax.">A zero score guarantees a <strong>zero weight</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **Exclude future tokens** from softmax, usually by setting their scores to negative infinity.">Zero scores can still get weight. Future tokens must be <strong>excluded</strong>.</button><button type="button" aria-pressed="false" data-why="Earlier scores keep their ranking. The problem is that **future tokens can still get weight**.">It changes the <strong>ranking of earlier tokens</strong>.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="1" role="group" aria-labelledby="question-1" hidden><span id="question-1">Keep queries, keys and the mask fixed. Change <strong>only the values</strong>. What can change?</span><button type="button" aria-pressed="false" data-why="**Queries and keys set the weights.** Values supply the information being mixed.">The <strong>weights change</strong>; the output stays fixed.</button><button type="button" aria-pressed="false" data-why="The weights stay the same, but they now mix **different values**."><strong>Nothing changes</strong> because the matches stay the same.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **Same weights, different information.** The output can change when the values change.">The <strong>output can change</strong>; the weights stay fixed.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="2" role="group" aria-labelledby="question-2" hidden><span id="question-2">Two tokens have <strong>identical weights over the same values</strong> in one head. Must their outputs after the <strong>whole block</strong> match?</span><button type="button" aria-pressed="false" data-ok data-why="Correct. **The residual connection preserves each token’s input.** Adding the same mix to different inputs can give different results. Other heads can differ too.">No. The head mixes match, but their <strong>residual inputs can differ</strong>.</button><button type="button" aria-pressed="false" data-why="**A head is only part of the block.** Residual connections also carry each token’s own input.">Yes. Identical head mixes force <strong>identical block outputs</strong>.</button><button type="button" aria-pressed="false" data-why="**A shared projection cannot distinguish identical inputs.** Differences can come from residual inputs or other heads.">No. The shared output projection <strong>makes identical mixes different</strong>.</button><span class="fb" aria-live="polite"></span></div></div></section>
+    <footer class="nextbox"><p><strong>One head is only the beginning.</strong>Next, several heads gather different kinds of context in parallel.</p><nav class="nav" id="tnav" aria-label="Lesson navigation"></nav></footer>
   </div>
 </section>
 <p id="sr" aria-live="polite"></p>
@@ -666,7 +605,7 @@ function drawWhy(t) {
   if (ctxA > .01) {
     ctx.globalAlpha = ctxA;
     ctx.fillStyle = GREY; ctx.font = INK.font(14, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('INSIDE A TRANSFORMER BLOCK  ·  EACH WORD BORROWS CONTEXT FROM EARLIER WORDS', SX / 2, TB + 26);
+    ctx.fillText('INSIDE ATTENTION  ·  “SAT” GATHERS INFORMATION FROM VISIBLE TOKENS', SX / 2, TB + 26);
     const qa = seg(t, S0 + .9, S0 + 1.4) * (1 - seg(t, WHY.look, WHY.look + .4));
     if (qa > .01) {
       ctx.globalAlpha = ctxA * qa; ctx.fillStyle = TEAL; ctx.font = INK.font(15, 700);
@@ -697,7 +636,10 @@ function drawWhy(t) {
     if (lk) ctx.setLineDash([4, 4]); ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
     if (i === QI) { const r = seg(t, S0 + .8, S0 + 1.2) * (1 - mv); ctx.globalAlpha = r; rrect(x - w / 2, yy - h / 2, w, h, 10); ctx.fillStyle = rgba(TEAL, .18); ctx.fill(); ctx.strokeStyle = TEAL; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.globalAlpha = ap * lerp(dim, 1, mv); ctx.font = cf; ctx.fillStyle = i === QI && mv < .5 ? TEAL : lk && mv < .5 ? GREY : WHITE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(TOK[i], x, yy);
-    if (!vis(i)) { ctx.globalAlpha = seg(t, S0 + 3.4, S0 + 3.8) * out; lock(x, y - h / 2 - u * .32, u * .36); }
+    if (!vis(i)) {
+      ctx.globalAlpha = seg(t, S0 + 3.4, S0 + 3.8) * out; lock(x, y - h / 2 - u * .32, u * .36);
+      ctx.fillStyle = GREY; ctx.font = INK.font(14, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('masked', x, y + h / 2 + 6);
+    }
   }
 
   // Beat 2: values and weighted mix into "sat"'s new output number
@@ -806,9 +748,21 @@ addEventListener('keydown', e => {
 addEventListener('resize', layout);
 
 // ---------- TAKEAWAYS: quiz, one tap per answer ----------
+function setQuizFeedback(node, text) {
+  node.replaceChildren(...text.split('**').map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const strong = document.createElement('strong'); strong.textContent = part; return strong;
+  }));
+}
+const solvedQuestions = new Set();
+document.querySelectorAll('[data-level]').forEach(button => button.onclick = () => {
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  document.querySelectorAll('[data-question]').forEach(q => q.hidden = q.dataset.question !== button.dataset.level);
+});
+
 document.querySelectorAll('.qz').forEach(q => {
   const bs = [...q.querySelectorAll('button')], fb = q.querySelector('.fb');
-  bs.forEach(b => b.onclick = () => { const ok = b.hasAttribute('data-ok'); bs.forEach(x => { x.className = ''; x.setAttribute('aria-pressed', x === b); }); b.className = fb.className = ok ? 'right' : 'wrong'; fb.classList.add('fb'); fb.textContent = b.dataset.why; });
+  bs.forEach(b => b.onclick = () => { const ok = b.hasAttribute('data-ok'); bs.forEach(x => { x.className = ''; x.setAttribute('aria-pressed', x === b); }); b.className = fb.className = ok ? 'right' : 'wrong'; fb.classList.add('fb'); setQuizFeedback(fb, b.dataset.why); if (ok) { solvedQuestions.add(q.dataset.question); $('quizstatus').textContent = `${solvedQuestions.size} of 3 solved`; } });
 });
 
 // ---------- steps ----------
@@ -818,7 +772,7 @@ const K = (k, s) => `<b class="k-${k}">${s}</b>`, NUM = (s, k) => `<span class="
 const STEPS = [
   { id: 'tokens', name: 'Why · tokens', ch: [WHY.start, 4.8], beats: [WHY.look, WHY.mix],
     cap: () => { const b = best(QI), k = bx();
-      if (k === 0) return `Inside a transformer block, each word starts alone — ${K('q', qt())} does not yet know who sat. Self-attention lets it look back at earlier tokens (here ${NUM(pct(R.A[QI][b]), 'w')} on ${K('tok', tok(b))}).`;
+      if (k === 0) return `As in the tour, follow ${K('q', qt())}: attention mixes information from itself and earlier tokens. With these new toy numbers, ${K('tok', tok(b))} gets ${NUM(pct(R.A[QI][b]), 'w')}.`;
       if (k === 1) return `Each visible word passes on a number (its ${K('v', 'value')}). Blended by those shares, they make a new context-aware number for ${K('q', qt())}: ${NUM(fmt(R.Z[QI][0]))}.`;
       return `To compute this with math, each token enters the block as a vector of ${NUM(4)} numbers (${K('pos', 'blue')} +, ${K('neg', 'red')} −). Next, we project them into Q, K and V.`; } },
   { id: 'qkv', name: 'Q, K, V', ch: [8, QKV_T.end], beats: [12.8],
@@ -875,7 +829,7 @@ const fromHash = () => { const h = location.hash.slice(1).replace(/^step-/, '');
 addEventListener('hashchange', () => go(fromHash()));
 {
   const { prev, next, upcoming } = topicNeighbors('attention'), a = (href, txt) => Object.assign(el('a', '', txt), { href });
-  $('tnav').prepend(...[prev && a(topicUrl(prev), `← Previous: ${prev.title}`), next && a(topicUrl(next), `Next lesson: ${next.title} ›`), !next && upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
+  $('tnav').prepend(...[prev && a(topicUrl(prev), `← Previous: ${prev.title}`), next && Object.assign(a(topicUrl(next), `Next lesson: ${next.title} ›`), { className: 'recap-next' }), !next && upcoming && el('span', 'upnext', `Up next: ${upcoming.title} (coming later)`), !next && a('../index.html', 'Home')].filter(Boolean));
   linkTopics($('takep'));
 }
 { const ch = typeof chapterOf === 'function' && chapterOf('attention'); if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }

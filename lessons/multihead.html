@@ -26,22 +26,28 @@ a{cursor:pointer}
 #minis .mb>b{flex:none;white-space:nowrap}
 #minis .bar{display:flex;flex:1;max-width:420px;height:24px;gap:1px}
 #minis .bar i{font:700 14px/24px system-ui,sans-serif;font-style:normal;color:#111;border-radius:4px;text-align:center;overflow:hidden;white-space:nowrap}
+
+#take{overflow:auto;touch-action:pan-y;user-select:text;display:block;box-sizing:border-box}
+#take[hidden]{display:none}
+#take:focus{outline:none}
 </style>
 </head>
-<body class="shell">
+<body class="shell lesson-refresh">
 <div id="app">
   <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>Multi-head</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <nav id="chips" class="zone" aria-label="Lesson steps"></nav>
   <canvas id="stage" class="zone" aria-label="Animated picture for this step."></canvas>
   <div id="hot" class="zone"></div>
-  <section id="take" class="zone take" aria-label="Takeaways" hidden><h2>Takeaways</h2><ol>
-    <li><span>One head: one set of <b class="k-w">weights</b> (100%), one mix.</span></li>
-    <li><span><b class="k-h1">Head 1</b> and <b class="k-h2">head 2</b> split the width: own columns of W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, same total.</span></li>
-    <li><span>Head outputs join side by side; then <b class="k-out">W<sub>O</sub></b> mixes them.</span></li>
-    <li><span>Same Q/K/V numbers and score multiplications; one softmax per head.</span></li>
-  </ol><div class="qz" id="quiz"><span>Which head looked most at “on”?</span><button class="k-h1" data-h="0">head 1</button><button class="k-h2" data-h="1">head 2</button><span class="fb" id="qres" aria-live="polite"></span></div>
-  <figure class="fig" id="minis" hidden></figure>
-  <div class="qz" id="quiz2"><span>2 heads of width 2, joined: how wide?</span><button data-w="2">2</button><button data-w="4">4</button><button data-w="8">8</button><span class="fb" id="qres2" aria-live="polite"></span></div></section>
+  <section id="take" class="zone lesson-recap" aria-label="Takeaways" tabindex="-1" hidden><div class="twrap">
+    <header class="thead"><span class="eyebrow">Step 7 / 7 · Takeaways</span><h2>Several perspectives. One richer update.</h2><p>Each head gathers <strong>its own context</strong>. A learned matrix <strong>combines the head outputs</strong>.</p></header>
+    <div class="recap" aria-label="Three ideas to remember">
+<article class="idea"><small>01 · SEPARATE HEADS</small><h3>Same input. Separate attention.</h3><p><span class="recap-line">Each head has <strong>its own query, key and value projections</strong>.</span><span class="recap-line">Each head’s attention weights sum to <mark>100% per token</mark>.</span></p></article>
+<article class="idea"><small>02 · SHARED WIDTH</small><h3>Split the width across heads.</h3><p><span class="recap-line">Every head reads the <strong>full input vector</strong> and produces a smaller output.</span><span class="recap-line">Join those outputs <strong>side by side</strong> to restore the model width.</span></p></article>
+<article class="idea"><small>03 · LEARNED MIXING</small><h3>Wₒ combines the perspectives.</h3><p><span class="recap-line"><strong>Joining</strong> keeps head outputs separate. <strong>Wₒ</strong> mixes them.</span><span class="recap-line">Wₒ is <mark>learned during training</mark> and reused for every token in that layer.</span></p></article>
+    </div>
+    <section class="quizbox" aria-labelledby="quiz-title"><div class="quizintro"><h3 id="quiz-title">Make it stick.</h3><p><strong>Three questions.</strong> Test your understanding. No calculations.</p><span class="quizstatus" id="quizstatus" aria-live="polite">0 of 3 solved</span></div><div class="quizbody"><div class="levels" role="group" aria-label="Quiz topics"><button data-level="0" aria-pressed="true">Head roles</button><button data-level="1" aria-pressed="false">Joining</button><button data-level="2" aria-pressed="false">Parameters</button></div><div class="qz" data-question="0" role="group" aria-labelledby="question-0"><span id="question-0">A head favors the <strong>previous token</strong> in this example. What does that tell us?</span><button type="button" aria-pressed="false" data-why="**Head roles are not assigned in advance.** Patterns depend on learned projections and the input.">That head has a <strong>permanent previous-token role</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **A tendency is not a fixed rule.** One example does not define a head’s role.">This is a learned pattern. It <strong>can change with the input</strong>.</button><button type="button" aria-pressed="false" data-why="**Heads can learn overlapping patterns.** Their behavior need not have a simple human label.">Every head must have a <strong>unique, easy-to-name role</strong>.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="1" role="group" aria-labelledby="question-1" hidden><span id="question-1">Why <strong>join head outputs side by side</strong> before Wₒ, instead of averaging them?</span><button type="button" aria-pressed="false" data-why="**Joining has no learned parameters.** Wₒ provides the learned mixing.">Joining <strong>learns which head to trust</strong>.</button><button type="button" aria-pressed="false" data-why="**Averaging can lose distinctions** between the head outputs.">Averaging keeps <strong>all the same information</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **Join first, then mix.** Wₒ can use each head’s separate components.">Joining keeps outputs separate so <strong>Wₒ can learn the mix</strong>.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="2" role="group" aria-labelledby="question-2" hidden><span id="question-2">A new prompt arrives during <strong>ordinary inference</strong>. What happens to attention weights and Wₒ?</span><button type="button" aria-pressed="false" data-ok data-why="Correct. **Attention weights depend on the input. Wₒ is a trained parameter matrix.** It stays fixed during ordinary inference."><strong>Recompute attention weights.</strong> Keep Wₒ fixed and shared across tokens.</button><button type="button" aria-pressed="false" data-why="**Inference does not retrain Wₒ.** Attention weights are computed from the input."><strong>Train both again</strong> for the new prompt.</button><button type="button" aria-pressed="false" data-why="**All token positions share Wₒ in this layer.** Their attention weights and head outputs can differ.">Each token <strong>creates its own Wₒ</strong>.</button><span class="fb" aria-live="polite"></span></div></div></section>
+    <footer class="nextbox"><p><strong>Keep following the learning path.</strong>Explore the next lesson, or revisit attention.</p><nav class="nav" id="tnav" aria-label="Lesson navigation"></nav></footer>
+  </div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="beatname"></span></div><p class="say" id="say"></p></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">❚❚ Pause</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -192,37 +198,55 @@ const SC = [0, 1].map(h => { const qh = Q[QI].slice(2 * h, 2 * h + 2), kh = K[1 
 const SCORE = [0, 1].map(h => cut(K, h).map(k => { const q = Q[QI].slice(2 * h, 2 * h + 2); return (q[0] * k[0] + q[1] * k[1]) / Math.SQRT2; })); // "the"'s scaled scores per head
 const STEPS = [
   { id: 'one-head', name: 'One head', beats: [
-    { say: () => `${THE}, the last word, is the ${B('k-q', 'query')}. One ${B('k-w', 'head')} (one way to weight the words) spreads its attention.`, f: () => `${pctList(ONE, 'k-w')}` },
+    { say: () => `We follow the final ${THE}: it can attend to the full prefix. After the blocks, this position predicts the next token.`, f: () => `${pctList(ONE, 'k-w')}` },
     { say: () => `Laid end to end, the ${B('k-w', 'weights')} fill one bar: 100%. One head gives one mix.`, f: () => `More for one word means less for the others. (The attention lesson's query was “sat”.)` },
   ], draw(Bt) {
-    const y = SH * .5, { xs, sp } = tokens(y), maxH = Math.min(y - 70, 150), by = y + 84;
-    arcs(xs, y, ONE, C.w, 1, maxH, ease(lin(Bt(0), .1, .7)));
+    const y = SH * .39, { xs, sp } = tokens(y), by = y + 112;
+    INK.text(ctx, 'FINAL TOKEN · ATTENTION OVER THE FULL PREFIX', SW / 2, Math.max(20, y - 65), 14, C.mute, { weight: 700 });
+    ONE.forEach((weight, i) => {
+      const a = ease(lin(Bt(0), .12 + .09 * i, .45 + .09 * i)) * (1 - ease(lin(Bt(1), 0, .3)));
+      if (a <= 0) return;
+      const height = 44 * weight / Math.max(...ONE) * a;
+      ctx.globalAlpha = a; rr(xs[i] - 11, y + 78 - height, 22, height, 4); ctx.fillStyle = rgba(C.w, .85); ctx.fill(); ctx.globalAlpha = 1;
+      INK.text(ctx, pct(weight), xs[i], y + 97, 14, C.w, { alpha: a, weight: 700 });
+    });
     if (Bt(1) <= 0) return;
     bar100(xs, y + 30, by, sp * 5 - 16, ONE, C.w, Bt(1), true, true);
     const shown = ONE.reduce((s, v) => s + Math.round(v * 100), 0);
     if (shown !== 100) INK.text(ctx, `labels are rounded: they add to ${shown}%`, SW / 2, by + 60, 14, C.mute, { alpha: lin(Bt(1), .8, 1), weight: 500 });
   } },
   { id: 'patterns', name: 'Two patterns', beats: [
-    { say: () => `${B('k-h1', 'Head 1')} compares the ${B('k-q', 'query')} of “the” with each word's ${B('k-k', 'key')}. Most goes to “cat”.`, f: () => `“cat”: q·k = ${dotEq(SC[0].qh, 'k-q', SC[0].kh, 'k-k', SC[0].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[0].d / Math.SQRT2)}` },
-    { say: () => `A second head, ${B('k-h2', 'head 2')}, has its own weights: ${THE} looks at “on”, the previous word.`, f: () => `“on”: q·k = ${dotEq(SC[1].qh, 'k-q', SC[1].kh, 'k-k', SC[1].d, 'k-w')}; ÷ √2 ≈ ${fmt(SC[1].d / Math.SQRT2)}` },
-    { say: () => `One 100% can't hold “cat” ${pct(HEADS[0].A[QI][1])} and “on” ${pct(HEADS[1].A[QI][3])}. Two heads: two budgets.`,
-      f: () => { const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1); return `scores q·k ÷ √2, ${B('k-h1', 'head 1')}: ${SCORE[0].map(f1).join(' ')} · ${B('k-h2', 'head 2')}: ${SCORE[1].map(f1).join(' ')}`; } },
-    { say: () => `Your turn. Guess where ${B('k-h2', 'head 2')} looks from “sat”, then tap “sat”.`, dur: 1.5, f: () => { const q = curQ(); return `“${TOK[q]}”: ${B('k-h1', 'head 1')} → ${TOK[argmax(HEADS[0].A[q])]} ${B('k-w', pct(Math.max(...HEADS[0].A[q])))} · ${B('k-h2', 'head 2')} → ${TOK[argmax(HEADS[1].A[q])]} ${B('k-w', pct(Math.max(...HEADS[1].A[q])))}. Toy weights: “previous word” holds in this sentence, not as a rule.`; } },
+    { say: () => `For the final ${THE}, ${B('k-h1', 'head 1')} gives the most attention to “cat”. These are attention weights, not next-token probabilities.`, dur: 3.5 },
+    { say: () => `${B('k-h2', 'Head 2')} reads the same input but favors “on”. Each head has its own learned projections and its own weights summing to 100%.`, dur: 3.5 },
+    { say: () => userQ == null ? `Choose a token above. Compare how the two heads distribute attention for that same token. Future tokens stay masked.` : `For “${TOK[curQ()]}”, head 1 favors “${TOK[argmax(HEADS[0].A[curQ()])]}”; head 2 favors “${TOK[argmax(HEADS[1].A[curQ()])]}”. Try another token. These patterns belong to this toy example.`, static: true },
   ], draw(Bt) {
-    const walk = beat === 3, q = curQ(), y = SH * .5, { xs, sp } = tokens(y, { q, tap: walk, glow: walk && userQ == null ? 2 : -1 }), maxH = Math.min(y - 70, 140);
-    const pl = lin(Bt(0), 0, .2) * (1 - lin(Bt(1), 0, .15)), cw = sp - 8; // plain-English labels for the new terms, gone when head 2 arrives
-    INK.label(ctx, 'query', 'what “the” looks for', xs[4] + cw / 2, y + 36, C.q, { align: 'right', alpha: pl });
-    INK.label(ctx, 'keys', 'what each word offers', xs[0] - cw / 2, y + 36, C.k, { align: 'left', alpha: pl });
-    const fade = 1 - ease(lin(Bt(2), .05, .4)); // beat 3: the arcs drop into two 100% bars, which stay for "try it"
-    arcs(xs, y, HEADS[0].A[QI], C.w, 1, maxH, ease(lin(Bt(0), .1, .7)) * fade);
-    arcs(xs, y, HEADS[1].A[QI], C.w, -1, maxH, ease(lin(Bt(1), .1, .7)) * fade);
-    if (Bt(2) > 0) { const d = Math.min(80, maxH * .6), bw = sp * 5 - 16, t = userQ != null ? Bt(3) : Bt(2); // a tap rebuilds the bars from the tokens
-      bar100(xs, y - 30, y - d, bw, HEADS[0].A[q], C.w, t, false, true, .06, H1);
-      bar100(xs, y + 30, y + d, bw, HEADS[1].A[q], C.w, t, true, true, .06, H2); }
-    const hx = L.desk ? SW / 2 - 280 : 10; // laptop: the legend stays near the picture
-    INK.label(ctx, Bt(1) > 0 ? 'head 1' : 'head 1 of 2', '', hx, 16, H1, { align: 'left', alpha: lin(Bt(0), 0, .2) });
-    INK.label(ctx, 'head 2', '', hx, SH - 16, H2, { align: 'left', alpha: lin(Bt(1), 0, .2) });
-    if (walk && userQ == null) INK.label(ctx, 'guess, then tap “sat”', '', SW / 2, 40, C.q, { alpha: lin(Bt(3), 0, .4) });
+    const explore = beat === 2, q = explore ? curQ() : QI;
+    const cx = SW / 2, sp = Math.min(90,(SW-160)/5), xs = TOK.map((_,i)=>cx+(i-2)*sp);
+    const label=(s,x,y,col=C.mute,size=14)=>INK.text(ctx,s,x,y,size,col,{weight:600});
+    label(explore ? 'CHOOSE A TOKEN · COMPARE BOTH HEADS' : 'SAME TOKEN · TWO DIFFERENT ATTENTION PATTERNS',cx,24,C.fg,16);
+    TOK.forEach((word,i)=>{
+      INK.chip(ctx,word,xs[i],68,{w:sp-10,on:i===q,color:C.q});
+      if(explore)hits.push({kind:'tok',i,b:[xs[i]-(sp-10)/2,46,sp-10,44]});
+    });
+    label(explore ? 'Select a word to inspect its attention' : 'Reading attention for the final “the”',cx,103,C.mute);
+    const panelX=35,panelW=SW-70,panelH=Math.min(121,(SH-152)/2),top=126;
+    [0,1].forEach(head=>{
+      const y=top+head*(panelH+12),col=HC[head],visible=head===0||beat>0;
+      rr(panelX,y,panelW,panelH,14);ctx.fillStyle=rgba(col,visible?.035:.012);ctx.fill();ctx.strokeStyle=rgba(col,visible?.32:.1);ctx.lineWidth=1;ctx.stroke();
+      label(`Head ${head+1}`,panelX+65,y+25,visible?col:C.mute,16);
+      if(!visible){label('Next: a second head reads the same token',cx,y+panelH/2+9,C.mute);return;}
+      const weights=HEADS[head].A[q],best=argmax(weights),progress=explore?1:ease(lin(Bt(head),.08,.8));
+      label(`Most attention: “${TOK[best]}”`,panelX+118,y+54,C.fg);
+      label('Own 100% total',panelX+88,y+80,C.mute);
+      const start=panelX+250,available=panelW-275,slot=available/5,base=y+panelH-29,maxH=panelH-65;
+      weights.forEach((weight,i)=>{
+        const x=start+(i+.5)*slot,masked=i>q,bh=maxH*weight*progress;
+        if(!masked){rr(x-15,base-bh,30,Math.max(2,bh),4);ctx.fillStyle=rgba(col,i===best?.9:.35);ctx.fill();}
+        label(masked?'masked':pct(weight),x,base-bh-12,masked?C.mute:col);
+        label(TOK[i],x,base+17,masked?C.mute:C.fg);
+      });
+    });
+    label('Rounded weights · toy patterns, not fixed roles for each head',cx,Math.min(SH-12,top+2*(panelH+12)+12),C.mute);
   } },
   { id: 'split', name: 'Split the width', beats: [
     { say: () => `${THE} is a ${B('k-tok', 'vector')}: 4 numbers. Its ${B('k-q', 'query q = x × W<sub>Q</sub>')} is a new list of 4.`, f: () => `${B('k-q', 'q')}${sub('1')} = ${dotEq(X0[QI], 'k-tok', WQ.map(r => r[0]), 'k-q', Q[QI][0], 'k-q')}` },
@@ -270,9 +294,9 @@ const STEPS = [
     brace(16, yG - bh / 2, bw + 8, bh, 'real GPT-2 small: 768 = 12 heads × 64', C.q, lin(Bt(2), .85, 1), true);
   } },
   { id: 'mix', name: 'Mix per head', beats: [
-    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its weight.`, dur: 3.5, f: () => `“cat”: ${B('k-w', fmt(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
-    { say: () => `Add the 5 scaled rows: one weighted sum, ${B('k-h1', 'z₁')}. “cat” gives most of it.`, f: () => `${B('k-h1', 'z₁')} = sum of the 5 rows ${sumEq(PR[0], Z1)} ${vec(Z1, 'k-h1')} (added before rounding)` },
-    { say: () => `${B('k-h2', 'Head 2')} does the same with its own weights and values: ${B('k-h2', 'z₂')}. “on” gives most.`, dur: 5, f: () => `“on”: ${B('k-w', fmt(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
+    { say: () => `${B('k-h1', 'Head 1')} scales each word's ${B('k-v', 'value')} (what it passes on) by its ${B('k-w', 'attention weight')} for the final “the”.`, dur: 3.5, f: () => `“cat”: ${B('k-w', fmt(HEADS[0].A[QI][1]))} × ${vec(HEADS[0].v[1], 'k-v')} ${mulEq(HEADS[0].A[QI][1], HEADS[0].v[1], PR[0][1])} ${vec(PR[0][1], 'k-h1')}` },
+    { say: () => `Add the 5 rows scaled by attention weights: one mix, ${B('k-h1', 'z₁')}. “cat” has the largest attention weight.`, f: () => `${B('k-h1', 'z₁')} = sum of the 5 rows ${sumEq(PR[0], Z1)} ${vec(Z1, 'k-h1')} (added before rounding)` },
+    { say: () => `${B('k-h2', 'Head 2')} does the same with its own attention weights and values: ${B('k-h2', 'z₂')}. “on” has its largest attention weight.`, dur: 5, f: () => `“on”: ${B('k-w', fmt(HEADS[1].A[QI][3]))} × ${vec(HEADS[1].v[3], 'k-v')} ${mulEq(HEADS[1].A[QI][3], HEADS[1].v[3], PR[1][3])} ${vec(PR[1][3], 'k-h2')} · ${B('k-h2', 'z₂')} = sum ${sumEq(PR[1], Z2)} ${vec(Z2, 'k-h2')}` },
   ], draw(Bt) {
     // a table per head: word · weight × value = weight·value; the rows then add up into z. Numbers never tween:
     // a value copy slides right without numbers, and its product appears together with "=" once it lands.
@@ -281,8 +305,9 @@ const STEPS = [
       if (al < .02) return;
       const xl = cx - Wt / 2, xT = xl + 20, xP = xl + 66, xV = xl + 108 + c, xE = xV + c + 13, xR = xE + 13 + c, ry = j => hy + 14 + rh * (j + .5), ys = ry(5) + 10 + rh / 2;
       const A = HEADS[h].A[QI], top = argmax(A), col = HC[h], rows = lin(sc, 0, .2) * al, sl = ease(lin(sc, .25, .75)), eqA = lin(sc, .8, .95) * al;
-      INK.label(ctx, `head ${h + 1}`, '', cx, 18, col, { alpha: al });
-      [['weight', xP], ['value', xV], ['weight × value', xR]].forEach(([s, x]) => INK.text(ctx, s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
+      INK.label(ctx, `Head ${h + 1} · updating the final “the”`, '', cx, 18, col, { alpha: al });
+      INK.label(ctx, 'attention', 'weight', xP, hy - 8, C.w, { alpha: al });
+      [['value', xV], ['contribution', xR]].forEach(([s, x]) => INK.text(ctx, s, x, hy, 14, C.mute, { alpha: al, weight: 500 }));
       for (let j = 0; j < 5; j++) {
         const y = ry(j), v = HEADS[h].v[j], pr = PR[h][j];
         if (j === top) { ctx.globalAlpha = .12 * rows; rr(xl - 6, y - rh / 2 + 1, Wt + 12, rh - 2, 8); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
@@ -309,8 +334,8 @@ const STEPS = [
   } },
   { id: 'combine', name: 'Join and mix', beats: [
     { say: () => `Join ${B('k-h1', 'z₁')} and ${B('k-h2', 'z₂')} side by side: width 4 again. Joining only places them; nothing mixes.`, f: () => `concat = ${vec(C4, 'k-out')}` },
-    { say: () => `${B('k-out', 'W<sub>O</sub>')} (output weights) mixes all 4 into out${sub('1')}: each number times its line's weight, then add.`, dur: 3.5, f: () => `out${sub('1')} = ${dotEq(C4, 'k-tok', WOUT1, 'k-out', O4[0], 'k-out')}` },
-    { say: () => `The same mixing, with other weights, gives the other 3 outputs. Back to width 4.`, f: () => `out = ${vec(O4, 'k-out')}, next added to “the”'s vector` },
+    { say: () => `${B('k-out', 'W<sub>O</sub>')} is a matrix of model parameters learned during training. Its first column mixes all 4 joined values into out${sub('1')}.`, dur: 3.5, f: () => `out${sub('1')} = ${dotEq(C4, 'k-tok', WOUT1, 'k-out', O4[0], 'k-out')}` },
+    { say: () => `The other columns of the same learned W<sub>O</sub> produce the remaining outputs. Every token uses this shared matrix.`, f: () => `out = ${vec(O4, 'k-out')}, next added to “the”'s vector` },
   ], draw(Bt) {
     const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
     cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2] });
@@ -332,6 +357,7 @@ const STEPS = [
     for (let i = 0; i < 4; i++) INK.text(ctx, '×' + String(WOUT1[i]).replace('-', '−'), X(i), y0 + 16, 15, INK.sign(WOUT1[i]), { alpha: wl, bg: true, weight: 700 });
     INK.text(ctx, 'line colour = sign of the weight: blue +, red −', cx, y0 + 42, 14, C.mute, { alpha: lin(Bt(1), .5, .7), bg: true, weight: 500 });
     INK.text(ctx, '× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, C.out, { align: 'right', sub: 'O', alpha: lin(Bt(1), .2, .5), weight: 700 });
+    INK.label(ctx, 'Learned parameters', 'trained, then reused for every token', 150, (y0 + y1) / 2 + 48, C.mute, { alpha: lin(Bt(1), .2, .5) });
     const a1 = lin(Bt(1), .5, .7);
     cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: C.out });
     // label swap without motion: out₁ under its cell fades out, then out_the under the whole vector fades in
@@ -401,9 +427,9 @@ function render() {
   STEPS[step].draw(Bt);
   if (STEPS[step].id !== 'takeaways') toyLabel(ctx, DPR, texts);
   // real buttons over the tappable shapes (keyboard + 44px targets); rebuilt only when they move
-  const key = S + ',' + OX + ',' + OY + hits.map(h => h.kind + h.i + ':' + h.b.map(Math.round)).join();
+  const key = S + ',' + OX + ',' + OY + ',' + curQ() + ',' + hits.map(h => h.kind + h.i + ':' + h.b.map(Math.round)).join();
   if (key !== hotKey) { hotKey = key; $('hot').replaceChildren(...hits.map(h => { const b = document.createElement('button');
-    b.setAttribute('aria-label', `Make “${TOK[h.i]}” the query`);
+    b.setAttribute('aria-label', `Inspect token ${h.i + 1}, “${TOK[h.i]}”`); b.setAttribute('aria-pressed', h.i === curQ());
     Object.assign(b.style, { left: OX + h.b[0] * S + 'px', top: OY + h.b[1] * S + 'px', width: h.b[2] * S + 'px', height: h.b[3] * S + 'px' });
     b.onclick = () => { userQ = h.i; p = still() ? 1 : 0; playing = !still(); last = performance.now(); setCaption(); render(); }; return b; })); }
 }
@@ -453,14 +479,34 @@ function tick(now) {
 { const c = typeof chapterOf === 'function' && chapterOf('multihead');
   if (c) $('chap').textContent = c.title; else $('crumb').textContent = '›'; }
 
-// takeaways: two one-tap checks; the two heads' bars for "the" show after the first answer
-$('minis').innerHTML = HEADS.map((H, h) => `<div class="mb" aria-label="head ${h + 1}: ${H.A[QI].map((v, j) => TOK[j] + ' ' + pct(v)).join(', ')}"><b class="k-h${h + 1}">head ${h + 1}</b><span class="bar" aria-hidden="true">${H.A[QI].map((v, j) =>
-  `<i style="flex:${v};background:${rgba(C.w, .3 + .6 * Math.min(1, v / .4))}">${v >= .2 ? TOK[j] + ' ' + pct(v) : ''}</i>`).join('')}</span></div>`).join('');
-const press = e => e.currentTarget.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
-$('quiz').onclick = e => { const h = e.target.dataset?.h; if (h == null) return; press(e); $('minis').hidden = false; const on = HEADS.map(H => pct(H.A[QI][3]));
-  $('qres').innerHTML = h === '1' ? `Yes: ${B('k-h2', 'head 2')} gave “on” ${on[1]}.` : `No: ${B('k-h1', 'head 1')} gave “on” only ${on[0]}; it favored “cat”.`; };
-$('quiz2').onclick = e => { const w = e.target.dataset?.w; if (w == null) return; press(e);
-  $('qres2').textContent = w === '4' ? 'Yes: 2 + 2 side by side = 4, for 5 words or 500.' : 'No: joining places 2 + 2 side by side: 4, for any number of words.'; };
+// The same focused quiz interaction as the self-attention recap.
+function setQuizFeedback(node, text) {
+  node.replaceChildren(...text.split('**').map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const strong = document.createElement('strong'); strong.textContent = part; return strong;
+  }));
+}
+const solvedQuestions = new Set();
+document.querySelectorAll('[data-level]').forEach(button => button.onclick = () => {
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  document.querySelectorAll('[data-question]').forEach(q => q.hidden = q.dataset.question !== button.dataset.level);
+});
+document.querySelectorAll('[data-question]').forEach(q => {
+  const buttons = [...q.querySelectorAll('button')], feedback = q.querySelector('.fb');
+  buttons.forEach(button => button.onclick = () => {
+    const ok = button.hasAttribute('data-ok');
+    buttons.forEach(b => { b.className = ''; b.setAttribute('aria-pressed', b === button); });
+    button.className = ok ? 'right' : 'wrong'; feedback.className = 'fb ' + button.className; setQuizFeedback(feedback, button.dataset.why);
+    if (ok) solvedQuestions.add(q.dataset.question);
+    $('quizstatus').textContent = `${solvedQuestions.size} of 3 solved`;
+  });
+});
+{
+  const { prev, next } = topicNeighbors('multihead');
+  [prev && [prev, 'Previous: '], next && [next, 'Next lesson: ']].filter(Boolean).forEach(([topic, prefix]) => {
+    const a = document.createElement('a'); a.href = topicUrl(topic); a.textContent = prefix + topic.title; if (topic === next) a.className = 'recap-next'; $('tnav').append(a);
+  });
+}
 
 // ---------- test hook ----------
 window.proto = {

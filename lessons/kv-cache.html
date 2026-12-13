@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
-<title>KV cache · Part 2</title>
+<title>KV cache, step by step</title>
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
-body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:var(--font);color:var(--fg)}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 .zone{position:absolute;box-sizing:border-box}
 a,button{cursor:pointer}
@@ -17,15 +17,29 @@ a,button{cursor:pointer}
 #try[hidden]{display:none}
 #try input{flex:1;height:44px;margin:0;accent-color:#B189FF;cursor:pointer}
 #app sub{font-size:15px;line-height:0}
+
+#take{overflow:auto;touch-action:pan-y;user-select:text}
+#take:focus{outline:none}
+#len-value{min-width:55px;color:var(--c-k);font-variant-numeric:tabular-nums}
+body #cap[hidden]{display:none}
 </style>
 </head>
-<body class="shell">
+<body class="shell lesson-refresh">
 <div id="app">
   <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>KV cache</h1></span><span class="sp"></span><a id="where" href="../map.html#step-attention" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Animated picture"></canvas>
-  <div id="try" class="zone" hidden><label for="len">tokens</label><input id="len" type="range" min="1" max="1024" value="1000"></div>
-  <section id="take" class="zone take" hidden tabindex="-1" aria-label="Takeaways"><h2>Takeaways</h2><ol id="ideas"></ol><figure class="fig"><canvas id="shelf" aria-label="The KV cache: 5 stored rows reused, 1 new row computed, the new query reads all 6"></canvas></figure><div class="nav" id="tnav"></div></section>
+  <div id="try" class="zone" hidden><label for="len">Context tokens</label><input id="len" type="range" min="1" max="1024" value="1000"><output id="len-value" for="len">1,000</output></div>
+  <section id="take" class="zone lesson-recap" aria-label="Takeaways" tabindex="-1" hidden><div class="twrap">
+    <header class="thead"><span class="eyebrow">Step 7 / 7 · Takeaways</span><h2>Keep the past. Compute the new.</h2><p>The KV cache saves <strong>past keys and values</strong> so generation can reuse them.</p></header>
+    <div class="recap" aria-label="Three ideas to remember">
+      <article class="idea"><small>01 · STORE</small><h3>Save keys and values.</h3><p><span class="recap-line">Every layer keeps <strong>its own K/V cache</strong> for this prefix.</span><span class="recap-line">The causal mask means <mark>old states stay unchanged</mark> when later tokens are appended.</span></p></article>
+      <article class="idea"><small>02 · REUSE</small><h3>Compute the new token.</h3><p><span class="recap-line">Compute <strong>new Q/K/V</strong> and append the new K/V.</span><span class="recap-line">The new query still <strong>reads the full visible cache</strong>. Attention weights are computed again.</span></p></article>
+      <article class="idea"><small>03 · TRADEOFF</small><h3>Save work. Use memory.</h3><p><span class="recap-line">Caching preserves the <strong>same attention computation</strong> while avoiding repeated old-token work.</span><span class="recap-line">More cached tokens need <strong>more memory</strong>. GQA and MQA reduce K/V storage.</span></p></article>
+    </div>
+    <section class="quizbox" aria-labelledby="quiz-title"><div class="quizintro"><h3 id="quiz-title">Make it stick.</h3><p><strong>Three questions.</strong> Test your understanding. No calculations.</p><span class="quizstatus" id="quizstatus" aria-live="polite">0 of 3 solved</span></div><div class="quizbody"><div class="levels" role="group" aria-label="Quiz topics"><button data-level="0" aria-pressed="true">Reuse</button><button data-level="1" aria-pressed="false">New query</button><button data-level="2" aria-pressed="false">Scope</button></div><div class="qz" data-question="0" role="group" aria-labelledby="question-0"><span id="question-0">Why can a causal model reuse old K/V when a token is appended?</span><button type="button" aria-pressed="false" data-why="Old tokens still provide keys and values. **Their results are reused, not ignored.**">Old tokens are <strong>ignored</strong> after the first pass.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. With the **same prefix, positions and model parameters**, appending future tokens does not change earlier causal states.">Old tokens cannot read the new future token, so their <strong>states stay unchanged</strong>.</button><button type="button" aria-pressed="false" data-why="Ordinary KV caching reuses the stored vectors. **Approximation is not required.** Quantized caches are a separate choice.">The cache <strong>approximates</strong> the old vectors.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="1" role="group" aria-labelledby="question-1" hidden><span id="question-1">What must be computed again for the new token?</span><button type="button" aria-pressed="false" data-ok data-why="Correct. **Queries change with the new token.** Its matches and attention weights are computed afresh; only old K/V are reused.">Its Q/K/V and <strong>fresh attention weights over all visible keys</strong>.</button><button type="button" aria-pressed="false" data-why="A token can attend to itself. Its **new K/V join the cache** and are also needed by later tokens.">Only its query; its <strong>own key and value are unnecessary</strong>.</button><button type="button" aria-pressed="false" data-why="Old attention weights belong to a different query. **The newest query needs its own weights.**">The <strong>previous token’s attention weights</strong> can be reused.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="2" role="group" aria-labelledby="question-2" hidden><span id="question-2">What does KV caching change about generation?</span><button type="button" aria-pressed="false" data-why="The new token still passes through **every layer, including its FFN**.">It removes the need for <strong>FFN and later layers</strong>.</button><button type="button" aria-pressed="false" data-why="The new query still reads the visible cache. **Reads and storage grow with context length.**">It makes each decode pass independent of <strong>prefix length</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. This is a **reuse optimization**, not a new attention rule. Extra memory pays for less repeated computation.">It avoids old-token recomputation while <strong>keeping the same attention result</strong>.</button><span class="fb" aria-live="polite"></span></div></div></section>
+    <footer class="nextbox"><p><strong>Keep following the learning path.</strong>Next, GQA and MQA reduce cache memory by sharing keys and values.</p><nav class="nav" id="tnav" aria-label="Lesson navigation"></nav></footer>
+  </div></section>
   <section id="cap" class="zone" aria-live="polite"><div class="head"><span id="stepname"></span></div><p class="say" id="say"></p></section>
   <nav id="bar" class="zone"><button id="back" aria-label="Previous beat">‹ Back</button><button id="play">▶ Play</button><button id="next" aria-label="Next beat">Next ›</button></nav>
 </div>
@@ -67,46 +81,42 @@ const sumLine = terms => terms.map(t => `<b>${t}</b>`).join(' + ') + (terms.leng
 // ---------- lesson script: steps → beats. dur in seconds; gen: decode passes animated in the beat ----------
 const pct = a => Math.round(a * 100) + '%', PSUM = A.reduce((s, a) => s + Math.round(a * 100), 0);
 const STEPS = [
-  { id: 'recompute', name: 'No cache', beats: [
-    { dur: 5, say: () => `Prefill reads “The cat sat on the” in one pass. Each token gets a ${KW} (key) and a ${VW} (value).`, f: () => `5 rows · ${KW}: what others match · ${VW}: what it hands on` },
-    { dur: 6, say: () => `Decode: append ${MAT}, one token per pass. No cache: this pass redoes all 5 old rows, plus 1 new.`, f: () => `decode = make one more guess<br><b>5</b> redone + ${B('k-q', '1')} new = 6 · with prefill: 11` },
-    { dur: 6, gen: [1, 2, 3, 4, 5, 6], say: () => `New toy run from “The” alone, one token per pass. Pass n computes n rows: n − 1 old, 1 new.`, f: () => `${sumLine([1, 2, 3, 4, 5, 6])} rows (prefix lengths 1 to 6)` },
-  ] },
-  { id: 'unchanged', name: 'Same numbers', beats: [
-    { dur: 6, say: () => `The redone rows come out exactly the same. “cat” gets the same ${KW} in both passes: wasted work.`, f: () => `${KW}${sub('cat')} in pass 1 = in pass 2 = ${vec(K[1], 'k-k')}` },
-    { dur: 6, say: () => `Why: the ${B('k-mask', 'mask')}. A token reads itself and earlier tokens. “cat” never reads ${MAT}, so its ${KW}, ${VW} cannot change.`, f: () => `${KW}${sub('i')}, ${VW}${sub('i')} use only tokens 1 … i, in every layer` },
-  ] },
-  { id: 'cache', name: 'KV cache', beats: [
-    { dur: 4, say: () => `So store each ${KW} and ${VW} once made. This shelf is the <b>KV cache</b>. Each layer has its own.`, f: () => `KV cache = stored keys and values<br>stored: 5 rows of ${KW} and ${VW}, in each layer` },
-    { dur: 5, say: () => `New token ${MAT}: compute only its ${QW} (query), ${KW} and ${VW}. Store ${KW}, ${VW}; ${QW} is used now, not stored.`, f: () => `${QW}: what it looks for<br>computed this pass: <b>1</b> row, not 6` },
-    { dur: 6, say: () => `${QW} reads every stored key: one score each. Old rows are not recomputed, but all 6 are still read.`, f: () => `score = ${QW} · ${KW} / √3: ${SC.map(s => B('k-w', fmt(s))).join(', ')}` },
-    { dur: 6, say: () => `Softmax ${B('k-w', 'weights')} mix stored ${VW} into z. Same z as no cache; z is not stored.`, f: () => `z${sub('1')} = ${A.map((a, i) => B('k-w', fmt(a)) + '·' + B('k-v', fmt(V[i][0]))).join(' + ')} ≈ ${B('k-out', fmt(OUT[0]))}${PSUM === 100 ? '' : `<br>weights rounded: shown, they add to ${fmt(PSUM / 100)}; unrounded, to 1`}` },
-  ] },
-  { id: 'work', name: 'Work saved', beats: [
-    { dur: 6, say: () => `The toy run again, one token per pass. Without a cache, pass n computes n rows: a growing staircase.`, f: () => sumLine([1, 2, 3, 4, 5, 6]) + ' rows' },
-    { dur: 5, say: () => `With the cache, each pass computes only the <b>new row</b>. Grey rows are not recomputed, only read.`, f: () => sumLine([1, 1, 1, 1, 1, 1]) + ' rows' },
-    { dur: 6, say: () => `At 1,000 tokens: <b>500,500</b> versus <b>1,000</b> ${KW}, ${VW} rows computed. About 500× fewer rows, not 500× faster.`, f: () => `1 + … + 1,000 = ${int(tri(1000))}. A prompt's prefill is one pass either way.` },
-    { dur: 6, say: () => `Not saved: each pass, the newest ${QW} still reads every stored row. Summed: ${B('k-q', '500,500')}, cache or not.`, f: () => `counts the newest ${QW}'s reads only: not total work or memory traffic` },
-  ] },
-  { id: 'memory', name: 'Memory cost', beats: [
-    { dur: 6, say: () => `The price is memory. A token keeps one ${KW}, ${VW} row per layer: ${size(PER_TOK / LAYERS)}. 12 layers: <b>${size(PER_TOK)}</b>.`, f: () => `2 × 12 × 64 × 2 bytes = ${int(PER_TOK / LAYERS)} per layer<br>× 12 layers = ${int(PER_TOK)} bytes ≈ ${size(PER_TOK)}` },
-    { dur: 5, say: () => `Each token adds one ${size(PER_TOK)} column. 1,000 tokens ≈ <b>${size(PER_TOK * 1000)}</b>.`, f: () => `${int(PER_TOK)} bytes × 1,000 = ${int(PER_TOK * 1000)} bytes ≈ ${size(PER_TOK * 1000)}, ${KW} and ${VW} only` },
-    { dur: 4, say: () => `Try it: drag to 500 tokens: half the memory. Shrink it: <span data-topic="gqa-mla">GQA and MQA</span>.`, f: () => `${int(len())} tokens × ${int(PER_TOK)} bytes ≈ <b>${size(PER_TOK * len())}</b><br>${int(PER_TOK)} = 12 × 2 × 12 × 64 × 2` },
-  ] },
-  { id: 'takeaways', name: 'Takeaways', beats: [{ dur: 0, say: () => 'Four ideas to keep.', f: () => '' }] },
+ {id:'overview',name:'In the model',beats:[
+  {dur:5,say:()=>`First, the model reads the <b>whole prompt</b>. This is <b>prefill</b>. Its final position predicts the next token: here, “mat”.`},
+  {dur:5,say:()=>`After choosing “mat”, feed <b>that new token</b> through every layer. Each layer’s attention reuses its own <b class="k-k">cached keys</b> and <b class="k-v">values</b>. The final output predicts the following token.`}
+ ]},
+ {id:'recompute',name:'Without a cache',beats:[
+  {dur:5,say:()=>`The prompt is <b>“The cat sat on the”</b>. Its five tokens have already passed through the model to predict “mat”.`},
+  {dur:5,say:()=>`Without caching, append “mat” and process <b>all six tokens again</b>. The five old tokens repeat work they have already done.`}
+ ]},
+ {id:'unchanged',name:'Why reuse works',beats:[
+  {dur:5,say:()=>`A causal mask lets “cat” read <b>itself and earlier tokens</b>. The new “mat” comes later, so it <b>cannot change “cat”’s earlier state</b>. The same holds for every old token.`},
+  {dur:5,say:()=>`For the <b>same prefix and positions</b>, old keys and values stay unchanged at every layer. Keep those results instead of computing them again. This is an inference optimization.`}
+ ]},
+ {id:'cache',name:'One new token',beats:[
+  {dur:4,say:()=>`Prefill saves <b>one key and one value per token, per layer</b>. This is the <b>KV cache</b>. In RoPE models, the saved keys already include their <b>position rotations</b>.`},
+  {dur:5,say:()=>`Compute <b class="k-q">Q</b>, <b class="k-k">K</b> and <b class="k-v">V</b> for the new “mat”. Append its K and V to this layer’s cache. Its query is used for this pass; <b>old queries are not needed</b>.`},
+  {dur:5,say:()=>`The <b class="k-q">new query</b> compares with <b>all six keys</b>, including its own. Scores become <b class="k-w">attention weights</b> through scaling and softmax. Old attention weights are not reused.`},
+  {dur:5,say:()=>`The attention weights mix <b>all six value vectors</b>. This gives the same attention output as recomputing the prefix. Output projection, residuals and FFN still process the <b>new token</b>, then it continues to the next layer.`}
+ ]},
+ {id:'work',name:'What is saved?',beats:[
+  {dur:5,say:()=>`In this decode pass, compute <b>one new token’s state per layer</b>, instead of six. Reuse the five old K/V pairs. This avoids recomputing old-token projections and other block work.`},
+  {dur:5,say:()=>`The new query still reads <b>every cached key and value</b>. Longer prefixes mean more data to read. Caching does not make attention independent of context length.`}
+ ]},
+ {id:'memory',name:'Memory vs. work',beats:[
+  {dur:5,say:()=>`Compare <b>one decode pass</b> at the same context length. At 1,000 tokens, the cache keeps <b>36.9 MB</b> of K/V across 12 layers. In return, each layer computes <b>one new token state instead of 1,000</b>. Move the slider to compare other lengths.`},
+  {dur:5,say:()=>`One <b>projection</b> multiplies a token’s vector by a learned matrix to produce a new vector. Each layer makes <b>Q with W<sub>Q</sub>, K with W<sub>K</sub>, and V with W<sub>V</sub></b>: three projections per processed token, across all heads together.`},
+  {dur:5,say:()=>`At 1,000 tokens, caching cuts Q/K/V vector projections from <b>3,000 to 3 per layer</b>, and FFN evaluations from <b>1,000 to 1</b>. But the newest query still matches <b>all 1,000 keys per head</b>. Less computation does not mean the same multiplier in speed.`}
+ ]},
+ {id:'takeaways',name:'Takeaways',beats:[{dur:0,say:()=>''}]}
 ];
-const IDEAS = [
-  `No cache: each pass recomputes every earlier ${KW}, ${VW} row; from one token, 1 + 2 + … + n rows.`,
-  `Saved: old ${KW}, ${VW} stay the same while earlier tokens do (a token reads itself and earlier tokens). The <b>KV cache</b> keeps them.`,
-  `Still read: the newest ${QW} reads every stored row, cache or not.`,
-  `Memory per token = layers × 2 × KV heads × head width × bytes per number. Fewer KV heads: <span data-topic="gqa-mla">GQA and MQA</span>.`,
-];
+
 // ---------- layout: the shell in CSS px; only the diagram scales (S), inside a logical stage of SW × SH ----------
 const $ = id => document.getElementById(id);
 const app = $('app'), cv = $('stage'), ctx = cv.getContext('2d');
 let L, S = 1, DPR = 1, SW = 0, SH = 0, OX = 0, OY = 0, OY0 = 0; // OX, OY: the picture's offset inside the stage
 const len = () => +$('len').value;
-const tryOn = () => STEPS[step].id === 'memory' && beat === 2;
+const tryOn = () => STEPS[step].id === 'memory' && beat !== 1;
 function layout() {
   const vw = innerWidth, vh = innerHeight, says = STEPS.flatMap(s => s.beats.map(b => b.say()));
   prog(); L = deskZones(vw, vh, says, true); // #prog first: capH measures the caption card with it
@@ -133,236 +143,121 @@ const vecCells = (x, yc, v, cw, h, color, alpha = 1) => v.forEach((val, j) => IN
 const title = (g, s, a = 1) => text(s, Math.max(8, g.x0), g.top - 62, INK.T.title, C.fg, { align: 'left', weight: 700, alpha: a }); // top-left: what this picture is
 const colHead = (g, s, a = 1) => text(s, g.rx, g.top - 17, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a }); // right column: what its numbers are
 
-// ---------- the shelf: one row per token, its k cells (violet outline) and v cells (orange outline) ----------
-function shelfGeo() {
-  const labW = 72, gap = 18, rightW = 110, top = 84, cw = clamp((SW - 16 - labW - gap - 12 - rightW) / 6, 22, 60), rowH = clamp((SH - top - 52) / 7.3, 28, 50);
-  const x0 = (SW - (labW + 6 * cw + gap + 12 + rightW)) / 2, kx = x0 + labW, vx = kx + 3 * cw + gap, rx = vx + 3 * cw + 12;
-  return { labW, cw, rowH, h: rowH - 6, top, x0, kx, vx, rx, rightW, y: i => top + i * rowH, yc: i => top + (i + .5) * rowH, qy: top + 6 * rowH + 10 };
-}
-// rows: per token {a: alpha, glow, on: the new token}; right: per token [text, color, alpha]
-function shelf({ rows, right = [], cache = 0, cacheRows = 5, q = 0 }) {
-  const g = shelfGeo(), h = g.h, chips = g.rowH >= 40;
-  INK.label(ctx, 'k', 'keys', g.kx + 1.5 * g.cw, g.top - 36, C.k); INK.label(ctx, 'v', 'values', g.vx + 1.5 * g.cw, g.top - 36, C.v);
-  if (cache > 0) { // the shelf frame around the cached rows
-    ctx.globalAlpha = cache; INK.rr(ctx, g.kx - 6, g.top - 2, g.vx + 3 * g.cw - g.kx + 12, cacheRows * g.rowH + 4, 10);
-    ctx.fillStyle = '#ffffff0a'; ctx.fill(); ctx.strokeStyle = INK.rgba(C.fg, .6); ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  rows.forEach((r, i) => {
-    if (!r || r.a < .01) return;
-    const yc = g.yc(i);
-    if (chips) INK.chip(ctx, TOK[i], g.kx - 38, yc, { w: 60, on: r.on, alpha: r.a });
-    else text(TOK[i], g.kx - 10, yc, INK.T.chip, r.on ? C.q : C.fg, { align: 'right', alpha: r.a });
-    vecCells(g.kx, yc, K[i], g.cw, h, C.k, r.a); vecCells(g.vx, yc, V[i], g.cw, h, C.v, r.a);
-    if (r.glow > .02) { ctx.globalAlpha = r.a * r.glow; INK.rr(ctx, g.kx - 3, yc - h / 2 - 1, g.vx + 3 * g.cw - g.kx + 6, h + 2, 9); ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; }
+const label=(s,x,y,c=C.mute,px=14,a=1)=>text(s,x,y,px,c,{weight:600,alpha:a});
+function card(x,y,w,h,c=C.fg,a=1){ctx.globalAlpha=a;INK.rr(ctx,x,y,w,h,12);ctx.fillStyle=INK.rgba(c,.05);ctx.fill();ctx.strokeStyle=INK.rgba(c,.4);ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;}
+function wordRow(y,newOn=false){const gap=Math.min(108,(SW-90)/6),xs=TOK.map((_,i)=>SW/2+(i-2.5)*gap);xs.forEach((x,i)=>{if(i===5&&!newOn)return;INK.chip(ctx,TOK[i],x,y,{w:gap-12,on:i===5,color:C.q});});return xs;}
+function cacheShelf(b,t){
+ const top=SH*.32,gap=Math.min(105,(SW-105)/6),xs=TOK.map((_,i)=>SW/2+(i-2.5)*gap),width=gap-18,kh=31;
+ label('ONE ATTENTION LAYER · CACHE FOR THIS PREFIX',SW/2,24,C.fg,16);
+ const showNew=b>0,read=b===2,mix=b===3,arrival=b===1?INK.ease(lin(t,.1,.6)):showNew?1:0;
+ xs.forEach((baseX,i)=>{
+  const x=baseX+(i===5&&b===1?(1-arrival)*32:0);
+  const a=i===5?arrival:1;if(a<=0)return;
+  label(TOK[i],x,top-25,i===5?C.q:C.fg,15,a);
+  [[C.k,'K',0],[C.v,'V',kh+7]].forEach(([col,name,dy])=>{
+   card(x-width/2,top+dy,width,kh,col,a);
+   label(name==='K'?'key':'value',x,top+dy+kh/2,col,14,a);
   });
-  right.forEach((r, i) => r && text(r[0], g.rx, g.yc(i), INK.T.label, r[1], { align: 'left', alpha: r[2] ?? 1, weight: 700 }));
-  if (q > 0) {
-    const yc = g.qy + h / 2;
-    text('q', g.kx - 10, yc, INK.T.label, C.q, { align: 'right', alpha: q, weight: 700, sub: 'mat' });
-    vecCells(g.kx, yc, Q[N - 1], g.cw, h, C.q, q);
-  }
-  return g;
+  label(i===5?'new':'saved',x,top+2*kh+29,i===5?C.q:C.mute,14,a);
+  if(read||mix){const a=INK.ease(lin(t,.05+i*.08,.28+i*.08));card(x-width/2-3,top-4,width+6,2*kh+15,read?C.k:C.v,a*.7);if(mix)label(pct(A[i]),x,top+2*kh+54,C.w,14,a);}
+ });
+ const qy=SH*.78;
+ if(b===0){label('Five keys + five values saved during prefill',SW/2,qy,C.fg);label('Each layer keeps its own cache · no old queries or attention weights',SW/2,qy+28);label('With RoPE: save keys after their position rotation',SW/2,qy+54,C.k);return;}
+ if(b<3){
+  card(SW/2-94,qy-20,188,40,C.q,1);label('Query of new “mat”',SW/2,qy,C.q);
+  label(read?'READ all six keys · compute fresh scores': 'COMPUTE new Q/K/V · SAVE only K/V',SW/2,qy+47,C.fg);
+ }else{
+  const combine=INK.ease(lin(t,.25,.7));
+  xs.forEach((x,i)=>{ctx.globalAlpha=combine*(.18+A[i]);ctx.strokeStyle=C.w;ctx.lineWidth=1+4*A[i];ctx.beginPath();ctx.moveTo(x,top+2*kh+66);ctx.quadraticCurveTo(x,qy-55,SW/2,qy-55);ctx.stroke();ctx.globalAlpha=1;});
+  label('Attention output for “mat” · three toy components',SW/2,qy-21,C.out);
+  OUT.forEach((v,i)=>INK.cell(ctx,SW/2+(i-1.5)*58,qy,58,42,v,{outline:C.out,alpha:INK.ease(lin(t,.55,.85)),nums:true}));
+  label('Attention weights rounded · same output as full-prefix recomputation',SW/2,qy+68,C.fg);
+ }
 }
-
-// ---------- per-step pictures ----------
-// decode passes inside a beat: which pass is running and how far
-const genAt = (b, t) => { const G = STEPS[0].beats[b].gen, k = Math.min(G.length - 1, Math.floor(t * G.length)); return { n: G[k], u: t * G.length - k }; };
-const swap = (u, at, w = .08) => clamp(Math.abs(u - at) / w); // a number that changes at u = at: the old fades out, then the new fades in
-const nums = v => '(' + v.map(fmt).join(', ') + ')';
-const DRAW = {
-  recompute(b, t) {
-    const rows = [], right = [], lines = [];
-    if (b < 2) { // the prompt (prefill), then "mat" appended (one decode pass): every old row is redone
-      for (let i = 0; i < 5; i++) { const a = b ? 1 : INK.ease(lin(t, .05 + .1 * i, .2 + .1 * i)); rows[i] = { a }; if (!b) right[i] = ['computed', C.mute, a]; }
-      if (b === 0) lines.push(['predicts “mat”', C.out, INK.ease(lin(t, .6, .8)), 5]);
-      else {
-        rows[5] = { a: INK.ease(lin(t, .05, .2)), on: true };
-        for (let i = 0; i < N; i++) { const at = .25 + .5 * i / 5; rows[i].glow = clamp(1 - Math.abs(t - at) * 6); right[i] = i < 5 ? ['redone', C.fg, INK.ease(lin(t, at, at + .06))] : ['new', C.q, INK.ease(lin(t, at, at + .06))]; }
-        lines.push([`this pass: ${N} rows · run 1: ${5 + N}`, C.fg, INK.ease(lin(t, .82, .92)), 6]);
-      }
-    } else { // a separate toy run: one decode pass after another, from one token
-      const { n, u } = genAt(b, t);
-      for (let i = 0; i < n; i++) {
-        const at = .15 + .55 * i / Math.max(1, n - 1), times = n - 1 - i + (u >= at ? 1 : 0); // the sweep recomputes row i at u = at
-        rows[i] = { a: i < n - 1 ? 1 : INK.ease(lin(u, .05, .25)), glow: clamp(1 - Math.abs(u - at) * 6), on: i === n - 1 };
-        if (times > 0) right[i] = ['×' + times, C.fg, swap(u, at)];
-      }
-      lines.push([`pass ${n}/6: ${n} row${n > 1 ? 's' : ''}`, C.fg, clamp(u / .08) * (n < 6 ? clamp((1 - u) / .08) : 1), 6]);
-      lines.push([`run 2: ${tri(6)} rows`, C.fg, n === 6 ? INK.ease(lin(u, .8, .95)) : 0, 6, 24]);
-    }
-    const g = shelf({ rows, right });
-    title(g, ['run 1: prefill', 'run 1: decode', 'run 2: from “The” alone'][b]);
-    if (b === 2) { colHead(g, 'computed'); text('run 1: 5, then 6 = 11 rows', g.kx + 4, g.y(6) + g.rowH / 2 + 50, INK.T.sub, C.mute, { align: 'left', weight: 500 }); }
-    for (const [s, c, a, ly, dy = 0] of lines) text(s, g.kx + 4, g.y(ly) + g.rowH / 2 + 4 + dy, INK.T.label, c, { align: 'left', weight: 700, alpha: a });
-    toyLabel(ctx, DPR, texts);
-  },
-  unchanged(b, t) {
-    const rows = TOK.map((_, i) => ({ a: 1, on: i === N - 1 })), right = [];
-    if (b === 0) {
-      const pulse = Math.sin(Math.PI * lin(t, .1, .5));
-      for (let i = 0; i < 5; i++) { rows[i].glow = i === 1 ? Math.max(pulse, lin(t, .5, .6)) : pulse; right[i] = ['= same', C.fg, lin(t, .45, .6)]; }
-    }
-    if (b === 1) rows[1].glow = rows[5].glow = 1;
-    const g = shelf({ rows, right }), y1 = g.qy + 6, y2 = g.qy + 30, y3 = g.qy + 54;
-    if (b === 0) { // cat's key, written out from both passes
-      text('k', g.kx - 10, (y1 + y2) / 2, INK.T.label, C.k, { align: 'right', weight: 700, sub: 'cat', alpha: lin(t, .55, .7) });
-      text('pass 1: ' + nums(K[1]), g.kx, y1, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .55, .7)) });
-      text('pass 2: ' + nums(K[1]), g.kx, y2, INK.T.num, C.k, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .7, .85)) });
-    } else { // reading is query → key: "mat" may read "cat" (teal); "cat" may not read "mat" (grey: masked)
-      const yc = g.yc(1), ym = g.yc(5), xr = g.rx + g.rightW - 8, xt = g.rx + 52, k1 = INK.ease(lin(t, .1, .4)), k2 = INK.ease(lin(t, .55, .85)), xe = g.vx + 3 * g.cw + 4;
-      colHead(g, 'query → key');
-      ctx.globalAlpha = .6; ctx.fillStyle = C.mute; ctx.fillRect(xe, yc - 1, xr - xe, 2); ctx.fillRect(xe, ym - 1, xr - xe, 2); ctx.globalAlpha = 1; // arrow ends sit on the rows
-      INK.wire(ctx, xr, yc, xr, lerp(yc, ym, k1), { color: C.mute, alpha: 1, dash: [7, 5] });
-      const yx = (yc + ym) / 2; ctx.globalAlpha = INK.ease(lin(t, .35, .45)); ctx.strokeStyle = C.mute; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(xr - 10, yx - 10); ctx.lineTo(xr + 10, yx + 10); ctx.moveTo(xr + 10, yx - 10); ctx.lineTo(xr - 10, yx + 10); ctx.stroke(); ctx.globalAlpha = 1;
-      INK.wire(ctx, xt, ym, xt, lerp(ym, yc, k2), { color: C.q, alpha: 1 });
-      if (k2 > 0) { // "mat" also reads itself: a small loop back onto its own row
-        const cx = xt - 20, cy = ym - 11, r = 9, a1 = Math.PI * (.25 - 1.5 * k2), ex = cx + r * Math.cos(a1), ey = cy + r * Math.sin(a1), dx = Math.sin(a1), dy = -Math.cos(a1);
-        ctx.strokeStyle = ctx.fillStyle = C.q; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * .25, a1, true); ctx.stroke();
-        if (k2 > .95) { ctx.beginPath(); ctx.moveTo(ex + dx * 7, ey + dy * 7); ctx.lineTo(ex - dy * 4.5, ey + dx * 4.5); ctx.lineTo(ex + dy * 4.5, ey - dx * 4.5); ctx.fill(); }
-      }
-      text('“cat” cannot read “mat”', g.kx, y1, INK.T.num, C.mute, { align: 'left', weight: 700, alpha: lin(t, .3, .45) });
-      text('“mat” reads itself and “cat”', g.kx, y2, INK.T.num, C.q, { align: 'left', weight: 700, alpha: lin(t, .75, .9) });
-      text('k', g.kx - 10, y3, INK.T.label, C.k, { align: 'right', weight: 700, sub: 'cat' });
-      text('stays ' + nums(K[1]), g.kx, y3, INK.T.num, C.k, { align: 'left', weight: 700 });
-    }
-    toyLabel(ctx, DPR, texts);
-  },
-  cache(b, t) {
-    const rows = [0, 1, 2, 3, 4].map(() => ({ a: 1 }));
-    if (b >= 1) rows[5] = { a: b === 1 ? INK.ease(lin(t, .1, .3)) : 1, on: true, glow: b === 1 ? clamp(1 - Math.abs(t - .3) * 4) : 0 };
-    const cacheA = b === 0 ? INK.ease(lin(t, .1, .45)) : 1, cacheRows = b === 0 ? 5 : b === 1 ? 5 + INK.ease(lin(t, .35, .6)) : 6;
-    const right = b === 1 ? [, , , , , ['new ×1', C.q, lin(t, .3, .45)]] : [];
-    const g = shelf({ rows, right, cache: cacheA, cacheRows, q: b === 0 ? 0 : b === 1 ? INK.ease(lin(t, .15, .35)) : 1 });
-    const h = g.h, yq = g.qy + h / 2;
-    title(g, 'one layer', cacheA);
-    if (b < 2) {
-      INK.label(ctx, 'KV cache', 'stored', g.rx, g.top + 12, C.fg, { align: 'left', alpha: cacheA });
-      if (b === 1) text('not stored', g.rx, yq, INK.T.label, C.q, { align: 'left', weight: 700, alpha: lin(t, .45, .6) });
-    } else if (b === 2) { // the query glides past every stored key and leaves a score at each one
-      const j = lin(t, .05, .8) * N;
-      colHead(g, 'score');
-      for (let i = 0; i < N; i++) { const w = INK.ease(clamp(j - i)); if (w > 0) text(fmt(SC[i]), g.rx, g.yc(i), INK.T.label, C.w, { align: 'left', weight: 700, alpha: w }); }
-      const y = g.y(0) + clamp(j - .5, 0, N - 1) * g.rowH;
-      ctx.globalAlpha = 1 - lin(t, .85, .95); ctx.strokeStyle = C.q; ctx.lineWidth = 2; INK.rr(ctx, g.kx - 4, y + 1, 3 * g.cw + 8, g.rowH - 2, 9); ctx.stroke(); ctx.globalAlpha = 1;
-      text('read: all 6', g.rx, yq, INK.T.label, C.q, { align: 'left', weight: 700, alpha: lin(t, .8, .9) });
-    } else { // scores fade out, weights fade in; weights × values, summed down a bus into one output z below the shelf
-      const wmax = Math.max(...A), bw = g.rightW - 46, mo = INK.ease(lin(t, .18, .32)), mo0 = 1 - lin(t, .04, .16), m = INK.ease(lin(t, .4, .65)), xb = g.vx + 3 * g.cw + 6;
-      colHead(g, 'score', mo0); if (PSUM === 100 || !colHead(g, 'weight, rounded', mo)) colHead(g, PSUM === 100 ? 'weight' : 'weight ≈', mo); // the rounded percentages add to 99%
-      for (let i = 0; i < N; i++) {
-        const y = g.yc(i), bl = Math.max(2, bw * A[i] / wmax);
-        text(fmt(SC[i]), g.rx, y, INK.T.label, C.w, { align: 'left', weight: 700, alpha: mo0 });
-        INK.bar(ctx, g.rx, y, bl * mo, C.w, { h: Math.min(26, h - 8), alpha: mo });
-        text(pct(A[i]), g.rx + bl + 6, y, INK.T.num, C.w, { align: 'left', weight: 700, alpha: mo });
-        if (m > 0) { ctx.globalAlpha = m; ctx.fillStyle = C.w; ctx.fillRect(xb - 4, y - .5 - A[i] * 3, g.rx - xb + 4, 1 + A[i] * 6); }
-      }
-      ctx.globalAlpha = 1;
-      if (m > 0) {
-        ctx.globalAlpha = m; ctx.fillStyle = C.w; ctx.fillRect(xb - 1, g.yc(0), 2, (yq - g.yc(0)) * m); ctx.globalAlpha = 1;
-        const za = INK.ease(lin(t, .65, .78));
-        vecCells(g.vx, yq, OUT, g.cw, h, C.out, za);
-        text('z: not stored', g.rx, yq, INK.T.label, C.out, { align: 'left', weight: 700, alpha: za });
-        text('cache: z = ' + nums(OUT), g.x0, g.qy + h + 14, INK.T.num, C.out, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .78, .88)) });
-        text('no cache: z = ' + nums(OUT), g.x0, g.qy + h + 36, INK.T.num, C.mute, { align: 'left', weight: 700, alpha: INK.ease(lin(t, .88, .98)) });
-      }
-    }
-    toyLabel(ctx, DPR, texts);
-  },
-  work(b, t) {
-    // two staircases side by side: column = decode pass, cell = one token's k (violet) and v (orange) computed in that pass
-    const labW = 48, G = 28, top = 80, s = Math.min(40, (SW - 24 - labW - G) / 12, (SH - top - 104) / 6), gw = 6 * s;
-    const gx = (SW - labW - 2 * gw - G) / 2 + labW, gx2 = gx + gw + G, base = top + gw;
-    const fade = b >= 2 ? 1 - INK.ease(lin(t, .05, .3)) * (b === 2) : 1, hide = b >= 3;
-    const r2 = b === 1 ? INK.ease(lin(t, .05, .3)) : b === 2 ? 1 : 0, cut = b === 1 ? INK.ease(lin(t, .35, .7)) : b === 2 ? 1 : 0;
-    const cell = (x, y, a, grey) => {
-      const d = s - 4; ctx.globalAlpha = a * (grey ? .15 : 1);
-      INK.rr(ctx, x, y, d / 2, d, 4); ctx.fillStyle = C.k; ctx.fill(); INK.rr(ctx, x + d / 2, y, d / 2, d, 4); ctx.fillStyle = C.v; ctx.fill();
-      if (grey) { ctx.globalAlpha = a * grey; INK.rr(ctx, x, y, d, d, 4); ctx.strokeStyle = C.mute; ctx.lineWidth = 1.5; ctx.stroke(); }
-      ctx.globalAlpha = 1;
-    };
-    if (!hide && fade > .02) {
-      text('pass', gx - 10, top - 14, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: fade });
-      for (let i = 0; i < N; i++) text(TOK[i], gx - 10, top + (i + .5) * s, INK.T.sub, C.fg, { align: 'right', alpha: fade });
-      text('no cache', gx + gw / 2, top - 40, INK.T.label, C.fg, { weight: 700, alpha: fade });
-      text('KV cache', gx2 + gw / 2, top - 40, INK.T.label, C.fg, { weight: 700, alpha: fade * r2 });
-      const ca = b === 0 ? 0 : b === 1 ? INK.ease(lin(t, .7, .85)) : 1; // the cache side's counts appear once only the new rows are left
-      for (let c = 0; c < N; c++) {
-        const show = b === 0 ? INK.ease(lin(t, .05 + .13 * c, .17 + .13 * c)) : 1;
-        text(String(c + 1), gx + (c + .5) * s, top - 14, INK.T.sub, C.mute, { alpha: fade });
-        text(String(c + 1), gx2 + (c + .5) * s, top - 14, INK.T.sub, C.mute, { alpha: fade * r2 });
-        for (let i = 0; i <= c; i++) {
-          cell(gx + c * s + 2, top + i * s + 2, fade * show, 0);
-          if (r2 > 0) cell(gx2 + c * s + 2, top + i * s + 2, fade * r2, i < c ? cut : 0);
-        }
-        text(String(c + 1), gx + (c + .5) * s, base + 18, INK.T.num, C.fg, { weight: 700, alpha: fade * show });
-        text('1', gx2 + (c + .5) * s, base + 18, INK.T.num, C.fg, { weight: 700, alpha: fade * ca });
-      }
-      text('= ' + tri(N), gx + gw / 2, base + 42, INK.T.label, C.fg, { weight: 700, alpha: fade * (b === 0 ? INK.ease(lin(t, .85, .95)) : 1) });
-      text('= ' + N, gx2 + gw / 2, base + 42, INK.T.label, C.fg, { weight: 700, alpha: fade * ca });
-      const ly = base + 66, lx = SW / 2 - tw('one token’s k, v row, one layer', 14, 500) / 2 + s / 2;
-      cell(lx - s - 2, ly - s / 2 + 2, fade, 0);
-      text('one token’s k, v row, one layer', lx, ly, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: fade });
-      text('grey: reused from the cache', SW / 2, ly + 22, INK.T.sub, C.mute, { weight: 500, alpha: fade * cut });
-    }
-    if (b >= 2) { // real scale, 1,000 tokens: rows computed (b 2), then rows read (b 3); bars drawn to scale
-      const a = b === 2 ? INK.ease(lin(t, .3, .55)) : 1, x = 24, w = SW - 48, y1 = Math.max(110, SH * .3), y2 = Math.max(178, SH * .52), y3 = SH * .8;
-      const full = w * (b === 2 ? INK.ease(lin(t, .35, .8)) : 1), r = b === 3 ? INK.ease(lin(t, .1, .6)) : 0;
-      text(b === 2 ? 'k, v rows computed · not total time' : 'computed shrinks · reads do not', 24, 40, INK.T.title, C.fg, { align: 'left', weight: 700, alpha: a });
-      text('one layer · toy run (6 tokens): 21 vs 6 rows', 24, 62, INK.T.sub, C.mute, { weight: 500, alpha: a });
-      text('no cache', x, y1 - 28, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: a }); text(int(tri(1000)) + ' rows', x + w, y1 - 28, INK.T.label, C.fg, { align: 'right', weight: 700, alpha: a });
-      INK.bar(ctx, x, y1, full, C.fg, { alpha: a * .85 });
-      text('KV cache', x, y2 - 28, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: a }); text('1,000 rows', x + w, y2 - 28, INK.T.label, C.fg, { align: 'right', weight: 700, alpha: a });
-      ctx.globalAlpha = a * .85; ctx.fillStyle = C.fg; ctx.fillRect(x, y2 - 13, full * 1000 / tri(1000), 26); // to scale: under two pixels
-      ctx.beginPath(); ctx.moveTo(x, y2 + 16); ctx.lineTo(x - 6, y2 + 26); ctx.lineTo(x + 6, y2 + 26); ctx.fill(); ctx.globalAlpha = 1;
-      text('≈ 0.2% of the top bar', x + 12, y2 + 26, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a });
-      if (b === 3) {
-        text('newest q reads k, v', x, y3 - 28, INK.T.label, C.q, { align: 'left', weight: 700, alpha: r }); text(int(tri(1000)) + ' rows', x + w, y3 - 28, INK.T.label, C.q, { align: 'right', weight: 700, alpha: r });
-        INK.bar(ctx, x, y3, w * r, C.q, { alpha: r });
-        text('same with or without cache · not memory traffic', x, y3 + 26, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: r });
-      }
-      text('1,000 tokens, one per pass · bars to scale', SW / 2, SH - 18, INK.T.sub, C.mute, { weight: 500, alpha: a });
-    }
-    toyLabel(ctx, DPR, texts);
-  },
-  memory(b, t) {
-    // the wall: x = tokens (to scale, up to GPT-2's 1,024), y = 12 layers, each a k strip over a v strip
-    const labW = 70, x0 = labW, xEnd = SW - 20, T = b ? 84 : 64, Bt = SH - 46, sh = (Bt - T) / LAYERS;
-    const nTok = b === 0 ? 1 : b === 1 ? Math.round(lerp(1, 1000, INK.ease(lin(t, .1, .8)))) : len();
-    const col = 40, full = xEnd - x0, w = b === 0 ? col : Math.max(1, full * nTok / CTX);
-    const a0 = INK.ease(lin(t, .05, .3)), a = b === 0 ? a0 : 1;
-    for (let l = 0; l < LAYERS; l++) {
-      const y = T + l * sh; ctx.globalAlpha = a;
-      ctx.fillStyle = C.k; ctx.fillRect(x0, y + 1, w, sh / 2 - 1); ctx.fillStyle = C.v; ctx.fillRect(x0, y + sh / 2, w, sh / 2 - 1);
-    }
-    ctx.globalAlpha = 1;
-    text('layer 1', x0 - 10, T + sh / 2, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: a });
-    text('layer 12', x0 - 10, Bt - sh / 2, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: a });
-    if (b === 0) text('zoomed in: 1 token', x0, Bt + 22, INK.T.sub, C.mute, { align: 'left', weight: 500, alpha: a });
-    else { // axis, and the k / v colour key kept in the wide view
-      ctx.globalAlpha = .4; ctx.fillStyle = C.fg; ctx.fillRect(x0, Bt + 6, full, 1); ctx.fillRect(xEnd - 1, Bt + 2, 1, 9); ctx.globalAlpha = 1;
-      const kw = text('k keys', x0, Bt + 22, INK.T.sub, C.k, { align: 'left', weight: 700 });
-      text('v values', x0 + kw + 14, Bt + 22, INK.T.sub, C.v, { align: 'left', weight: 700 });
-      text('1,024 tokens max', xEnd, Bt + 22, INK.T.sub, C.mute, { align: 'right', weight: 500 });
-    }
-    if (b === 0) { // what one column holds
-      const la = INK.ease(lin(t, .35, .6)), lx = x0 + col + 12;
-      const ko = { align: 'left', weight: 700, alpha: la };
-      text('k: 12 heads × 64 = 768 numbers', lx, T + sh / 4, INK.T.sub, C.k, ko) || text('k: 12 heads × 64 = 768', lx, T + sh / 4, INK.T.sub, C.k, ko);
-      text('v: 768 numbers', lx, Bt - sh / 4, INK.T.sub, C.v, { align: 'left', weight: 700, alpha: la });
-      ctx.globalAlpha = la; ctx.strokeStyle = C.fg; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, T - 2, col + 6, sh + 3); ctx.globalAlpha = 1; // one layer = one k, v row
-      text('1 layer: 1 k, v row', lx, T + sh * 2.2, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: la });
-      text(`= ${int(PER_TOK / LAYERS)} bytes (fp16)`, lx, T + sh * 2.2 + 24, INK.T.label, C.fg, { align: 'left', weight: 700, alpha: la });
-      text('× 12 layers', lx, (T + Bt) / 2 + 30, INK.T.label, C.fg, { align: 'left', weight: 650, alpha: la });
-    }
-    // the size label: a number never changes while the wall grows, so it fades out, and the end size fades in after
-    const la = b === 0 ? INK.ease(lin(t, .15, .35)) : b === 1 ? (t < .1 ? 1 - lin(t, .02, .07) : INK.ease(lin(t, .82, .9))) : 1;
-    const lab = `${int(nTok)} token${nTok > 1 ? 's' : ''} ≈ ${size(PER_TOK * nTok)}`, lw = tw(lab, INK.T.title, 700), lx = Math.max(x0 + lw, Math.min(xEnd, x0 + w));
-    text(lab, lx, T - (b ? 40 : 22), INK.T.title, C.fg, { align: 'right', weight: 700, alpha: la });
-    if (b) text(`${int(nTok)} × ${size(PER_TOK)} per token`, lx, T - 16, INK.T.sub, C.mute, { align: 'right', weight: 500, alpha: la });
-    text('GPT-2 small · fp16 · 1 sequence', 8, 16, INK.T.sub, C.mute, { align: 'left', weight: 500 });
-    toyLabel(ctx, DPR, texts, 'real numbers');
-  },
-  takeaways() {},
+function projectionMeaning(t){
+ const cx=SW/2,inputX=SW*.2,matrixX=SW*.53,outX=SW*.82,cy=SH*.48;
+ label('WHAT COUNTS AS ONE VECTOR PROJECTION?',cx,25,C.fg,16);
+ label('One token’s vector × one learned matrix = one new vector',cx,56);
+ card(inputX-79,cy-28,158,56,C.fg);label('Token vector x',inputX,cy,C.fg,17);
+ const branches=[['Q','query',C.q],['K','key',C.k],['V','value',C.v]];
+ branches.forEach(([name,meaning,col],i)=>{
+  const yy=cy+(i-1)*88,a=INK.ease(lin(t,.06+i*.16,.35+i*.16));
+  INK.wire(ctx,inputX+83,cy,matrixX-73,yy,{color:col,alpha:a*.65});
+  card(matrixX-69,yy-25,138,50,col,.3+.7*a);
+  INK.text(ctx,'× W',matrixX,yy,19,col,{sub:name,alpha:a,weight:700});
+  INK.wire(ctx,matrixX+74,yy,outX-51,yy,{color:col,alpha:a*.65});
+  card(outX-46,yy-22,92,44,col,.3+.7*a);label(name+' · '+meaning,outX,yy,col,15,a);
+ });
+ label('1 token × 3 learned transforms = 3 vector projections per layer',cx,SH-67,C.fg,16);
+ label('Q, K and V include all heads here. “3” counts vectors, not their components.',cx,SH-39);
+ label('These are mathematical operations; software may fuse them into one call.',cx,SH-15);
+}
+const DRAW={
+ overview(b,t){
+  label(b?'DECODE · PROCESS THE NEW TOKEN':'PREFILL · PROCESS THE PROMPT',SW/2,25,C.fg,16);
+  const words=b?['mat']:TOK.slice(0,5),yy=SH*.24;
+  words.forEach((word,i)=>INK.chip(ctx,word,SW/2+(i-(words.length-1)/2)*90,yy,{w:76,on:b===1,color:C.q}));
+  const xs=[SW*.23,SW*.5,SW*.77],cy=SH*.54;
+  xs.forEach((x,i)=>{const a=INK.ease(lin(t,.08+i*.2,.35+i*.2));card(x-78,cy-34,156,68,C.q,.4+.6*a);label('Layer '+(i+1),x,cy-9,C.fg,16);label('Attention + FFN',x,cy+15);if(i<2)INK.wire(ctx,x+83,cy,xs[i+1]-83,cy,{color:C.q,alpha:a*.8});if(b){card(x-65,cy+53,130,30,C.k,.3+.7*a);label('Read / append KV',x,cy+68,C.k);}});
+  label('3 layers illustrated · cache is separate in every layer',SW/2,cy+(b?115:80));
+  label(b?'Final output predicts the token AFTER “mat”':'Final “the” predicts “mat”',SW/2,SH-24,C.out,16);
+ },
+ recompute(b,t){
+  label(b?'SIX TOKENS PROCESSED AGAIN':'FIVE PROMPT TOKENS ALREADY PROCESSED',SW/2,26,C.fg,16);
+  const xs=wordRow(SH*.28,b===1),cy=SH*.52;
+  xs.forEach((x,i)=>{if(i===5&&!b)return;const a=INK.ease(lin(t,.08+i*.08,.35+i*.08));card(x-37,cy-25,74,50,i===5?C.q:C.fg,.25+.75*a);label('Q / K / V',x,cy,i===5?C.q:C.fg);label(i===5?'new work':b?'recomputed':'computed',x,cy+55,i===5?C.q:C.mute);});
+  label(b?'Five old token states repeat their work. Only “mat” is new.':'Prefill uses the final position to predict the next token.',SW/2,SH*.84,C.fg);
+ },
+ unchanged(b,t){
+  label('THE CAUSAL MASK MAKES REUSE POSSIBLE',SW/2,26,C.fg,16);
+  const xs=wordRow(SH*.28,true),yy=SH*.59;
+  for(let i=0;i<=1;i++){const a=INK.ease(lin(t,.08+i*.2,.4+i*.2));INK.wire(ctx,xs[i],SH*.28+24,SW*.36,yy-25,{color:C.w,alpha:a*.75});}
+  card(SW*.36-91,yy-23,182,46,C.q);label('“cat” stays unchanged',SW*.36,yy,C.q);
+  card(SW*.79-67,yy-23,134,46,C.mute);label('“mat” is later',SW*.79,yy,C.mute);
+  label('× No future information can flow back into “cat”',SW/2,yy+68,C.fg);
+  if(b)label('Same prefix + same positions = same old K/V in every layer',SW/2,SH-25,C.k);
+ },
+ cache:cacheShelf,
+ work(b,t){
+  label('ONE DECODE PASS · FIVE OLD TOKENS + NEW “MAT”',SW/2,27,C.fg,16);
+  const x=SW*.18,w=SW*.64,top=SH*.29;
+  TOK.forEach((word,i)=>label(word,x+(i+.5)*w/6-4,top-54,i===5?C.q:C.fg));
+  ['Without cache','With KV cache'].forEach((name,row)=>{const y=top+row*105;label(name,x,y-25,C.fg,16);for(let i=0;i<6;i++){const xx=x+i*w/6,a=INK.ease(lin(t,.08+i*.08,.35+i*.08)),fresh=i===5;card(xx,y,w/6-8,41,row===0||fresh?C.q:C.mute,.25+.75*a);label(row===0||fresh?'compute':'reuse',xx+(w/6-8)/2,y+20,row===0||fresh?C.q:C.mute);}});
+  label(b?'Both methods still READ all six K/V pairs for the newest query.':'Six token states recomputed versus one new token state per layer.',SW/2,SH-42,b?C.w:C.fg);
+  if(b)label('Less recomputation does not mean constant-time attention.',SW/2,SH-17);
+ },
+ memory(b,t){
+  if(b===1){projectionMeaning(t);return;}
+  const n=len(),bytes=n*PER_TOK,cx=SW/2,left=SW*.48,right=SW*.81;
+  label(int(n)+' CONTEXT TOKENS · '+int(n-1)+' OLD + 1 NEW',cx,24,C.fg,16);
+  label('Full-prefix baseline vs. cache · GPT-2 small · 16-bit · one sequence',cx,52);
+  const headerY=88,top=119,rowH=Math.min(58,(SH-192)/3);
+  card(left-99,headerY-18,198,33,C.mute);label('Without KV cache',left,headerY,C.fg,15);
+  card(right-99,headerY-18,198,33,C.q);label('With KV cache',right,headerY,C.q,15);
+  let rows;
+  if(b===0){
+    rows=[['K/V kept after this pass','0 bytes',size(bytes),C.k],['Token states computed|per layer',int(n),'1 new token',C.q],['Old K/V pairs reused|per layer','0',int(n-1),C.v]];
+  }else{
+    rows=[['Q/K/V vector projections|3 per token, per layer',int(n)+' × 3 = '+int(3*n),'1 × 3 = 3',C.q],['FFN evaluations|per layer',int(n),'1',C.q],['Newest query’s key matches|per head',int(n),int(n),C.w]];
+  }
+  rows.forEach(([name,noCache,cached,col],i)=>{
+    const yy=top+i*rowH,a=INK.ease(lin(t,.05+i*.12,.35+i*.12));
+    name.split('|').forEach((part,j)=>text(part,SW*.31,yy+rowH*.5+(name.includes('|')?(j===0?-7:12):0),14,C.mute,{align:'right',weight:j===0?600:500}));
+    label(noCache,left,yy+rowH*.5,C.fg,b>0&&i===0?16:19,a);label(cached,right,yy+rowH*.5,col,b>0&&i===0?16:19,a);
+    ctx.strokeStyle=INK.rgba(C.fg,.09);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(22,yy+rowH);ctx.lineTo(SW-22,yy+rowH);ctx.stroke();
+  });
+  const foot=top+3*rowH+25;
+  if(b===0){
+    label('Trade '+size(bytes)+' of saved K/V for '+int(n)+'× fewer token-state updates.',cx,foot,C.fg,15);
+    label('0 bytes means no persistent KV cache, not zero total memory.',cx,foot+27);
+    label('Model parameters and temporary working memory are separate.',cx,foot+49);
+  }else{
+    label(int(n)+'× fewer Q/K/V projections and FFN evaluations in this pass.',cx,foot,C.q,15);
+    label('This is a work count, not a '+int(n)+'× runtime speedup.',cx,foot+27,C.fg);
+    label('Actual latency depends on hardware, model, batch size and cache reads.',cx,foot+49);
+  }
+ },
+ takeaways(){}
 };
 
 // ---------- state and timeline (controls spec): a beat plays once, then holds; Replay replays it; Next finishes it, then moves on ----------
@@ -382,11 +277,13 @@ function render() {
 function setCaption() {
   const s = STEPS[step], bt = s.beats[beat], take = s.id === 'takeaways';
   $('stepname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
-  $('say').innerHTML = bt.say(); linkTopics($('cap'));
+  $('say').innerHTML = s.id === 'memory' && beat !== 1 ? (beat === 0
+    ? `For <b>${int(len())} context tokens</b>, the cache keeps <b>${size(PER_TOK*len())}</b> of K/V across 12 layers. Each layer computes <b>1 new token state instead of ${int(len())}</b>. This trades extra storage for less repeated work.`
+    : `Count <b>three vector projections per processed token, per layer</b>. Without cache: <b>${int(len())} tokens × 3 = ${int(3*len())}</b>. With cache: <b>1 new token × 3 = 3</b>. These counts cover all heads together; they are not vector sizes or runtime measurements.`) : bt.say(); linkTopics($('cap'));
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = take; // shell.js nextKinds labels Next / Next step and shows "Next lesson" at the end
   setMid($('play'), still() ? 'static' : playing ? 'playing' : p >= 1 ? 'done' : 'paused'); // shell.js: one label per state in every lesson
-  $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take;
+  $('try').hidden = !tryOn(); $('take').hidden = !take; cv.style.visibility = take ? 'hidden' : ''; $('cap').hidden = take; $('cap').classList.toggle('gone', take);
 }
 function go(st, b = 0, q = 0) {
   const changed = st !== step; step = clamp(st, 0, STEPS.length - 1); beat = clamp(b, 0, beats().length - 1); p = still() ? 1 : q;
@@ -422,43 +319,41 @@ const chips = STEPS.map((s, k) => { const li = document.createElement('li'), b =
 $('back').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 $('play').onclick = togglePlay;
-$('len').oninput = () => { render(); };
+$('len').oninput = () => { $('len-value').textContent = int(len()); setCaption(); render(); };
 addEventListener('keydown', e => {
   if (e.target === $('len')) return;
   if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
-  else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  else if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); togglePlay(); }
 });
 { const ch = typeof chapterOf === 'function' && chapterOf('kv-cache'); if (ch) $('chap').textContent = ch.title; }
 
-// ---------- takeaways and the next topic ----------
-$('ideas').innerHTML = IDEAS.map(s => `<li><span>${s}</span></li>`).join('');
-// recap picture: the shelf once more. 5 stored rows reused, the new row computed, the new query reads all 6 (logical px, scale 1)
-function shelfFig() {
-  const c = $('shelf'), g = c.getContext('2d'), dpr = devicePixelRatio || 1, w = 352, rh = innerHeight < 800 ? 19 : 22, top = 34, h = top + 7 * rh + 14, cw = 22;
-  c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const kx = 58, vx = kx + 3 * cw + 8, rx = vx + 3 * cw + 28, yc = i => top + (i + .5) * rh, qy = top + 6 * rh + 14;
-  const T = (s, x, y, col, o = {}) => INK.text(g, s, x, y, 14, col, { weight: 600, ...o });
-  T('k', kx + 1.5 * cw, 14, C.k, { weight: 700 }); T('v', vx + 1.5 * cw, 14, C.v, { weight: 700 });
-  INK.rr(g, kx - 5, top - 2, vx + 3 * cw - kx + 10, 6 * rh + 4, 8); g.fillStyle = '#ffffff0a'; g.fill(); g.strokeStyle = INK.rgba(C.fg, .6); g.lineWidth = 1.5; g.stroke();
-  for (let i = 0; i < N; i++) {
-    const on = i === N - 1;
-    T(TOK[i], kx - 10, yc(i), on ? C.q : C.fg, { align: 'right' });
-    [[kx, K[i], C.k], [vx, V[i], C.v]].forEach(([x, v, col]) => v.forEach((val, j) => INK.cell(g, x + j * cw, yc(i) - rh / 2 + 1, cw, rh - 2, val, { outline: col, vmax: VMAX })));
-  }
-  g.strokeStyle = C.mute; g.lineWidth = 1.5; g.beginPath(); g.moveTo(rx - 13, top + 3); g.lineTo(rx - 8, top + 3); g.lineTo(rx - 8, top + 5 * rh - 3); g.lineTo(rx - 13, top + 5 * rh - 3); g.stroke(); // ] the 5 stored rows
-  T('stored: reused', rx, yc(2), C.fg, { align: 'left' });
-  T('new: computed', rx, yc(5), C.q, { align: 'left', weight: 700 });
-  T('q', kx - 10, qy, C.q, { align: 'right', weight: 700, sub: 'mat' });
-  Q[N - 1].forEach((val, j) => INK.cell(g, kx + j * cw, qy - rh / 2 + 1, cw, rh - 2, val, { outline: C.q, vmax: VMAX }));
-  INK.wire(g, vx + 3 * cw + 10, qy, vx + 3 * cw + 10, top + 4, { color: C.q, alpha: .9 });
-  T('reads all 6 rows', rx, qy, C.q, { align: 'left', weight: 700 });
+// Shared conceptual quiz behavior.
+function setQuizFeedback(node, text) {
+  node.replaceChildren(...text.split('**').map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const strong = document.createElement('strong'); strong.textContent = part; return strong;
+  }));
 }
-shelfFig(); addEventListener('resize', shelfFig);
+const solvedQuestions = new Set();
+document.querySelectorAll('[data-level]').forEach(button => button.onclick = () => {
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  document.querySelectorAll('[data-question]').forEach(q => q.hidden = q.dataset.question !== button.dataset.level);
+});
+document.querySelectorAll('[data-question]').forEach(q => {
+  const buttons = [...q.querySelectorAll('button')], feedback = q.querySelector('.fb');
+  buttons.forEach(button => button.onclick = () => {
+    const ok = button.hasAttribute('data-ok');
+    buttons.forEach(b => { b.className = ''; b.setAttribute('aria-pressed', b === button); });
+    button.className = ok ? 'right' : 'wrong'; feedback.className = 'fb ' + button.className; setQuizFeedback(feedback, button.dataset.why);
+    if (ok) solvedQuestions.add(q.dataset.question);
+    $('quizstatus').textContent = `${solvedQuestions.size} of 3 solved`;
+  });
+});
 {
-  const { prev, next, upcoming } = topicNeighbors('kv-cache'), a = (href, txt) => `<a href="${href}">${txt}</a>`;
-  $('tnav').innerHTML = [!next && upcoming && `<span>Up next: ${upcoming.title} (coming later)</span>`, // the next lesson is the thumb bar's main button
-    prev && a(topicUrl(prev), `← ${prev.title}`)].filter(Boolean).join('');
-  linkTopics($('take'));
+  const { prev, next } = topicNeighbors('kv-cache');
+  [prev && [prev, 'Previous: '], next && [next, 'Next lesson: ']].filter(Boolean).forEach(([topic, prefix]) => {
+    const a = document.createElement('a'); a.href = topicUrl(topic); a.textContent = prefix + topic.title; if (topic === next) a.className = 'recap-next'; $('tnav').append(a);
+  });
 }
 
 // ---------- test hook ----------

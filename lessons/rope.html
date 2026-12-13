@@ -11,15 +11,15 @@
 <script src="../draw.js"></script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
-body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#ececec}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;font-family:var(--font);color:var(--fg)}
 #probe{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none}
 #app{position:absolute;left:0;top:0;transform-origin:0 0;background:#0b0d10;overflow:hidden}
 a{color:inherit}
 .zone{position:absolute;box-sizing:border-box}
 #stage{display:block;touch-action:none}
-.qz{margin:0 0 12px}
-.qz>span{display:flex;gap:8px;flex-wrap:wrap;margin:0;font-weight:500}
-.qz b{display:block;flex-basis:100%;color:var(--fg2);font-weight:600;min-height:1.4em}
+#qz{margin:0 0 12px}
+#qz>span{display:flex;gap:8px;flex-wrap:wrap;margin:0;font-weight:500}
+#qz b{display:block;flex-basis:100%;color:var(--fg2);font-weight:600;min-height:1.4em}
 #try{display:flex;flex-direction:column;gap:4px;font:600 15px/1 system-ui,sans-serif;color:#9aa3ad}
 #try[hidden],#try label[hidden]{display:none}
 #try label{display:flex;align-items:center;gap:10px;height:44px;flex:1 1 0}
@@ -41,19 +41,42 @@ a{color:inherit}
 .nw{white-space:nowrap}
 .unr{color:#8a929c;font-weight:400;font-size:14px}
 #cap sup,#cap sub{font-size:14px}
+
+#recap{overflow:auto;touch-action:pan-y;user-select:text}
+#recap:focus{outline:none}
+.desk #try{padding:4px 20px}
+.desk #qz{font-size:14px;flex-wrap:wrap}
+.desk #qz span{justify-content:center}
+.desk #qz button{font-size:14px;padding:8px 12px}
+.desk #qz b{font-size:14px;text-align:center}
+
+.rope-math{font-family:"Cambria Math","STIX Two Math",serif;font-size:1.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cap var{font-family:"Cambria Math","STIX Two Math",serif;font-weight:700}
+.math-base{color:var(--c-k)}
+.math-width{color:var(--c-v)}
+.math-speed{color:var(--c-slot)}
 </style>
 </head>
-<body class="shell">
+<body class="shell lesson-refresh">
 <div id="probe"></div>
 <div id="app">
-  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>RoPE</h1></span><span class="sp"></span><a id="where" href="../map.html#step-2" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
+  <header id="top" class="zone"><span class="trail" id="trail"><a class="home" href="../index.html">Home</a><span class="crumb" id="crumb">› <span id="chap"></span> ›</span><h1>RoPE</h1></span><span class="sp"></span><a id="where" href="../map.html#step-vectors" title="Where this sits in the model" aria-label="Where this sits in the model"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a5 5 0 0 0-5 5c0 4 5 9 5 9s5-5 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg></a><a id="close" href="../index.html" aria-label="Close, back to home">✕</a></header>
   <ol id="chips" class="zone" aria-label="Lesson steps"></ol>
   <canvas id="stage" class="zone" aria-label="Arrows that rotate with position. Swipe for next or previous beat."></canvas>
-  <section id="recap" class="zone take" aria-label="Takeaways" hidden></section>
+  <section id="recap" class="zone lesson-recap" aria-label="Takeaways" tabindex="-1" hidden><div class="twrap">
+    <header class="thead"><span class="eyebrow">Step 6 / 6 · Takeaways</span><h2>Position becomes a rotation.</h2><p>Rotate <strong>queries and keys</strong> so attention can use <strong>relative distance</strong>.</p></header>
+    <div class="recap" aria-label="Three ideas to remember">
+      <article class="idea"><small>01 · ROTATE</small><h3>Turn query and key pairs.</h3><p><span class="recap-line">RoPE rotates <strong>pairs of components</strong> by position, inside attention.</span><span class="recap-line"><mark>Values are not rotated.</mark> Each pair keeps its length.</span></p></article>
+      <article class="idea"><small>02 · COMPARE</small><h3>The relative gap matters.</h3><p><span class="recap-line">For <strong>fixed unrotated queries and keys</strong>, position affects their score through the gap.</span><span class="recap-line">Shift both equally: <mark>same pair score</mark>.</span></p></article>
+      <article class="idea"><small>03 · COMBINE</small><h3>Use several rotation speeds.</h3><p><span class="recap-line">The model’s configuration sets <strong>different angles per position</strong> for the pairs.</span><span class="recap-line">Their dot products add together, giving attention <strong>several distance signals</strong>.</span></p></article>
+    </div>
+    <section class="quizbox" aria-labelledby="quiz-title"><div class="quizintro"><h3 id="quiz-title">Make it stick.</h3><p><strong>Three questions.</strong> Test your understanding. No calculations.</p><span class="quizstatus" id="quizstatus" aria-live="polite">0 of 3 solved</span></div><div class="quizbody"><div class="levels" role="group" aria-label="Quiz topics"><button data-level="0" aria-pressed="true">Rotation</button><button data-level="1" aria-pressed="false">Distance</button><button data-level="2" aria-pressed="false">Speeds</button></div><div class="qz" data-question="0" role="group" aria-labelledby="question-0"><span id="question-0">Why does RoPE rotate <strong>queries and keys</strong> before their dot product?</span><button type="button" aria-pressed="false" data-ok data-why="Correct. **Queries and keys determine attention scores.** Their position-dependent rotations introduce relative distance into those scores.">Their <strong>relative rotation</strong> lets the score depend on the position gap.</button><button type="button" aria-pressed="false" data-why="**Rotation preserves length.** It changes orientation, not the length of a pair.">It makes each pair longer at <strong>later positions</strong>.</button><button type="button" aria-pressed="false" data-why="**RoPE does not hide future tokens.** Causal attention still needs a mask.">It replaces the <strong>causal mask</strong>.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="1" role="group" aria-labelledby="question-1" hidden><span id="question-1">Keep the unrotated query/key pairs fixed. Move both tokens <strong>five positions later</strong>. What stays unchanged?</span><button type="button" aria-pressed="false" data-why="Each rotation angle changes. **The relative angle stays the same.**">Each token’s <strong>rotation angle</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **Equal shifts preserve the gap.** The two arrows rotate together, preserving their dot product.">Their <strong>relative angle and pair dot product</strong>.</button><button type="button" aria-pressed="false" data-why="This property holds for **fixed unrotated query/key content**. Changing a real context can also change those vectors.">Every token representation in a <strong>real model</strong>.</button><span class="fb" aria-live="polite"></span></div><div class="qz" data-question="2" role="group" aria-labelledby="question-2" hidden><span id="question-2">Why use <strong>different rotation speeds</strong> across pairs?</span><button type="button" aria-pressed="false" data-why="**Several speeds provide more signals, not a uniqueness guarantee.** The score also depends on token content.">To guarantee a <strong>unique score for every distance</strong>.</button><button type="button" aria-pressed="false" data-why="**RoPE does not force nearest-token attention.** Content and learned projections still determine the scores.">To make attention always favor the <strong>nearest token</strong>.</button><button type="button" aria-pressed="false" data-ok data-why="Correct. **A single rotation can repeat.** Different speeds provide complementary distance signals when their pair scores are combined.">To give attention <strong>several position-dependent signals</strong>.</button><span class="fb" aria-live="polite"></span></div></div></section>
+    <footer class="nextbox"><p><strong>Keep following the learning path.</strong>Continue to the next lesson, or revisit multi-head attention.</p><nav class="nav" id="tnav" aria-label="Lesson navigation"></nav></footer>
+  </div></section>
   <section id="cap" class="zone">
     <div class="head"><span id="beatname"></span></div>
     <p class="say" id="say" aria-live="polite"></p>
-    <div class="qz" id="qz" hidden><span><button>each arrow</button><button>the score</button><button>both</button></span><b id="qa" aria-live="polite"></b></div>
+    <div class="qz" id="qz" hidden><span><button>Only the arrows turn</button><button>Only the score changes</button><button>Both change</button></span><b id="qa" aria-live="polite"></b></div>
     <div class="qz" id="rq" hidden></div>
     <div id="try" hidden><label><span id="try-l"></span><input type="range" id="rng"><output id="try-v"></output></label><label id="sl2"><span>“sat” in slot</span><input type="range" id="rng2" min="0" max="12" step="1"><output id="try-v2"></output></label></div>
   </section>
@@ -63,11 +86,12 @@ a{color:inherit}
 'use strict';
 // ---------- toy numbers ----------
 const C = INK.C; // colors and shapes: draw.js (STYLE.md)
-// Tour step 2: first 2 of the 4 numbers of "cat" and of position 1. Positions 0, 2, 3, 4 are toy arrows.
+// Independent illustrative vectors for the position lesson; not the tour's running token.
 const CAT = [0.4, -0.2], POS = [[-0.15, 0.25], [0.1, 0.3], [0.3, 0.2], [0.35, -0.1], [0.15, -0.35]];
 // Attention lesson: first 2 numbers of q for "the" (position 4) and of k for "sat" (position 2).
 const Q = [-0.94, 0.52], K = [-0.16, 0.98], M0 = 4, N0 = 2;
 const TH = [0, 1, 2, 3].map(i => 100 ** (-i / 4)); // per-pair speeds θᵢ = base^(−2i/d), toy d = 8, base 100 (Llama 2: base 10000, d = 128)
+const SPEED_Q = [...Q, 0.3, -0.4, 0.6, 0.8, -0.2, 0.5], SPEED_K = [...K, 0.5, 0.3, 0.8, -0.6, 0.1, 0.4]; // Eight-component illustrative vectors for the pair-speed example.
 const FAST = TH[0], SLOW = TH[2]; // 1 and 0.1 exactly
 
 // ---------- helpers ----------
@@ -167,175 +191,189 @@ function slots(x0, x1, y, p, a = 1) {
   text('word slot', x0 - 22, y - 30, 14, C.mute, { align: 'right', weight: 500, kind: 'axis', avoid: false, alpha: a });
   chip('cat', lerp(P(0), P(4), p / 4), y, C.q, a);
 }
-const SCENES = {
-  add(b, t) {
-    const [x, y, w, h] = MAIN, R = Math.min(w * .68, h * .64); plane(x + w * .2, y + h * .44, R, .8);
-    const p = b === 2 ? NUM.p : 1, pv = b === 2 ? posAt(p) : POS[1], g0 = b === 0 ? ease(lin(t, .05, .3)) : 1;
-    const gp = b === 1 ? ease(lin(t, .05, .35)) : b > 1 ? 1 : 0, gx = b === 1 ? ease(lin(t, .4, .7)) : b > 1 ? 1 : 0;
-    slots(x + w * .5, x + w - 22, y + 36, p);
-    const cat = CAT.map(v => v * g0), tip = add(CAT, pv.map(v => v * gp)), res = add(CAT, pv);
-    const dots = b === 2 ? POS.map(P => add(CAT, P)) : [];
-    dots.forEach(r => { ctx.globalAlpha = .45; ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(X(r), Y(r), 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; });
-    if (gx > 0) warrow([0, 0], res.map(v => v * gx), C.fg, gx);
-    warrow([0, 0], cat, C.q);
-    if (gp > 0) warrow(CAT, tip, C.slot);
-    tag(`cat (${fmt(CAT[0])}, ${fmt(CAT[1])})`, X(CAT), Y(CAT), ...[CAT[0], -CAT[1]], 16, C.q, { alpha: g0 });
-    if (gp > .3) { const m = add(CAT, pv.map(v => v / 2)), i = Math.round(p), o = { alpha: 1 - 4 * Math.abs(p - i), soft: true };
-      tag(`+ slot ${i} (${fmt(POS[i][0])}, ${fmt(POS[i][1])})`, X(m), Y(m), pv[1], pv[0], 16, C.slot, o) || tag('+ slot ' + i, X(m), Y(m), pv[1], pv[0], 16, C.slot, { ...o, soft: false }); }
-    if (gx > .5) b === 1 && tag(`sum (${fmt(res[0])}, ${fmt(res[1])})`, X(res), Y(res), res[0], -res[1], 16, C.fg, { weight: 700, soft: true }) || tag('sum', X(res), Y(res), res[0], -res[1], 16, C.fg, { weight: 700 });
-    dots.forEach((r, i) => i === Math.round(p) || tag('slot ' + i, X(r), Y(r), 1, 0, 14, C.mute, { weight: 500 }));
-    // axis names last: on a small phone they give way to the labels above
-    text('1st number', Pl.cx + R * .95, Pl.cy + 14, 14, C.mute, { align: 'right', weight: 500, kind: 'axis' }); text('2nd number', Pl.cx + 8, y + 76, 14, C.mute, { align: 'left', weight: 500, kind: 'axis' });
-    NUM.res = res;
-  },
-  rotate(b, t) {
-    if (b === 0) return strip(t);
-    const [x, y, w, h] = MAIN, R = Math.min(w, h) * .38, m = NUM.m, g0 = b === 1 ? ease(lin(t, .05, .45)) : 1;
-    plane(x + w / 2, y + h / 2, R, 1.25);
-    const qr = rot(Q, m * TH[0]), a0 = Math.atan2(Q[1], Q[0]); NUM.qr = qr;
-    if (b === 3) circle(Pl.cx, Pl.cy, len(Q) * Pl.k, C.fg, 1.5, .5 * ease(lin(t, .1, .5)), [5, 6]);
-    if (m > .02) { warrow([0, 0], Q, C.q, .28, false); arc(Pl.cx, Pl.cy, R * .3, a0, a0 + m * TH[0], C.slot, 2.5); }
-    // dashed drops to the axes: the arrow IS the pair of numbers
-    const v = qr.map(c => c * g0); line(X(v), Y(v), X(v), Pl.cy, C.q, 1.2, .55 * g0, [4, 4]); line(X(v), Y(v), Pl.cx, Y(v), C.q, 1.2, .55 * g0, [4, 4]);
-    warrow([0, 0], v, C.q);
-    // reserved slots: each number sits on its axis, on the side away from the arrow, so it is always shown
-    const no = { weight: 700, alpha: lin(g0, .6, 1) * NUM.calm, kind: 'num', avoid: false }, sx = v[1] >= 0 ? 1 : -1, sy = v[0] >= 0 ? 1 : -1, qs = rot(Q, Math.round(m) * TH[0]);
-    text(fmt(qs[0]), X(v), Pl.cy + 14 * sx, 15, C.q, no);
-    text(fmt(qs[1]), Pl.cx - 8 * sy, Y(v), 15, C.q, { ...no, align: sy > 0 ? 'right' : 'left' });
-    tag(m > .02 ? 'q′ after' : 'q', X(v), Y(v), v[0], -v[1], 16, C.q, { weight: 700, alpha: g0 });
-    if (m > .3) tag('before', X(Q), Y(Q), Q[0], -Q[1], 14, C.mute, { weight: 500, soft: true });
-    if (Math.round(m) > 0) { const am = a0 + m * TH[0] / 2, rr = R * .3 + 3; tag(`m = ${Math.round(m)}: ${deg(Math.round(m) * TH[0])}°`, Pl.cx + rr * Math.cos(am), Pl.cy - rr * Math.sin(am), Math.cos(am), -Math.sin(am), 16, C.slot, { weight: 700, alpha: NUM.calm }); }
-    if (b === 1) { text('1st number', Pl.cx + R * 1.12, Pl.cy + 14, 14, C.mute, { align: 'right', weight: 500, kind: 'axis' }); text('2nd number', Pl.cx + 8, Pl.cy - R * 1.12 + 6, 14, C.mute, { align: 'left', weight: 500, kind: 'axis' }); }
-    if (b === 3) tag(`length ${fmt(len(Q))}`, Pl.cx + len(Q) * Pl.k * .7071, Pl.cy + len(Q) * Pl.k * .7071, 1, 1, 15, C.fg, { alpha: ease(lin(t, .3, .6)) });
-  },
-  relative(b, t) {
-    const [x, y, w, h] = MAIN, rul = 64, R = Math.min(w - 100, h - rul) * .46, sh = NUM.s, dist = NUM.d, m = M0 + sh, n = m - dist;
-    const ca = b === 0 ? ease(lin(t, .05, .3)) : 1, a = b === 0 ? ease(lin(t, .4, .7)) : 1; // words first, arrows second
-    plane(x + w / 2, y + (h - rul) / 2, R, 1.1);
-    const qr = rot(Q, m * TH[0]), kr = rot(K, n * TH[0]), cm = b === 3 ? NUM.calm : 1; // only beat 4 changes the score while moving
-    const ms = M0 + Math.round(sh), ns = ms - Math.round(dist), qs = rot(Q, ms * TH[0]), ks = rot(K, ns * TH[0]), s0 = dot2(qs, ks);
-    Object.assign(NUM, { qr: qs, kr: ks, score: s0, m, n });
-    // before: the beat's starting arrows and words, faint, so the change stays visible
-    const m0 = b === 3 ? M0 + 3 : M0, n0 = b === 3 ? M0 + 1 : N0, moved = b > 1 && (m !== m0 || n !== n0);
-    if (moved) { warrow([0, 0], rot(Q, m0), C.q, .3, false); warrow([0, 0], rot(K, n0), C.k, .3, false); }
-    // the gap between the two arrows: all the score can see
-    const aq = Math.atan2(qr[1], qr[0]); let ak = Math.atan2(kr[1], kr[0]); while (ak - aq > Math.PI) ak -= 2 * Math.PI; while (aq - ak > Math.PI) ak += 2 * Math.PI;
-    arc(Pl.cx, Pl.cy, R * .32, aq, ak, C.fg, 2, .7 * a);
-    warrow([0, 0], kr, C.k, a); warrow([0, 0], qr, C.q, a);
-    tag('q′', X(qr), Y(qr), qr[0], -qr[1], 16, C.q, { weight: 700, alpha: a, sub: 'the' });
-    tag('k′', X(kr), Y(kr), kr[0], -kr[1], 16, C.k, { weight: 700, alpha: a, sub: 'sat' });
-    { const gq = Math.atan2(qs[1], qs[0]), gk = Math.atan2(ks[1], ks[0]); let g = Math.abs(gk - gq) % (2 * Math.PI); NUM.gap = Math.min(g, 2 * Math.PI - g) * 180 / Math.PI; }
-    const gm = (aq + ak) / 2, rr = R * .32; if (NUM.gap > 40) tag(`${Math.round(NUM.gap)}°`, Pl.cx + rr * Math.cos(gm), Pl.cy - rr * Math.sin(gm), Math.cos(gm), -Math.sin(gm), 15, C.fg, { alpha: a * cm, soft: true });
-    // the score, and the score before the move, in the free corners
-    const corners = [[x + 2, y + 10, 'left'], [x + w - 2, y + 10, 'right'], [x + 2, y + h - rul - 34, 'left'], [x + w - 2, y + h - rul - 34, 'right']];
-    const was = dot2(rot(Q, m0), rot(K, n0));
-    place('score ' + fmt(s0), corners, 16, C.w, { weight: 700, alpha: a * cm, kind: 'score' });
-    place('one raw pair dot product', corners.map(([cx, cy, al]) => [cx, cy + 22, al]), 14, C.mute, { weight: 500, alpha: a, kind: 'score' });
-    if (b > 1) place('before ' + fmt(was), corners.map(([cx, cy, al]) => [cx, cy + 44, al]), 15, C.mute, { weight: 600, kind: 'score' });
-    // the word slots: both words slide, the gap between them is what counts
-    const ry = y + h - 18, x0 = x + 18, x1 = x + w - 18, P = i => lerp(x0, x1, i / 12);
-    line(x0, ry, x1, ry, '#ffffff', 1, .3);
-    for (let i = 0; i <= 12; i++) { line(P(i), ry - 4, P(i), ry + 4, '#ffffff', 1, .3); if (i % 2 === 0) text(String(i), P(i), ry + 13, 14, C.mute, { weight: 500, kind: 'axis' }); }
-    if (moved) { chip('sat', P(n0), ry - 22, C.k, .3); chip('the', P(m0), ry - 22, C.q, .3); }
-    line(P(n), ry - 22, P(m), ry - 22, C.slot, 2, .8 * ca);
-    chip('sat', P(n), ry - 22, C.k, ca); chip('the', P(m), ry - 22, C.q, ca);
-    { const g = Math.round(dist); text(`${g} slot${g === 1 ? '' : 's'} apart`, (P(n) + P(m)) / 2, ry - 52, 15, C.slot, { weight: 700, alpha: ca * cm }); }
-  },
-  speeds(b, t) {
-    const [x, y, w, h] = MAIN, r = Math.min(w / 4 - 8, h / 2 - 50), d = NUM.v;
-    NUM.cos = [];
-    [[FAST, 'fast'], [SLOW, 'slow']].forEach(([th, name], i) => {
-      const cx = x + w * (i ? .75 : .25), cy = y + h / 2 - 8, ang = d * th, c = Math.cos(Math.round(d) * th), turns = Math.round(d) * th / (2 * Math.PI);
-      NUM.cos.push(c);
-      circle(cx, cy, r, '#ffffff', 1.5, .3);
-      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; line(cx + r * .88 * Math.cos(a), cy - r * .88 * Math.sin(a), cx + r * Math.cos(a), cy - r * Math.sin(a), '#ffffff', 1, .25); }
-      text(`${name}: ${th} rad/slot`, cx, cy - r - 16, 15, C.fg, { kind: 'clock' }) || text(`${th} rad/slot`, cx, cy - r - 16, 15, C.fg, { kind: 'clock' });
-      const hand = a => [cx + r * .86 * Math.cos(a), cy - r * .86 * Math.sin(a)];
-      // the turn trail: a spiral, so whole turns stay visible
-      if (ang > .01) arc(cx, cy, r * .42, 0, ang, C.slot, 2, .8, Math.min(7, r * .4 / Math.max(1, turns)));
-      const d0 = [0, 2, 6][b], a0 = d0 * th; // before: where this beat started
-      if (Math.abs(d - d0) > .05 && d0 > 0) arrow(cx, cy, ...hand(a0), C.q, .3, false);
-      arrow(cx, cy, ...hand(0), C.k); arrow(cx, cy, ...hand(ang), C.q);
-      text(`${turns.toFixed(2)} turns`, cx, cy + r + 16, 15, C.slot, { kind: 'clock', alpha: NUM.calm });
-      text(`cos ${fmt(c)}`, cx, cy + r + 37, 16, INK.sign(c), { kind: 'clock', weight: 700, alpha: NUM.calm });
-      if (Math.abs(d - d0) > .05) text(`before ${fmt(Math.cos(a0))}`, cx, cy + r + 58, 14, C.mute, { kind: 'clock', weight: 500 });
-    });
-    text('unit arrows (length 1): each pair adds cos(angle)', x + w / 2, y + h - 2, 14, C.mute, { weight: 500, kind: 'axis' });
-  },
-  recap() {},
+// Fixed labels and reserved regions keep explanations readable while vectors rotate.
+const rpText = (s,x,y,col=C.mute,size=14) => INK.text(ctx,s,x,y,size,col,{weight:600});
+function rpBox(x,y,w,h,col=C.fg,a=1){ctx.globalAlpha=a;INK.rr(ctx,x,y,w,h,14);ctx.fillStyle=rgba(col,.045);ctx.fill();ctx.strokeStyle=rgba(col,.3);ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;}
+const rgba=INK.rgba;
+function rpPair(x,y,v,col,a=1){v.forEach((n,i)=>INK.cell(ctx,x+(i-1)*58,y-22,58,44,n,{outline:col,alpha:a,nums:true}));}
+function rpDial(cx,cy,r,v,angle,col,base=true){
+  ctx.save();
+  const glow=ctx.createRadialGradient(cx,cy,4,cx,cy,r*1.2);glow.addColorStop(0,rgba(col,.06));glow.addColorStop(1,rgba(col,0));ctx.fillStyle=glow;ctx.fillRect(cx-r*1.2,cy-r*1.2,r*2.4,r*2.4);
+  circle(cx,cy,r,C.fg,1,.15);line(cx-r-10,cy,cx+r+10,cy,C.fg,1,.1);line(cx,cy-r-10,cx,cy+r+10,C.fg,1,.1);
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;line(cx+r*.95*Math.cos(a),cy-r*.95*Math.sin(a),cx+r*Math.cos(a),cy-r*Math.sin(a),C.fg,1,.25);}
+  const k=r/1.2,tip=rot(v,angle),a0=Math.atan2(v[1],v[0]);
+  if(base){line(cx,cy,cx+v[0]*k,cy-v[1]*k,col,2,.3,[4,5]);}
+  if(Math.abs(angle)>.01){
+    // A fixed-radius arc shows orientation; full turns are counted in the labeled readout.
+    const sweep=Math.sign(angle)*Math.min(Math.abs(angle),Math.PI*2);
+    arc(cx,cy,r*.55,a0,a0+sweep,C.slot,2.5,.8,0);
+  }
+  INK.arrow(ctx,cx,cy,cx+tip[0]*k,cy-tip[1]*k,col,{alpha:1});ctx.restore();return tip;
+}
+const SCENES={
+ add(b,t){
+  const [x,y,w,h]=MAIN,cx=x+w/2,cy=y+h*.46,sp=Math.min(235,w/3),p=b===2?NUM.p:1,i=Math.round(p),pv=b===2?posAt(p):POS[1],sum=add(CAT,pv);
+  const rows=[['“cat” · token embedding',CAT,C.q],['Position '+i+' · learned vector',pv,C.slot],['“cat” · input to block 1',sum,C.fg]];
+  rows.forEach(([title,v,col],j)=>{
+    const xx=cx+(j-1)*sp,a=j===0?1:b===0?0:j===1?ease(lin(t,.05,.4)):ease(lin(t,.45,.85));
+    rpBox(xx-sp/2+9,cy-65,sp-18,136,col,j===0?1:Math.max(.15,a));
+    INK.text(ctx,title,xx,cy-36,14,col,{alpha:j===0?1:a,weight:650});rpPair(xx,cy+10,v,col,a);
+    if(j)INK.text(ctx,j===1?'+':'=',xx-sp/2,cy+10,22,col,{alpha:a,weight:700});
+  });
+  const sy=cy+117;
+  for(let j=0;j<5;j++){const xx=cx+(j-2)*80;line(xx-20,sy+20,xx+20,sy+20,C.fg,1,.2);rpText('position '+j,xx,sy+42,j===i?C.slot:C.mute);}
+  INK.chip(ctx,'cat',cx+(p-2)*80,sy,{w:66,on:true,color:C.q});
+  rpText('Illustrative vectors · each cell is one component of the labeled vector',cx,Math.min(y+h-8,sy+77));NUM.res=sum;
+ },
+ rotate(b,t){
+  if(b===0)return strip(t);
+  const [x,y,w,h]=MAIN,cx=x+w*.31,cy=y+h*.48,r=Math.min(113,h*.34),m=NUM.m,qr=rot(Q,m*FAST);
+  rpDial(cx,cy,r,Q,m*FAST,C.q);NUM.qr=qr;
+  rpText('One pair from the query of “the”',cx,cy-r-24,C.q);
+  rpText('Dashed: before · solid: after',cx,cy+r+25);
+  const xx=x+w*.76;
+  rpText('POSITION DETERMINES THE TURN',xx,cy-100,C.fg);
+  rpText('Position '+dfmt(m),xx,cy-66,C.slot,22);
+  rpText('Turn: '+deg(m*FAST)+'°',xx,cy-33,C.slot,18);
+  rpText('Query pair before rotation',xx,cy+5,C.q);rpPair(xx,cy+40,Q,C.q);
+  rpText('Same query pair after rotation',xx,cy+85,C.q);rpPair(xx,cy+120,qr,C.q);
+  rpText(b===3?'Rotation preserves length; only direction changes.':'Toy speed: 1 radian per position. Other pairs turn at other speeds.',x+w/2,y+h-4,C.mute);
+ },
+ relative(b,t){
+  const [x,y,w,h]=MAIN,cx=x+w/2,m=M0+NUM.s,n=m-NUM.d;
+  const qs=rot(Q,m),ks=rot(K,n),score=dot2(qs,ks);Object.assign(NUM,{qr:qs,kr:ks,score,m,n,gap:Math.acos(clamp(score/(len(Q)*len(K)),-1,1))*180/Math.PI});
+  const cy=y+h*.51,r=Math.min(98,h*.29),left=x+w*.25,right=x+w*.75;
+  const dial=(xx,mm,nn)=>{rpDial(xx,cy,r,Q,mm,C.q);const kk=rot(K,nn),k=r/1.2;INK.arrow(ctx,xx,cy,xx+kk[0]*k,cy-kk[1]*k,C.k,{alpha:1});};
+  rpText('BEFORE · positions 4 and 2',left,y+19,C.fg);rpText('NOW · positions '+dfmt(m)+' and '+dfmt(n),right,y+19,C.fg);
+  dial(left,4,2);dial(right,m,n);
+  const ruler=(xx,mm,nn)=>{const yy=y+54;rpText('sat',xx-48,yy,C.k);rpText('the',xx+48,yy,C.q);rpText(dfmt(mm-nn)+' positions apart',xx,yy+25,C.slot);};ruler(left,4,2);ruler(right,m,n);
+  rpText('Pair score: '+fmt(S42),left,cy+r+30,C.w,18);rpText('Pair score: '+fmt(score),right,cy+r+30,C.w,18);
+  const same=Math.abs(score-S42)<1e-8;
+  rpText(b===0?'Teal: query of “the” · purple: key of “sat”':same?'Same gap. Same relative angle. Same pair score.':'The gap changes, so this pair’s score can change.',cx,y+h-2,same?C.q:C.fg);
+ },
+ speeds(b,t){
+  if(b===0)return speedPairs(t);
+  if(b===1)return speedSchedule(t);
+  const [x,y,w,h]=MAIN,d=NUM.v,cy=y+h*.38,r=Math.min(88,h*.24);NUM.cos=[];
+  [[FAST,'Pair 1 · fast'],[SLOW,'Pair 3 · slow']].forEach(([speed,title],i)=>{
+    const xx=x+w*(i?.75:.25),a=d*speed,c=Math.cos(a);NUM.cos.push(c);
+    rpText(title,xx,y+12,i?C.k:C.q,18);rpText(speed+(speed===1?' radian':' radians')+' per position',xx,y+39,C.mute);
+    rpDial(xx,cy,r,[1,0],a,i?C.k:C.q);
+    rpText('Total turn: '+(a/(2*Math.PI)).toFixed(2)+' revolutions',xx,cy+r+28,C.slot);
+    // Plot the positional cosine with the current separation marked by a vertical guide.
+    const gx=xx-110,gy=cy+r+58,gw=220,amp=16;
+    line(gx,gy,gx+gw,gy,C.fg,1,.18);ctx.beginPath();for(let j=0;j<=120;j++){const px=gx+j/120*gw,py=gy-amp*Math.cos(j/120*30*speed);j?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.strokeStyle=rgba(i?C.k:C.q,.7);ctx.lineWidth=2;ctx.stroke();
+    const px=gx+d/30*gw;line(px,gy-23,px,gy+23,C.slot,2,.85);
+    rpText(Math.round(d)+' positions × '+speed+' rad = '+dfmt(a)+' rad',xx,gy+35,C.fg);
+  });
+  rpText('Unit-pair illustration · real pair scores also depend on query/key content',x+w/2,y+h-1,C.mute);
+ },
+ attention(b,t){attentionPlacement(b,t);},
+ recap(){}
 };
-// Rotate beat 0: where position enters, GPT-2 vs RoPE, as one before/after strip
-function strip(t) {
-  const [x, y, w, h] = MAIN, at = f => x + w * f, r1 = y + h * .3, r2 = y + h * .72, g = ease(lin(t, .25, .55)), gr = ease(lin(t, .55, .9));
-  const qkv = (yy, a) => [['q', C.q, .68], ['k', C.k, .8], ['v', C.v, .92]].forEach(([s, c, f]) => chip(s, at(f), yy, c, a));
-  text('GPT-2', x, r1 - 40, 16, C.fg, { align: 'left', weight: 700 });
-  chip('the', at(.08), r1, C.q); text('+', at(.19), r1, 16, C.fg, { weight: 700 }); chip('slot 4', at(.31), r1, C.slot);
-  INK.wire(ctx, at(.43), r1, at(.56), r1); qkv(r1, 1);
-  text('learned, at the input', at(.31), r1 + 30, 14, C.slot, { weight: 600 });
-  text('RoPE (Llama 2)', x, r2 - 40, 16, C.fg, { align: 'left', weight: 700, alpha: g });
-  chip('the', at(.08), r2, C.q, g); INK.wire(ctx, at(.16), r2, at(.56), r2, { alpha: .5 * g }); qkv(r2, g);
-  text('projections', at(.36), r2 - 16, 14, C.mute, { weight: 500, alpha: g });
-  if (gr > 0) [.68, .8].forEach(f => arc(at(f), r2, 27, 1.2, 1.2 + gr * 4.4, C.slot, 2.5, 1, 0));
-  text('rotated by position', at(.74), r2 + 44, 14, C.slot, { weight: 700, alpha: gr });
+// Typeset canvas math as measured runs so exponents and indices remain legible.
+function rpMath(parts,cx,y,size=24){
+ const runs=parts.map(([str,col,shift=0,scale=1])=>{ctx.font=INK.font(size*scale,650);return {str,col,shift,px:size*scale,w:ctx.measureText(str).width};});
+ let xx=cx-runs.reduce((sum,r)=>sum+r.w,0)/2;
+ runs.forEach(r=>{INK.text(ctx,r.str,xx,y+r.shift,r.px,r.col,{align:'left',weight:650});xx+=r.w;});
+}
+function speedSchedule(t){
+ const [x,y,w,h]=MAIN,cx=x+w/2;
+ rpText('MODEL CONFIGURATION',cx,y+15,C.slot,16);
+ rpMath([['b',C.k],[' = 100     ',C.fg],['d',C.v],[' = 8     ',C.fg],['4 pairs',C.mute]],cx,y+45,18);
+ rpMath([['θ',C.slot],['i',C.q,8,.65],[' = ',C.fg],['b',C.k],['−2',C.fg,-12,.65],['i',C.q,-12,.65],[' / ',C.fg,-12,.65],['d',C.v,-12,.65]],cx,y+87,28);
+ const legend=[['θᵢ · rotation speed',C.slot],['b · base',C.k],['i · pair index',C.q],['d · rotated width',C.v]];
+ legend.forEach(([label,col],j)=>rpText(label,cx+(j-1.5)*168,y+128,col));
+ rpText('Pair indices start at 0 · speed is measured in radians per position',cx,y+154,C.mute);
+ const spacing=Math.min(167,w/4),yy=y+h*.67;
+ TH.forEach((speed,i)=>{
+  const xx=cx+(i-1.5)*spacing,a=ease(lin(t,.06+i*.1,.4+i*.1));
+  rpBox(xx-spacing/2+8,yy-36,spacing-16,96,i===0?C.q:i===2?C.k:C.fg,a);
+  INK.text(ctx,'Pair '+(i+1),xx,yy-9,14,C.fg,{alpha:a,weight:600});
+  INK.text(ctx,'i = '+i,xx,yy+12,14,C.q,{alpha:a,weight:600});
+  INK.text(ctx,(i===0?'1':speed.toFixed(3).replace(/0+$/,''))+' rad / position',xx,yy+38,14,i===0?C.q:i===2?C.k:C.fg,{alpha:a,weight:700});
+ });
+ rpText('Model designers choose the base and schedule; training learns the Q/K projections.',cx,y+h-5,C.mute);
+}
+function attentionPlacement(b,t){
+ const [x,y,w,h]=MAIN,cx=x+w/2,left=x+14,boxW=Math.min(140,(w-70)/5),gap=(w-28-5*boxW)/4;
+ const row=(yy,names,rope)=>{
+  names.forEach((name,j)=>{
+   const xx=left+j*(boxW+gap),a=rope?ease(lin(t,.06+j*.08,.35+j*.08)):1,col=rope&&j===3?C.slot:C.fg;
+   rpBox(xx,yy,boxW,47,col,Math.max(.2,a));INK.text(ctx,name,xx+boxW/2,yy+23,14,col,{alpha:a,weight:650});
+   if(j<4)INK.wire(ctx,xx+boxW+3,yy+23,xx+boxW+gap-3,yy+23,{color:C.mute,alpha:.4+.4*a});
+  });
+ };
+ // Whole-model input addition versus the operation inside each attention layer.
+ const y1=y+h*.17,y2=y+h*.51;
+ row(y1,['Token embedding','+ learned position','Block input','Project Q and K','Q · K scores'],false);
+ row(y2,['Token embedding','Block input','Project Q and K','Rotate Q and K','Q′ · K′ scores'],true);
+ INK.text(ctx,'GPT-2 · position added once at the model input',cx,y1-24,14,C.fg,{weight:650});
+ INK.text(ctx,'RoPE · rotate inside each attention layer',cx,y2-24,14,C.slot,{weight:650});
+ const a=b===1?ease(lin(t,.1,.6)):0;
+ if(b===0){rpText('The projection matrices are learned in both approaches.',cx,y+h*.86,C.mute);return;}
+ rpText('AFTER THE DOT PRODUCTS · SAME ATTENTION OPERATIONS',cx,y+h*.79,C.fg);
+ INK.text(ctx,'Scale scores  /  Mask future tokens  /  Softmax  /  Mix the original V',cx,y+h*.9,14,C.w,{alpha:a,weight:650});
+}
+
+function speedPairs(t){
+ const [x,y,w,h]=MAIN,cx=x+w/2+44,spacing=Math.min(143,(w-120)/4),qy=y+h*.37,ky=y+h*.61;
+ rpText('Query “the”',x+60,qy,C.q);rpText('Key “sat”',x+60,ky,C.k);
+ for(let i=0;i<4;i++){
+  const xx=cx+(i-1.5)*spacing,col=i===0?C.q:i===2?C.k:C.mute,a=ease(lin(t,.06+i*.12,.35+i*.12));
+  rpText('Pair '+(i+1),xx,y+18,col,16);
+  rpText('components '+(i*2+1)+'–'+(i*2+2),xx,y+44,C.mute);
+  rpPair(xx,qy,SPEED_Q.slice(i*2,i*2+2),C.q,a);rpPair(xx,ky,SPEED_K.slice(i*2,i*2+2),C.k,a);
+  rpText(TH[i].toFixed(i===0?0:3).replace(/0+$/,'').replace(/\.$/,'')+' rad / position',xx,y+h*.82,col);
+ }
+ rpText('Same component pair, same speed in Q and K · example: 8 components, 4 pairs',x+w/2,y+h-3,C.fg);
+}
+function strip(t){
+ const [x,y,w,h]=MAIN,cx=x+w/2,rows=[y+h*.28,y+h*.73],spread=Math.min(w*.27,202);
+ rows.forEach((yy,i)=>{
+   const a=i?ease(lin(t,.2,.6)):1;
+   rpText(i?'RoPE · inside each attention layer':'GPT-2 · once at the input',cx,yy-56,C.fg,16);
+   const labels=i?['Token vector','Project to Q, K, V','Rotate Q and K']:['Token embedding','+ learned position','Input to block 1'];
+   labels.forEach((label,j)=>{const xx=cx+(j-1)*spread;rpBox(xx-91,yy-22,182,44,i&&j===2?C.slot:C.fg,a);INK.text(ctx,label,xx,yy,14,i&&j===2?C.slot:C.fg,{alpha:a,weight:650});if(j<2)INK.wire(ctx,xx+95,yy,xx+spread-95,yy,{alpha:a*.6,color:C.mute});});
+   rpText(i?'Rotate query/key pairs by position. Values stay unchanged.':'A position vector is added to the token embedding.',cx,yy+48,i?C.slot:C.mute);
+ });
 }
 
 // ---------- steps and beats ----------
 // Each beat: caption, worked numbers, stage heading, and v(t): the beat's moving quantity (the beat's slider can take it over).
 // Steps with a slider give `live`: the caption while the slider drives the picture, built from the drawn values.
-const pairF = () => { const [f, s] = NUM.cos || [1, 1], c = v => B(v >= 0 ? 'k-pos' : 'k-neg', fmt(v)), ok = fmt(r2(f) + r2(s)) === fmt(f + s);
-  return `fast: cos(Δ) = ${c(f)} · slow: cos(0.1 Δ) = ${c(s)}<br>these 2 unit pairs add into the score: ${c(f)} + ${c(s)} ${ok ? '=' : '≈'} ${fmt(f + s)}`; };
-const S42 = dot2(rot(Q, M0), rot(K, N0)); // the score of “the” in slot 4 and “sat” in slot 2
-const RMAT = `R(mθ) = [cos mθ  −sin mθ ; sin mθ  cos mθ]`;
-// a slot or gap is a whole number: name it only at whole-number stops, never mid-motion
+const S42 = dot2(rot(Q, M0), rot(K, N0));
 const slot = v => Math.abs(v - Math.round(v)) < .02 ? Math.round(v) : null;
-const apart = v => slot(v) != null ? `words ${slot(v)} slot${slot(v) === 1 ? '' : 's'} apart` : 'the gap changes';
-// one pair's score: the coordinate sum, and the same number as |q′| |k′| cos(angle) (one pair, before the sum over pairs and ÷ √d)
-const scoreF = () => { const n = `${fmt(len(Q))} × ${fmt(len(K))} × cos ${Math.round(NUM.gap)}°`;
-  return `${B('k-w', 'score')} = ${B('k-q', 'q′')}·${B('k-k', 'k′')} = ${dot(NUM.qr, 'k-q', NUM.kr, 'k-k', NUM.score, 'k-w')}<br>= |q′| |k′| cos(angle) ≈ ${n} <span class="unr">one pair, before the sum and ÷ √d</span>`; };
 const STEPS = [
-  { id: 'add', name: 'Add', scene: 'add', set: v => NUM.p = v, beats: [
-    { head: 'a word as an arrow', v: () => 1, dur: 2.5, say: () => `A word, “${B('k-emb', 'cat')}”, is a list of numbers. Two of them draw an ${B('k-emb', 'arrow')}. Alone, it is the same in every slot: “cat sat” and “sat cat” look alike.`,
-      f: () => `${B('k-emb', 'cat')} = ${vec(CAT, 'k-emb')} <span class="unr">toy: 2 of its numbers; without position, attention sees no order</span>` },
-    { head: '+ a slot arrow', v: () => 1, say: () => `GPT-2 ${B('k-slot', 'adds')} a learned arrow for ${B('k-slot', 'slot 1')}, tip to tail. The ${B('k-tok', 'sum')} now says “cat, in slot 1”.`,
-      f: () => `${B('k-emb', 'cat')} + ${B('k-slot', 'slot 1')} = ${vec(CAT, 'k-emb')} + ${vec(POS[1], 'k-slot')} = ${vec(add(CAT, POS[1]), 'k-tok')}` },
-    { head: 'one arrow per slot', v: t => path(t, [1, 2, 3, 4, 0]), say: () => `Move “${B('k-emb', 'cat')}” to another slot: a different learned arrow, a different ${B('k-tok', 'sum')}. Dots: the sum in each slot. GPT-2 learns 1,024.`,
-      f: () => { const i = Math.round(NUM.p); return `${B('k-emb', 'cat')} + ${B('k-slot', 'slot ' + i)} = ${vec(add(CAT, POS[i]), 'k-tok')} <span class="unr">toy slot arrows</span>`; } },
-  ] },
-  { id: 'rotate', name: 'Rotate', scene: 'rotate', set: v => NUM.m = v,
-    live: () => `In slot m = ${dfmt(NUM.m)}, the ${B('k-q', 'arrow')} has turned ${deg(NUM.m * TH[0])}°. Its length stays ${fmt(len(Q))}.`, beats: [
-    { head: 'GPT-2 vs RoPE', plain: true, v: () => 0, say: () => `GPT-2 ${B('k-slot', 'adds')} the slot once, at the input. RoPE ${B('k-slot', 'turns')} ${B('k-q', 'q')} (query) and ${B('k-k', 'k')} (key) inside attention. ${B('k-v', 'v')} (value) is not turned.`,
-      f: () => `Tradeoff: no learned slot table, but a rotation in every attention layer.` },
-    { head: 'RoPE: q as an arrow', v: () => 0, say: () => `Take 2 numbers of the ${B('k-q', 'query')} for “the” as an arrow.`,
-      f: () => `${B('k-q', 'q')} = ${vec(Q, 'k-q')} <span class="unr">a 2-number slice of q, attention lesson</span>` },
-    { head: 'turn by slot × θ', v: t => path(t, [0, 1, 2, 3, 4]), try: { label: 'slot m (from 0)', min: 0, max: 12 },
-      say: () => `Each slot adds one more turn of the same size θ. Here θ = 1 radian (57°), so slot m turns the arrow by m × θ.`,
-      f: () => `turn = m × θ = ${Math.round(NUM.m)} × 1 rad ≈ ${deg(Math.round(NUM.m) * TH[0])}°` },
-    { head: () => `slot ${dfmt(NUM.m)}: same length`, v: () => 4, try: { label: 'slot m (from 0)', min: 0, max: 12 }, say: () => `“the” is in slot 4. The ${B('k-q', 'arrow')} turns; length stays ${fmt(len(Q))}.`,
-      f: () => { const m = NUM.m, c = Math.cos(m), sn = Math.sin(m), qr = rot(Q, m), l1 = dot(Q, 'k-q', [c, -sn], 'k-tok', qr[0], 'k-q'), l2 = dot(Q, 'k-q', [sn, c], 'k-tok', qr[1], 'k-q');
-        return `${RMAT}<br>m = ${dfmt(m)}: cos m = ${fmt(c)}, sin m = ${fmt(sn)}<br>${B('k-q', 'q′₁')} = ${l1}<br>${B('k-q', 'q′₂')} = ${l2}`; } },
-  ] },
-  { id: 'relative', name: 'Shift', scene: 'relative', set: v => { NUM.s = v; NUM.d = 2; },
-    live: () => `“the” in slot ${Math.round(NUM.m)}, “sat” in slot ${Math.round(NUM.n)}: ${Math.round(NUM.m - NUM.n)} apart, ${B('k-w', 'score')} ${fmt(NUM.score)}.`, beats: [
-    { head: '2 slots apart', v: () => 0, say: () => `“the” asks (${B('k-q', 'query')}), “sat” answers (${B('k-k', 'key')}). Slots 4 and 2: 2 apart. Each arrow turns by its own slot. ${B('k-w', 'Score')}: ${fmt(S42)}.`,
-      f: scoreF },
-    { head: 'Predict', v: () => 0, still: true, quiz: true, say: () => `Next, both words move 3 slots later. What changes? Tap a guess.`, f: () => '' },
-    { head: 'move both: same score', v: t => 3 * ease(lin(t, .1, .85)), try: 2, say: () => `Both words move 3 slots later. Still 2 apart: the ${B('k-w', 'score')} stays.`,
-      f: () => scoreF() + '<br>R(mθ)q · R(nθ)k = q · R(−(m − n)θ)k: only the gap m − n counts' },
-    { head: 'move one: new score', set: v => { NUM.s = 3; NUM.d = 7 - v; }, v: t => path(t, [5, 4, 3, 2]), try: 2,
-      say: () => `Now move only “sat”. The gap changes, so the ${B('k-w', 'score')} can change.`,
-      f: () => scoreF() + '<br>Later: the score sums all pairs, then ÷ √d<sub>k</sub>.' },
-  ] },
-  { id: 'speeds', name: 'Speeds', scene: 'speeds', set: v => NUM.v = v,
-    live: () => `${Math.round(NUM.v)} slots apart: the fast pair gives ${fmt(NUM.cos[0])}, the slow pair ${fmt(NUM.cos[1])}.`, beats: [
-    { head: () => apart(NUM.v), v: t => 2 * ease(lin(t, .1, .8)), try: { label: 'slots apart', min: 0, max: 30 },
-      say: () => `Real ${B('k-q', 'q')} and ${B('k-k', 'k')} have many pairs, each turning at its own speed. Each pair adds to the score.`,
-      f: () => `pair i adds |q<sub>i</sub>| |k<sub>i</sub>| cos(angle<sub>i</sub>); here length 1, so cos(angle)<br>θᵢ = 100<sup>−i/4</sup> rad/slot <span class="unr">toy; Llama 2: 64 pairs, base 10,000</span>` },
-    { head: () => apart(NUM.v), v: t => lerp(2, 6, ease(lin(t, .1, .8))), try: { label: 'slots apart', min: 0, max: 30 },
-      say: () => `Watch the gap grow from 2 to 6. The fast pair turns almost once and nearly lines up again. The slow pair has not.`, f: pairF },
-    { head: () => apart(NUM.v), v: t => lerp(6, 30, ease(lin(t, .05, .9))), try: { label: 'slots apart', min: 0, max: 30 },
-      say: () => `Fast and slow pairs give different clues about the gap. All add into one score.`, f: pairF },
-  ] },
-  { id: 'recap', name: 'Takeaways', scene: 'recap', beats: [{ head: '', still: true, say: () => `${B('k-slot', 'Turn')}, do not add: the slot becomes an angle. For the same q and k, the score sees only the gap.`, f: () => '' }] },
+ {id:'add',name:'Why position?',scene:'add',set:v=>NUM.p=v,beats:[
+  {head:'Start with token identity',v:()=>1,say:()=>`The token embedding tells us <b>which token</b> we have. It does not tell us <b>where that token sits</b>. Here we show two components of a toy “cat” vector.`},
+  {head:'GPT-2 adds a position vector',v:()=>1,say:()=>`GPT-2 adds a <b class="k-slot">learned position vector</b> to each token embedding. “cat” is at position 1, counting from zero. The sum enters block 1.`},
+  {head:'Same token, different position',v:t=>path(t,[1,2,3,4,0]),try:{label:'“cat” position',min:0,max:4},say:()=>`Move “cat” with the slider. Its <b>token embedding stays fixed</b>; the position vector and their sum change.`}
+ ]},
+ {id:'rotate',name:'Rotate Q & K',scene:'rotate',set:v=>NUM.m=v,live:()=>`Position <b>${dfmt(NUM.m)}</b> turns this query pair by <b class="k-slot">${deg(NUM.m)}°</b>. Rotation changes direction, while preserving the pair’s length.`,beats:[
+  {head:'A different place to add position information',plain:true,v:()=>0,say:()=>`RoPE works <b>inside attention</b>, after the Q/K/V projections. It rotates <b class="k-q">queries</b> and <b class="k-k">keys</b> by position. <b class="k-v">Values stay unchanged</b>.`},
+  {head:'Two components become one arrow',v:()=>0,say:()=>`Follow one pair from the <b class="k-q">query of the final “the”</b>. The two numbers are the arrow’s horizontal and vertical components. These toy numbers stay consistent through the next step.`},
+  {head:'Position controls the rotation',v:t=>path(t,[0,1,2,3,4]),try:{label:'Query position',min:0,max:12},say:()=>`Each position adds the same angle for this pair. <b>Position × rotation speed = total turn</b>. Move the slider to see the query pair rotate.`},
+  {head:'Turn the pair, preserve its length',v:()=>4,try:{label:'Query position',min:0,max:12},say:()=>`The final “the” is at <b>position 4</b>. The two components change together, but the <b>arrow’s length stays the same</b>. Keys rotate by their own positions too.`}
+ ]},
+ {id:'relative',name:'Relative distance',scene:'relative',set:v=>{NUM.s=v;NUM.d=2;},live:()=>`Query “the”: position <b>${dfmt(NUM.m)}</b>. Key “sat”: position <b>${dfmt(NUM.n)}</b>. Gap: <b class="k-slot">${dfmt(NUM.d)}</b>. Their pair score is <b class="k-w">${fmt(NUM.score)}</b>.`,beats:[
+  {head:'Now compare a query with a key',v:()=>0,say:()=>`Keep the query of <b class="k-q">“the”</b> and key of <b class="k-k">“sat”</b> fixed before rotation. Positions 4 and 2 put them <b>two positions apart</b>. The dot product gives this pair’s score.`},
+  {head:'Predict: shift both positions',v:()=>0,still:true,quiz:true,say:()=>`Shift both tokens <b>three positions later</b>. Their underlying query/key pairs stay fixed. Choose what changes, then press <b>Next</b> to see why.`},
+  {head:'Move together: the relative angle stays',v:t=>3*ease(lin(t,.1,.85)),try:2,say:()=>`Both arrows rotate by the <b>same extra angle</b>. Their gap stays at two positions, so <b>their dot product stays the same</b>. Try shifting both with the first slider.`},
+  {head:'Move one token: the relative angle changes',set:v=>{NUM.s=3;NUM.d=7-v;},v:t=>path(t,[5,4,3,2]),try:2,say:()=>`Now move only the <b class="k-k">key of “sat”</b> with the second slider. The gap changes, so the pair score can change. This comparison holds the <b>unrotated query/key content fixed</b>.`}
+ ]},
+ {id:'speeds',name:'Multiple speeds',scene:'speeds',set:v=>NUM.v=v,live:()=>`The same <b>${Math.round(NUM.v)}-position gap</b> gives pair 1 a <b>${dfmt(NUM.v*FAST)}-radian</b> relative turn and pair 3 a <b>${dfmt(NUM.v*SLOW)}-radian</b> turn. “Fast” means more rotation per position, not faster computation.`,beats:[
+  {head:'A pair is two components of the same vector',v:()=>0,say:()=>`Here, a toy query and key each have <b>8 components</b>, grouped into <b>4 pairs</b>. Pair 1 uses components 1–2; pair 3 uses 5–6. Each pair has a fixed rotation speed, shared by that pair in Q and K.`},
+  {head:'Who chooses the rotation speeds?',v:()=>0,say:()=>`In standard RoPE, the <b>model’s configuration</b> sets the base and rotation schedule. Our toy uses <span class="rope-math"><var class="math-base">b</var> = 100</span> and <span class="rope-math"><var class="math-width">d</var> = 8</span>. The schedule sets each <var class="math-speed">θ<sub>i</sub></var>: an angle <b>per position, not per second</b>. The prompt does not choose these speeds.`},
+  {head:'Each pair has its own rotation speed',v:t=>2*ease(lin(t,.1,.8)),try:{label:'Position gap',min:0,max:30},say:()=>`Take the same <b>2-position gap</b>. Pair 1 turns by <span class="rope-math math-speed">2 × 1 = 2 radians</span>; pair 3 turns by <span class="rope-math math-speed">2 × 0.1 = 0.2 radians</span>. The unit arrows isolate this position effect from the vector’s content.`},
+  {head:'One speed can repeat',v:t=>lerp(2,6,ease(lin(t,.1,.8))),try:{label:'Position gap',min:0,max:30},say:()=>`At a <b>6-position gap</b>, pair 1 turns by <b>6 radians</b>, almost a full circle. Pair 3 turns by only <b>0.6 radians</b>. One pair nearly repeats, while the other still distinguishes the gap.`},
+  {head:'Several speeds provide several distance clues',v:t=>lerp(6,30,ease(lin(t,.05,.9))),try:{label:'Position gap',min:0,max:30},say:()=>`Move the gap slider. Each pair supplies a different position-dependent signal. Attention <b>sums the pair dot products</b>, then scales the score, masks future tokens and applies softmax.`}
+ ]},
+ {id:'attention',name:'Back to attention',scene:'attention',beats:[
+  {head:'Where position enters the attention pipeline',say:()=>`GPT-2 adds a <b>learned position embedding</b> at the model input. With RoPE, each attention layer projects its input into Q/K/V, then <b>rotates Q and K before their dot products</b>. RoPE does not rotate V.`},
+  {head:'New scores, the same attention mechanism',say:()=>`Feed <b>rotated Q and K</b> into the score calculation. Then scale, mask and apply softmax as before. The resulting attention weights mix the <b>unrotated V vectors</b>; head outputs are joined and projected through Wₒ as in the previous lesson.`}
+ ]},
+ {id:'recap',name:'Takeaways',scene:'recap',beats:[{head:'',still:true,say:()=>`RoPE rotates query/key pairs so attention can use relative position.`}]}
 ];
 // ---------- layout: the shell in CSS px; only the diagram scales (S). L.stage holds the logical stage size ----------
 function layout() {
@@ -386,8 +424,8 @@ function setCaption() {
   const s = st(), b = bt(), say = ov != null && s.live ? s.live() : b.say();
   $('beatname').textContent = `Step ${step + 1}/${STEPS.length} · ${s.name}`;
   if ($('say').innerHTML !== say) $('say').innerHTML = say;
-  $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('rq').hidden = s.scene !== 'recap'; $('sl2').hidden = b.try !== 2;
-  if (b.try) { const o = b.try === 2 ? { label: 'move both by', min: 0, max: 8 } : b.try; Object.assign($('rng'), { min: o.min, max: o.max, step: 1 }); $('try-l').textContent = o.label; }
+  $('try').hidden = !b.try; $('qz').hidden = !b.quiz; $('rq').hidden = true; $('sl2').hidden = b.try !== 2;
+  if (b.try) { const o = b.try === 2 ? { label: 'Shift both by', min: 0, max: 8 } : b.try; Object.assign($('rng'), { min: o.min, max: o.max, step: 1 }); $('try-l').textContent = o.label; }
   $('back').disabled = step === 0 && beat === 0;
   $('next').disabled = lastBeat();
   // controls spec: Pause while the beat plays, Play when paused, Replay (this beat) when finished; greyed Replay on still beats
@@ -447,24 +485,37 @@ cv.addEventListener('pointerup', e => {
 { const ch = typeof chapterOf === 'function' ? chapterOf('position') : undefined;
   if (ch) $('chap').textContent = ch.title; else $('crumb').textContent = '›'; }
 
-// recap card: takeaways and the next topic
+// Recap uses the same accessible quiz controls as the earlier lessons.
+function setQuizFeedback(node, text) {
+  node.replaceChildren(...text.split('**').map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const strong = document.createElement('strong'); strong.textContent = part; return strong;
+  }));
+}
+const solvedQuestions = new Set();
+document.querySelectorAll('[data-level]').forEach(button => button.onclick = () => {
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  document.querySelectorAll('[data-question]').forEach(q => q.hidden = q.dataset.question !== button.dataset.level);
+});
+document.querySelectorAll('[data-question]').forEach(q => {
+  const buttons = [...q.querySelectorAll('button')], feedback = q.querySelector('.fb');
+  buttons.forEach(button => button.onclick = () => {
+    const ok = button.hasAttribute('data-ok');
+    buttons.forEach(b => { b.className = ''; b.setAttribute('aria-pressed', b === button); });
+    button.className = ok ? 'right' : 'wrong'; feedback.className = 'fb ' + button.className; setQuizFeedback(feedback, button.dataset.why);
+    if (ok) solvedQuestions.add(q.dataset.question);
+    $('quizstatus').textContent = `${solvedQuestions.size} of 3 solved`;
+  });
+});
 {
-  $('recap').innerHTML = `<h2>Takeaways</h2><ol>
-    <li><span>GPT-2 <b class="k-slot">adds</b> a learned slot vector to each word, once, at the input.</span></li>
-    <li><span>RoPE <b class="k-slot">turns</b> pairs in <b class="k-q">q</b> and <b class="k-k">k</b> by slot × θ, in every layer; <b class="k-v">v</b> is not turned.</span></li>
-    <li><span>With the same q and k, the <b class="k-w">score</b> depends only on the gap m − n.</span></li>
-    <li><span>Each pair adds |q||k| cos(angle); fast and slow pairs give different clues about the gap.</span></li></ol>`;
-  // recap check: two small rulers, from "the" in slot 4 and "sat" in slot 2 (score S42); which move keeps the score?
-  const S72 = dot2(rot(Q, 7), rot(K, 2)), X = i => 6 + i * 18;
-  const ruler = (m, n) => `<svg viewBox="0 0 156 46" aria-hidden="true"><line x1="0" y1="38" x2="156" y2="38" stroke="#ffffff4d"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<line x1="${X(i)}" y1="34" x2="${X(i)}" y2="42" stroke="#ffffff4d"/>`).join('')}`
-    + [[4, C.mute], [2, C.mute]].map(([i, c]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/>`).join('')
-    + [[m, C.q, 'the'], [n, C.k, 'sat']].map(([i, c, w]) => `<circle cx="${X(i)}" cy="38" r="5" fill="${c}"/><text x="${X(i)}" y="22" fill="${c}" font-size="14" font-weight="700" text-anchor="middle">${w}</text>`).join('') + '</svg>';
-  $('rq').innerHTML = `<p>Grey: score ${fmt(S42)}. Which move keeps it?</p><span><button data-ok="1">${ruler(7, 5)}move both 3 later</button><button>${ruler(7, 2)}move only “the”</button></span><b id="rqa" aria-live="polite"></b>`; $('recap').append($('rq'));
-  const rest = `Move both: gap stays 2, ${B('k-w', 'score')} stays ${fmt(S42)}. Move only “the”: gap 5, ${B('k-w', 'score')} ${fmt(S72)}.`;
-  $('rq').querySelectorAll('button').forEach(b => b.onclick = () => { $('rq').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('rqa').innerHTML = (b.dataset.ok ? 'Right. ' : 'Not quite. ') + rest; $('rqa').scrollIntoView({ block: 'nearest' }); });
-  $('qz').querySelectorAll('button').forEach(b => b.onclick = () => { $('qz').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('qa').textContent = `Your guess: ${b.textContent}. Press Next to see.`; });
+  const { prev, next } = topicNeighbors('position');
+  [prev && [prev, 'Previous: '], next && [next, 'Next lesson: ']].filter(Boolean).forEach(([topic, prefix]) => {
+    const a = document.createElement('a'); a.href = topicUrl(topic); a.textContent = prefix + topic.title; if (topic === next) a.className = 'recap-next'; $('tnav').append(a);
+  });
 }
 
+
+$('qz').querySelectorAll('button').forEach(b => b.onclick = () => { $('qz').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed',o===b)); $('qa').textContent = b === $('qz').querySelector('button') ? 'Correct. Both arrows turn; their relative angle and score stay the same. Press Next to watch.' : 'The arrows turn together, so their relative angle and pair score stay unchanged. Press Next to watch.'; });
 // ---------- test hook ----------
 window.lesson = {
   steps: STEPS.map(s => ({ id: s.id, beats: s.beats.length })), get step() { return step; }, get beat() { return beat; }, get playing() { return playing; }, get p() { return p; },
