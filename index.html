@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>if (location.hash === '#attention') location.replace('map.html#attention'); // old links to the map, which used to live here</script>
 <title>ML Visualization: how transformers work, visually</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="ui.css">
 <style>
 /* tokens (colors, greys, panel) come from ui.css; see STYLE.md. Home is a landing page: no lesson anatomy, same tokens and shapes */
@@ -153,21 +154,35 @@ header .intro-copy p{margin:25px 0 0;max-width:580px;color:var(--fg2);font-size:
 #later{margin-top:90px}
 @media (max-width:700px){.timeline>li.live .card canvas{width:140px;height:96px}.path-intro{align-items:start;flex-direction:column;gap:10px}.timeline>li{padding-left:54px}.timeline>li:before{width:36px;height:36px}.timeline>li:after{left:17px}.timeline .card :is(h3,h4){font-size:18px}}
 @media (max-width:480px){.timeline>li.live .card canvas{width:88px;height:72px}.timeline .card{min-height:120px}.timeline .card canvas{width:72px;height:64px}.timeline .card{gap:12px}}
+
+/* Chapter dividers keep unfinished lessons in their learning context. */
+.course-chapter{margin-top:64px;scroll-margin-top:24px}
+.course-chapter-head{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:28px 0;border-top:1px solid var(--edge)}
+.course-chapter-head h3{margin:8px 0 9px;font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;line-height:1.1}
+.course-chapter-head p{margin:0;max-width:650px;color:var(--mute);font-size:16px}
+.chapter-state{flex:none;color:var(--go);font-size:13px;font-weight:600}
+.lesson-kicker{display:block;margin:0 0 7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--go);font-weight:700}
+.timeline .later:before{color:var(--mute);border-color:var(--edge)}
+.timeline .later:after{background:var(--edge)}
+.timeline .later .card{min-height:126px}
+.timeline .later .card canvas{width:132px;height:82px}
+.timeline .later .lesson-kicker{color:var(--mute)}
+@media(max-width:700px){.course-chapter{margin-top:44px}.course-chapter-head{align-items:start;flex-direction:column;gap:14px}.timeline .later .card canvas{width:88px;height:72px}}
 </style>
 </head>
 <body>
 <div id="deskhint" role="note">Best viewed on a desktop or laptop screen</div>
 <header>
   <div class="masthead"><div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>ML Visualization</div><span class="masthead-note">Free to explore · No login</span></div>
-  <div class="intro-copy"><div class="eyebrow">A visual guide to transformers</div><h1>See how language models <span>work.</span></h1><p>Follow the ideas behind transformers, one visual step at a time. Explore the whole model, then go deeper.</p></div>
+  <div class="intro-copy"><div class="eyebrow">A visual guide to transformers</div><h1>See how language models <span>work.</span></h1><p>Follow the ideas behind transformers, one visual step at a time. Start with a short overview. Then learn each part in its own focused lesson.</p></div>
 </header>
 <main>
   <section id="learning-path" aria-labelledby="path-heading">
-    <div class="path-intro"><div><h2 id="path-heading">Your learning path</h2><p>Follow the lessons in order, or choose a topic to explore.</p></div><span class="path-count" id="path-count"></span></div>
-    <ol class="timeline" id="timeline"></ol>
+    <div class="path-intro"><div><h2 id="path-heading">Your learning path</h2><p>Chapters connect the ideas. Each lesson explains one part: where it fits, why it matters, and how it works.</p></div><span class="path-count" id="path-count"></span></div>
+    <div id="chapters"></div>
   </section>
   <div id="path"></div>
-  <noscript><p>The lessons need JavaScript. Start with <a href="map.html">the whole-model tour</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
+  <noscript><p>The lessons need JavaScript. Start with <a href="map.html">the transformer overview</a> or <a href="lessons/attention.html">Self-attention</a>.</p></noscript>
 </main>
 <footer>
   Free, no login, no tracking. Code: <a href="https://github.com/francescobondi02/ml-visualization/blob/main/LICENSE">MIT</a> ·
@@ -214,10 +229,8 @@ const SCENES = {
     previewNode(g,w*.87,y,Math.min(9,h*.08),C.out,.35+.65*reveal);
     if(reveal>0){g.shadowColor=C.q;g.shadowBlur=12;dot(g,w*.13+(w*.74*reveal),y,3.5,C.q,.9);g.shadowBlur=0;}
   },
-  tokens(g, w, h, t) { // words become columns of numbers (cells colored by sign)
-    const W = ['The', 'cat', 'sat'], x = xs(3, w, w / 6), V = [[.8, -.3, .5], [-.6, .9, .2], [.3, .5, -.8]], k = (t % 4.5) / 1.5, cs = Math.min(18, (h - 20) / 3);
-    W.forEach((s, i) => { const on = ease((k - i) * 2.5); txt(g, s, x[i], 9, C.fg, { weight: 650 });
-      V[i].forEach((v, j) => INK.cell(g, x[i] - 11, 19 + j * cs, 22, cs, v, { alpha: on, nums: false })); });
+  tokens(g, w, h, t) { // A selected vocabulary row becomes its token vector
+    previewSurface(g,w,h);const p=ease(t/1.5),left=w*.13,top=h*.22,rh=h*.17;for(let i=0;i<4;i++){for(let j=0;j<4;j++)box(g,left+j*w*.07,top+i*rh,w*.055,rh*.63,i===2?C.q:C.fg,i===2?.85:.16,2);}line(g,[[w*.46,top+rh*2.3],[w*.64,top+rh*2.3]],C.q,2,p);for(let j=0;j<4;j++)box(g,w*.68+j*w*.06,top+rh*2,w*.046,rh*.63,C.q,p,2);return;
   },
   attention(g, w, h, t) { // one query gathers information from visible tokens
     previewSurface(g,w,h);const reveal=ease(t/1.5), xx=xs(5,w,w*.14), y=h*.73, q=2, weights=[.23,.62,.15];
@@ -304,40 +317,33 @@ const SCENES = {
   },
 };
 
+// Learned absolute positions belong to foundations; keep their preview distinct from RoPE.
+SCENES['position-base']=(g,w,h,t)=>{
+ previewSurface(g,w,h);const a=ease(t/1.5);
+ [0,1,2].forEach(i=>{const x=w*(.22+i*.28);box(g,x-12,h*.22,24,h*.17,C.q,.75,3);box(g,x-12,h*.59,24,h*.17,C.slot,.3+.5*a,3);line(g,[[x,h*.43],[x,h*.52]],C.fg,1,.5);});
+};
+
 const STILL = { tour: 2, tokens: 4.2, attention: 2, multihead: 2, generation: 7.7, training: 5, 'kv-cache': 5.5, position: 3.3, 'gqa-mla': 3.4, mla: 1.6, moe: 1.2, flash: 4.6 }; // the hold frame per scene (seconds): where the one play ends, and the only frame under reduced motion
 const SIZE = { big: 'Overview', deep: 'Core lesson', short: 'Focused lesson' }, cvs = [];
-const meta = t => `<span class="size">${SIZE[t.size]}</span>${t.year ? `<span class="year">${t.year}</span>` : ''}`;
+const meta = t => `<span class="size">${t.id==='tour'?'Chapter overview':SIZE[t.size]}</span>${t.year ? `<span class="year">${t.year}</span>` : ''}`;
 const scene = (c, t) => { c.draw = SCENES[t.id] || (() => {}); c.still = STILL[t.id] ?? 2.4; cvs.push(c); };
-const path = document.getElementById('path'), timeline = document.getElementById('timeline');
 const available = TOPICS.filter(topicUrl);
-document.getElementById('path-count').textContent = `${available.length} topics available`;
-available.forEach(t => {
-  const li = document.createElement('li'), a = document.createElement('a');
-  li.className = `${t.size} live`; a.className = 'card'; a.href = topicUrl(t);
-  a.innerHTML = `<canvas aria-hidden="true"></canvas><div><h3>${t.title}</h3><p>${t.blurb}</p><div class="meta">${meta(t)}<span class="tag">Open ›</span></div></div>`;
-  li.append(a); timeline.append(li); scene(a.querySelector('canvas'), t);
+document.getElementById('path-count').textContent = `${CHAPTERS.length} chapters · ${available.length} lessons open`;
+const chapters=document.getElementById('chapters');
+CHAPTERS.forEach((chapter,chapterIndex)=>{
+ const section=document.createElement('section'); section.className='course-chapter';section.id='chapter-'+chapter.id;
+ const topics=TOPICS.filter(t=>t.chapter===chapter.id),live=topics.filter(topicUrl);
+ section.setAttribute('aria-labelledby',chapter.id+'-heading');
+ section.innerHTML=`<div class="course-chapter-head"><div><span class="chapter-no">Chapter ${String(chapterIndex+1).padStart(2,'0')}</span><h3 id="${chapter.id}-heading">${chapter.title}</h3><p>${chapter.blurb}</p></div><span class="chapter-state">${live.length?`${live.length} lessons open`:'Coming later'}</span></div><ol class="timeline"></ol>`;
+ const timeline=section.querySelector('.timeline');
+ topics.forEach((t,i)=>{
+  const li=document.createElement('li'),url=topicUrl(t),card=document.createElement(url?'a':'div');
+  li.className=`${t.size} ${url?'live':'later'}`;card.className='card';if(url)card.href=url;
+  card.innerHTML=`<canvas aria-hidden="true"></canvas><div><span class="lesson-kicker">${chapterIndex===0&&i===0?'Start here · the big picture':`Lesson ${String(i+1).padStart(2,'0')}`}</span><h4>${t.title}</h4><p>${t.blurb}</p><div class="meta">${meta(t)}<span class="tag">${url?'Open lesson ›':'Coming later'}</span></div></div>`;
+  li.append(card);timeline.append(li);scene(card.querySelector('canvas'),t);
+ });
+ chapters.append(section);
 });
-// Keep unfinished topics visible separately until their lessons are available.
-const later = document.createElement('section'), laterList = document.createElement('div');
-later.className = 'chapter'; later.id = 'later'; later.setAttribute('aria-labelledby', 'later-h');
-later.innerHTML = '<div class="chapter-head"><h2 id="later-h">Coming later</h2><p>Lessons still being made. The tour already shows some of them.</p></div>';
-function lessons(list, ht) {
-  const ul = document.createElement('ul'); ul.className = 'lessons';
-  list.forEach(t => {
-    const li = document.createElement('li'), url = topicUrl(t), card = document.createElement(url ? 'a' : 'div'), [lb, lu] = t.fixLabels || ['Base model:', '→ Upgrade:'];
-    li.className = `${t.size} ${url ? 'live' : 'later'}`; card.className = 'card';
-    if (url) card.href = url; else if (!t.tour) card.setAttribute('aria-disabled', 'true');
-    const tour = !url && t.tour ? `<a class="intour" href="${new URL('map.html#' + t.tour, SITE_ROOT).href}">In the tour now ›</a>` : '';
-    card.innerHTML = `<canvas aria-hidden="true"></canvas><div><${ht}>${t.title}</${ht}><p>${t.blurb}</p>${t.fix ? `<p class="fix"><span><b class="base">${lb}</b> ${t.fix[0]}</span><span><b class="up">${lu}</b> ${t.fix[1]}</span></p>` : ''}<div class="meta">${meta(t)}<span class="tag">${url ? 'Open ›' : 'Coming later'}</span>${tour}</div></div>`;
-    li.append(card); ul.append(li); scene(card.querySelector('canvas'), t);
-  });
-  return ul;
-}
-CHAPTERS.forEach((ch, n) => {
-  const soon = TOPICS.filter(t => t.chapter === ch.id && !topicUrl(t));
-  if (soon.length) laterList.insertAdjacentHTML('beforeend', `<p class="group">Chapter ${n + 1} · ${ch.title}</p>`), laterList.append(lessons(soon, 'h3'));
-});
-later.append(laterList); path.append(later);
 
 // every preview shows its hold frame; the first time one enters the view it plays once from 0 up to that frame, then holds (no loop).
 // ~30 fps (~20 on touch devices, to save battery), only cards on screen; reduced motion: the hold frame at once, never played

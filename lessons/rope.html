@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Positional encoding and RoPE</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../ui.css">
 <script src="../topics.js"></script>
 <script src="../shell.js"></script>
@@ -195,7 +196,7 @@ function slots(x0, x1, y, p, a = 1) {
 const rpText = (s,x,y,col=C.mute,size=14) => INK.text(ctx,s,x,y,size,col,{weight:600});
 function rpBox(x,y,w,h,col=C.fg,a=1){ctx.globalAlpha=a;INK.rr(ctx,x,y,w,h,14);ctx.fillStyle=rgba(col,.045);ctx.fill();ctx.strokeStyle=rgba(col,.3);ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;}
 const rgba=INK.rgba;
-function rpPair(x,y,v,col,a=1){v.forEach((n,i)=>INK.cell(ctx,x+(i-1)*58,y-22,58,44,n,{outline:col,alpha:a,nums:true}));}
+function rpPair(x,y,v,col,a=1){v.forEach((n,i)=>INK.cell(ctx,x+(i-1)*58,y-22,58,44,n,{outline:col,alpha:a,nums:true}));INK.vectorFrame(ctx,x-58,y-22,116,44,{color:col,alpha:a});}
 function rpDial(cx,cy,r,v,angle,col,base=true){
   ctx.save();
   const glow=ctx.createRadialGradient(cx,cy,4,cx,cy,r*1.2);glow.addColorStop(0,rgba(col,.06));glow.addColorStop(1,rgba(col,0));ctx.fillStyle=glow;ctx.fillRect(cx-r*1.2,cy-r*1.2,r*2.4,r*2.4);
@@ -246,7 +247,7 @@ const SCENES={
   const dial=(xx,mm,nn)=>{rpDial(xx,cy,r,Q,mm,C.q);const kk=rot(K,nn),k=r/1.2;INK.arrow(ctx,xx,cy,xx+kk[0]*k,cy-kk[1]*k,C.k,{alpha:1});};
   rpText('BEFORE · positions 4 and 2',left,y+19,C.fg);rpText('NOW · positions '+dfmt(m)+' and '+dfmt(n),right,y+19,C.fg);
   dial(left,4,2);dial(right,m,n);
-  const ruler=(xx,mm,nn)=>{const yy=y+54;rpText('sat',xx-48,yy,C.k);rpText('the',xx+48,yy,C.q);rpText(dfmt(mm-nn)+' positions apart',xx,yy+25,C.slot);};ruler(left,4,2);ruler(right,m,n);
+  const ruler=(xx,mm,nn)=>{const yy=y+54;rpText('sat',xx-48,yy,C.k);INK.vectorGlyph(ctx,xx-28,yy-6,28,12,{color:C.k,components:2});rpText('the',xx+48,yy,C.q);INK.vectorGlyph(ctx,xx+66,yy-6,28,12,{color:C.q,components:2});rpText(dfmt(mm-nn)+' positions apart',xx,yy+25,C.slot);};ruler(left,4,2);ruler(right,m,n);
   rpText('Pair score: '+fmt(S42),left,cy+r+30,C.w,18);rpText('Pair score: '+fmt(score),right,cy+r+30,C.w,18);
   const same=Math.abs(score-S42)<1e-8;
   rpText(b===0?'Teal: query of “the” · purple: key of “sat”':same?'Same gap. Same relative angle. Same pair score.':'The gap changes, so this pair’s score can change.',cx,y+h-2,same?C.q:C.fg);
@@ -300,7 +301,7 @@ function attentionPlacement(b,t){
  const row=(yy,names,rope)=>{
   names.forEach((name,j)=>{
    const xx=left+j*(boxW+gap),a=rope?ease(lin(t,.06+j*.08,.35+j*.08)):1,col=rope&&j===3?C.slot:C.fg;
-   rpBox(xx,yy,boxW,47,col,Math.max(.2,a));INK.text(ctx,name,xx+boxW/2,yy+23,14,col,{alpha:a,weight:650});
+   rpBox(xx,yy,boxW,47,col,Math.max(.2,a));const state=j===0||name==='Block input';INK.text(ctx,name,xx+boxW/2,yy+23-(state?10:0),14,col,{alpha:a,weight:650});if(state)INK.vectorGlyph(ctx,xx+boxW*.15,yy+24,boxW*.7,18,{color:j===0?C.q:C.fg,alpha:a,components:2});
    if(j<4)INK.wire(ctx,xx+boxW+3,yy+23,xx+boxW+gap-3,yy+23,{color:C.mute,alpha:.4+.4*a});
   });
  };
@@ -334,7 +335,7 @@ function strip(t){
    const a=i?ease(lin(t,.2,.6)):1;
    rpText(i?'RoPE · inside each attention layer':'GPT-2 · once at the input',cx,yy-56,C.fg,16);
    const labels=i?['Token vector','Project to Q, K, V','Rotate Q and K']:['Token embedding','+ learned position','Input to block 1'];
-   labels.forEach((label,j)=>{const xx=cx+(j-1)*spread;rpBox(xx-91,yy-22,182,44,i&&j===2?C.slot:C.fg,a);INK.text(ctx,label,xx,yy,14,i&&j===2?C.slot:C.fg,{alpha:a,weight:650});if(j<2)INK.wire(ctx,xx+95,yy,xx+spread-95,yy,{alpha:a*.6,color:C.mute});});
+   labels.forEach((label,j)=>{const xx=cx+(j-1)*spread;rpBox(xx-91,yy-22,182,44,i&&j===2?C.slot:C.fg,a);const state=j===0||(!i&&j===2);INK.text(ctx,label,xx,yy-(state?10:0),14,i&&j===2?C.slot:C.fg,{alpha:a,weight:650});if(state)INK.vectorGlyph(ctx,xx-42,yy+2,84,18,{color:j===0?C.q:C.fg,alpha:a,components:2});if(j<2)INK.wire(ctx,xx+95,yy,xx+spread-95,yy,{alpha:a*.6,color:C.mute});});
    rpText(i?'Rotate query/key pairs by position. Values stay unchanged.':'A position vector is added to the token embedding.',cx,yy+48,i?C.slot:C.mute);
  });
 }

@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>Multi-head attention, step by step</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
@@ -119,13 +120,15 @@ let texts = [], hits = [];
 ctx.rec = (s, [x, y, w, h], px, kind) => { const r = cv.getBoundingClientRect(); texts.push({ s, kind, x: r.left + OX + x * S, y: r.top + OY + y * S, w: w * S, h: h * S, px: px * S }); }; // INK (draw.js) text boxes, same records as INK.text(ctx, )
 const font = INK.font, rr = (x, y, w, h, r) => INK.rr(ctx, x, y, w, h, r);
 // a vector as a row of cells (INK.cell, draw.js), numbers inside when there is room; outline per cell (lane colors)
-function cells(cx, cy, v, cs, { alpha = 1, outline, gap = 0, gapAt = -1, nums = true, ch = cs } = {}) { // ch: cell height (cs is the width)
+function cells(cx, cy, v, cs, { alpha = 1, outline, gap = 0, gapAt = -1, nums = true, ch = cs, context = false } = {}) { // ch: cell height (cs is the width)
   const n = v.length, x0 = cx - (n * cs + (gapAt >= 0 ? gap : 0)) / 2, out = [];
   v.forEach((val, j) => {
     const x = x0 + j * cs + (gapAt >= 0 && j >= gapAt ? gap : 0);
     INK.cell(ctx, x, cy - ch / 2, cs, ch, val, { alpha: Array.isArray(alpha) ? alpha[j] : alpha, outline: Array.isArray(outline) ? outline[j] : outline, nums: !!nums, str: fmt(Array.isArray(nums) ? nums[j] : val) });
     out.push([x + cs / 2, cy]);
   });
+  const a = Array.isArray(alpha) ? Math.max(...alpha) : alpha, color = Array.isArray(outline) ? C.fg : outline || C.fg;
+  INK.vectorFrame(ctx,x0,cy-ch/2,n*cs+(gapAt>=0?gap:0),ch,{color,alpha:a,context});
   return out;
 }
 // the sentence as chips; returns chip centers
@@ -324,7 +327,8 @@ const STEPS = [
       }
       const la = lin(ad, .55, .85) * al;
       if (la > 0) { ctx.globalAlpha = la * .6; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xR - c - 4, ys - rh / 2 - 2); ctx.lineTo(xR + c + 4, ys - rh / 2 - 2); ctx.stroke(); ctx.globalAlpha = 1; }
-      cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch });
+      cells(xR, ys, HEADS[h].Z[QI], c, { alpha: la, outline: col, ch, context: true });
+      INK.contextBadge(ctx,xP,ys,{alpha:la});
       INK.text(ctx, 'z', xE - 2, ys, 16, col, { alpha: la, sub: String(h + 1), align: 'right', weight: 700 });
       INK.text(ctx, `sum ${sumEq(PR[h], HEADS[h].Z[QI])}`, xV, ys, 15, C.mute, { alpha: la, weight: 600 });
     };
@@ -338,7 +342,8 @@ const STEPS = [
     { say: () => `The other columns of the same learned W<sub>O</sub> produce the remaining outputs. Every token uses this shared matrix.`, f: () => `out = ${vec(O4, 'k-out')}, next added to “the”'s vector` },
   ], draw(Bt) {
     const cs = Math.min(58, (SW - 70) / 4.6), cx = SW / 2, yc = cs / 2 + 46, g = 28 * (1 - ease(lin(Bt(0), .2, .7)));
-    cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2] });
+    cells(cx, yc, C4, cs, { gap: g, gapAt: 2, outline: [H1, H1, H2, H2], context: true });
+    INK.contextBadge(ctx,Math.max(65,cx-2*cs-75),yc);
     INK.text(ctx, 'z', cx - cs - g / 2, yc - cs / 2 - 14, 16, H1, { sub: '1', weight: 700 }); INK.text(ctx, 'z', cx + cs + g / 2, yc - cs / 2 - 14, 16, H2, { sub: '2', weight: 700 });
     const ja = lin(Bt(0), .7, 1) * (1 - lin(Bt(1), 0, .2));
     brace(cx - 2 * cs - 4, yc - cs / 2, 4 * cs + 8, cs, 'width 4', C.fg, ja, true);
@@ -359,7 +364,8 @@ const STEPS = [
     INK.text(ctx, '× W', Math.max(56, cx - 2 * cs - 22), (y0 + y1) / 2 + 12, 16, C.out, { align: 'right', sub: 'O', alpha: lin(Bt(1), .2, .5), weight: 700 });
     INK.label(ctx, 'Learned parameters', 'trained, then reused for every token', 150, (y0 + y1) / 2 + 48, C.mute, { alpha: lin(Bt(1), .2, .5) });
     const a1 = lin(Bt(1), .5, .7);
-    cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: C.out });
+    cells(cx, yo, O4, cs, { alpha: [a1, lin(ph(1), .8, 1), lin(ph(2), .8, 1), lin(ph(3), .8, 1)], outline: C.out, context: true });
+    INK.contextBadge(ctx,Math.max(65,cx-2*cs-75),yo,{alpha:a1});
     // label swap without motion: out₁ under its cell fades out, then out_the under the whole vector fades in
     INK.text(ctx, 'out', X(0), yo + cs / 2 + 16, 16, C.out, { sub: '1', alpha: a1 * (1 - lin(Bt(2), .8, .87)), weight: 700 });
     INK.text(ctx, 'out', cx, yo + cs / 2 + 16, 16, C.out, { sub: 'the', alpha: lin(Bt(2), .88, .95), weight: 700 });

@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Self-attention, step by step</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../ui.css">
 <style>
 *{box-sizing:border-box}
@@ -326,7 +327,7 @@ function render(t) {
       if (b.startsWith('tok')) {
         ctx.globalAlpha = s.al * ct.a * (b !== 'tokT' ? dm : 1); ctx.fillStyle = WHITE; ctx.font = uiFont(fz(s.u * .34, 10, 20)); ctx.textBaseline = 'middle';
         const xr = s.x + s.w * 1.4 - (1 - ct.a) * 12;
-        if (b === 'tokL' && focusRow(b, t) === i) { ctx.font = INK.font(INK.T.chip); const cw = ctx.measureText(TOK[i]).width + 24; INK.chip(ctx, TOK[i], xr - cw / 2 + 4, p.y + s.u / 2, { w: cw, on: true, alpha: ctx.globalAlpha }); }
+        if (b === 'tokL' && focusRow(b, t) === i) { ctx.font = INK.font(INK.T.chip); ctx.fillStyle = TEAL; ctx.textAlign = 'right'; ctx.fillText(TOK[i], xr - 8, p.y + s.u / 2); }
         else if (b !== 'tokT') { ctx.textAlign = 'right'; ctx.fillText(TOK[i], xr, p.y + s.u / 2); }
         else { ctx.textAlign = 'center'; ctx.fillText(TOK[j], p.x + s.w / 2, p.y + s.u * .55); }
         continue;
@@ -344,6 +345,24 @@ function render(t) {
       if (b === 'S') scoreCell(x, y, cw, ch, i, j, t, nums);
       else { valCell(x, y, cw, ch, ct.v, nums && ct.na == null); if (nums && ct.na > 0) { ctx.globalAlpha *= ct.na; num(cellStr(ct.v, cw), x + cw / 2, y + ch / 2, cw); } }
       ctx.globalAlpha = 1;
+    }
+    // Bracket each token vector inside its matrix. The existing cell motion is untouched.
+    if (['X','Q','K','V','Z'].includes(b)) {
+      let contextAlpha = 0;
+      for (let i = 0; i < r; i++) {
+        const alpha = s.al * content(b,i,0,t).a * rowDim(b,i,t); if(alpha < .02) continue;
+        const p0=cellXY(s,i,0),p1=cellXY(s,i,c-1),x0=p0.x+s.w*.05,y0=p0.y+s.u*.05,x1=p1.x+s.w*.05,y1=p1.y+s.u*.05,ear=3,tr=s.tr;
+        ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=COL[b];ctx.lineWidth=1.2;
+        const cap=(A,B,D,E)=>{ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.lineTo(...D);ctx.lineTo(...E);ctx.stroke();};
+        cap([x0-1+(1-tr)*ear,y0-1+tr*ear],[x0-1,y0-1],[x0-1+tr*(cw+2),y0-1+(1-tr)*(ch+2)],[x0-1+tr*(cw+2)+(1-tr)*ear,y0-1+(1-tr)*(ch+2)+tr*ear]);
+        const bx=x1+cw+1-tr*(cw+2),by=y1-1+tr*(ch+2);
+        cap([bx-(1-tr)*ear,by-tr*ear],[bx,by],[x1+cw+1,y1+ch+1],[x1+cw+1-(1-tr)*ear,y1+ch+1-tr*ear]);ctx.restore();
+        if(b==='Z'){
+          INK.vectorFrame(ctx,x0+2,y0+2,(c-1)*s.w+cw-4,ch-4,{color:COL[b],alpha,context:true,pad:0});
+          contextAlpha=Math.max(contextAlpha,s.al*content(b,i,0,t).a);
+        }
+      }
+      if(b==='Z')INK.contextBadge(ctx,s.x+c*s.w/2,s.y-48,{alpha:contextAlpha});
     }
     if (b.startsWith('tok') || b === 'sums') continue;
     const d = dims(b), w = lerp(d.w, d.h, s.tr) * s.w, h = lerp(d.h, d.w, s.tr) * s.u, col = COL[b], card = 'QKV'.includes(b) ? 1 - qkvRows(t) : 0;
@@ -551,6 +570,7 @@ function drawGhosts(t, st) {
         rrect(x, y, kw, kh, 7); ctx.fillStyle = BG; ctx.fill();
         valCell(x, y, kw, kh, w * R.V[j][k], true, YELLOW);
       }
+      INK.vectorFrame(ctx,p0.x,p0.y,2*lerp(st.V.w,st.Z.w,fly)+kw,kh,{color:YELLOW,alpha:al});
       drawPill(`${fly > .15 ? '+ ' : ''}${pct(w)} × “${TOK[j]}”`, p0.x + 1.5 * kw, p0.y - 14, YELLOW, al, BG);
       ctx.globalAlpha = 1;
     }
@@ -574,6 +594,7 @@ function drawGhosts(t, st) {
           const x = lerp(a.x, b.x, fly) + st.V.w * .05, y = lerp(a.y, b.y, fly) + st.V.u * .05 - Math.sin(Math.PI * fly) * st.V.u * .32;
           rrect(x, y, cw, ch, 7); ctx.fillStyle = BG; ctx.fill();
           valCell(x, y, cw, ch, w * R.V[j][k], true, YELLOW);
+          if(k===0)INK.vectorFrame(ctx,x,y,2*lerp(st.V.w,st.Z.w,fly)+cw,ch,{color:YELLOW,alpha:al*.92});
         }
       }
       ctx.globalAlpha = 1;

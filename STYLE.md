@@ -13,6 +13,25 @@ Surfaces. Each has one purpose; only the first four use the lesson shell:
 - **Home** (`index.html`): its own hierarchy (hero, route pills, cards). It shares tokens, pill geometry, the `--go`
   CTA and the stage color, but has no caption card, beats or thumb bar. Previews: see section 6.
 
+## Required token and vector representation
+
+This convention is mandatory for every published lesson, every focused explanation, and future lesson work. It supersedes older shape descriptions where they conflict.
+
+1. **Text token:** a word pill, used for the text piece itself or a clearly labeled token-identity selector.
+2. **Embedding or projected vector:** bracketed component cells. Place the token name or mathematical role outside the component group. A name followed by a closing bracket, such as `cat ]`, is not a vector representation.
+3. **Contextual vector:** keep the same component group and external identity label, then add the green context frame and **Context added** badge after attention mixes information. The frame is a processing-stage indicator, not extra components.
+4. **Carry context forward:** keep the indicator through FFN, residual additions, head-output joining, and later output transformations. Do not replay or replace an animation merely to attach the indicator.
+5. **Do not invent context:** Q/K/V projection, positional additions, RoPE rotation, and cache storage do not themselves perform attention mixing. Show those vectors and vector pairs plainly unless the explanation explicitly carries an already contextual state from an earlier stage.
+6. **Numeric and schematic views:** preserve every numeric value, dimension, sign color, and token association. Equal schematic cells encode neither a magnitude nor a hidden numerical computation. Use the actual component count where the lesson specifies one; identify abbreviated views as schematic.
+7. **Dense matrices:** preserve their layouts. Each token row is a bracketed vector (a column when transposed). Contextual output rows also receive context frames; one external **Context added** badge may identify the full set of framed rows instead of repeating a badge in every cramped row.
+8. **Specialized diagrams:** preserve geometric vector arrows for RoPE and pair-angle explanations, with labeled bracketed pair readouts. Scores, probabilities, attention weights, scalar-component examples, parameter matrices, head nodes, and operation containers are not token vectors; do not falsely restyle them as such.
+
+The approved compact **Context added** badge uses 12 logical pixels in `INK.contextBadge`; this is the status-label exception to the older minimum-size rule below. Keep numeric values and their existing typography unchanged.
+
+Shared canvas primitives: `INK.tokenVector` (moving schematic state with separate identity), `INK.vectorGlyph` (schematic component group), `INK.vectorNumbers` (numeric component group), `INK.vectorFrame` (decorate existing cells), and `INK.contextBadge` (the sole context-marker style). Existing numeric-cell renderers may retain their computation and positioning while adding `vectorFrame`.
+
+**Representation-only edits must preserve animation paths, timing, sequencing, controls, computations, and component widths.** Attach the representation to the existing element's coordinates and opacity. The foundation overview is the reference for word pills, plain vectors, and retained context frames.
+
 ## 1. Page anatomy
 
 Desktop only: one cinema layout on every screen (`deskOn()` is always true; `shell.js deskZones` gives the zones).

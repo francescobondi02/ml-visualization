@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>GQA and MQA, step by step</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
@@ -113,8 +114,8 @@ function shelf(g,t){
  label('ONE LAYER’S KV CACHE · SIX VISIBLE TOKENS',SW/2,25,C.fg,16);
  label('Each K or V box = one vector · three toy components',SW/2,56);
  const top=SH*.26,cw=Math.min(68,(SW-180)/g),cx=SW*.56;
- for(let j=0;j<g;j++)label('KV '+(j+1),cx+(j-(g-1)/2)*cw,top-23,col(j),13);
- TOK.forEach((token,i)=>{const y=top+i*SH*.083,a=.35+.65*INK.ease(lin(t,i*.07,.4+i*.07));label(token,cx-g*cw/2-38,y+12,i===5?C.q:C.fg,14);for(let j=0;j<g;j++){const x=cx+(j-g/2)*cw;[[C.k,'K'],[C.v,'V']].forEach(([c,s],k)=>{card(x+k*cw*.45,y,cw*.4,25,c,a);label(s,x+k*cw*.45+cw*.2,y+12,c,12,a);});}});
+ for(let j=0;j<g;j++){const x=cx+(j-g/2)*cw;label('KV '+(j+1),cx+(j-(g-1)/2)*cw,top-23,col(j),13);label('K',x+cw*.2,top-7,C.k,12);label('V',x+cw*.65,top-7,C.v,12);}
+ TOK.forEach((token,i)=>{const y=top+i*SH*.083,a=.35+.65*INK.ease(lin(t,i*.07,.4+i*.07));label(token,cx-g*cw/2-38,y+12,i===5?C.q:C.fg,14);for(let j=0;j<g;j++){const x=cx+(j-g/2)*cw;[[C.k,'K'],[C.v,'V']].forEach(([c,s],k)=>{INK.vectorGlyph(ctx,x+k*cw*.45,y,cw*.4,25,{color:c,alpha:a,components:DK});});}});
  label(`6 tokens × ${g} KV heads × 2 vectors × 3 components = ${36*g} numbers`,SW/2,SH*.85,C.fg,16);
  label(g===8?'MHA baseline':`${8/g}× less K/V storage than eight-head MHA`,SW/2,SH*.94,C.k,15);
 }
@@ -131,14 +132,14 @@ const DRAW={
  gqa(b,t){if(!b){network(2,t,1);return;}
  label('LEARNED PROJECTIONS · ONE GQA LAYER',SW/2,25,C.fg,16);label('Apply these matrices to every token’s state at this layer',SW/2,56);
  const ys=[SH*.32,SH*.53,SH*.74],names=['W_Q','W_K','W_V'],cs=[C.q,C.k,C.v];
- ys.forEach((y,i)=>{card(SW*.08,y-24,SW*.22,48,cs[i]);label(names[i]+' · learned',SW*.19,y,cs[i],16);wire(SW*.31,y,SW*.46,y,cs[i],INK.ease(lin(t,.1*i,.4+.1*i)));card(SW*.47,y-24,SW*.45,48,cs[i]);label(i===0?'8 query vectors':'2 '+(i===1?'key':'value')+' vectors · one per group',SW*.695,y,cs[i],15);});
+ ys.forEach((y,i)=>{card(SW*.08,y-24,SW*.22,48,cs[i]);label(names[i]+' · learned',SW*.19,y,cs[i],16);wire(SW*.31,y,SW*.46,y,cs[i],INK.ease(lin(t,.1*i,.4+.1*i)));card(SW*.47,y-24,SW*.45,48,cs[i]);label(i===0?'8 query vectors':'2 '+(i===1?'key':'value')+' vectors · one per group',SW*.695,y-10,cs[i],15);const count=i===0?8:2,spacing=i===0?32:58;for(let j=0;j<count;j++)INK.vectorGlyph(ctx,SW*.695+(j-(count-1)/2)*spacing-spacing/2,y+3,spacing-4,18,{color:cs[i],components:DK});});
  label('Shown per token · heads are slices of the projected vectors',SW/2,SH*.93,C.fg);
  },
  weights(b,t){
  label(b?'SAME VALUES · SEPARATE HEAD OUTPUTS':'SAME KEYS · SEPARATE ATTENTION WEIGHTS',SW/2,25,C.fg,16);
  label('Group 1 · queries q1 and q2 of “mat” · six visible tokens',SW/2,55);
  const left=SW*.25,gap=SW*.115,top=SH*.28,ys=[SH*.47,SH*.69];
- TOK.forEach((s,i)=>{const x=left+i*gap;label(s,x,top-20,i===5?C.q:C.fg,14);card(x-gap*.4,top,gap*.8,30,b?C.v:C.k);label(b?'V':'K',x,top+15,b?C.v:C.k,14);});
+ TOK.forEach((s,i)=>{const x=left+i*gap;label(s+' · '+(b?'V':'K'),x,top-20,i===5?C.q:C.fg,14);INK.vectorGlyph(ctx,x-gap*.4,top,gap*.8,30,{color:b?C.v:C.k,components:DK});});
  if(!b){
   ys.forEach((y,j)=>{const cc=j?C.v:C.q,a=INK.ease(lin(t,j*.15,.55+j*.15));label('q'+(j+1),SW*.08,y,cc,17);ATT[j].forEach((w,i)=>{const x=left+i*gap;card(x-gap*.4,y-18,gap*.8,36,cc,.3+.7*a);label((100*w).toFixed(1)+'%',x,y,cc,13,a);});});
   label('Scaled query–key scores → softmax → each row sums to 100%',SW/2,SH*.86,C.fg);label('Toy weights rounded · q1 favors “cat”; q2 favors “sat”',SW/2,SH*.94);
@@ -148,8 +149,7 @@ const DRAW={
    TOK.forEach((_,i)=>{const sx=left+i*gap;ctx.globalAlpha=u;ctx.strokeStyle=INK.rgba(cc,.18+ATT[j][i]);ctx.lineWidth=1+6*ATT[j][i];ctx.beginPath();ctx.moveTo(sx,top+32);ctx.bezierCurveTo(sx,SH*.48,x,SH*.44,x,outputsY-54);ctx.stroke();ctx.globalAlpha=1;});
    card(x-SW*.18,outputsY-54,SW*.36,88,cc,u);
    label('Head '+(j+1)+' · its own weighted sum',x,outputsY-34,cc,14,u);
-   label(OUTPUTS[j].map(v=>v.toFixed(2)).join('   '),x,outputsY-4,C.fg,18,u);
-   label('3 toy output components',x,outputsY+20,C.mute,13,u);
+   INK.vectorNumbers(ctx,OUTPUTS[j],x-84,outputsY-20,168,32,{color:cc,alpha:u,context:true,badge:true,badgeX:x,badgeY:outputsY+23});
   });
   label('Line width = that head’s attention weight · same six V vectors',SW/2,SH*.85,C.fg,14);
   label('All 8 head outputs · join · learned W_O · block continues',SW/2,SH*.96,C.out,15);

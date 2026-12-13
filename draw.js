@@ -95,7 +95,54 @@ const INK = (() => {
     for (const [x0, dx] of [[x, ear], [x + w, -ear]]) { ctx.beginPath(); ctx.moveTo(x0 + dx, y - 2); ctx.lineTo(x0, y - 2); ctx.lineTo(x0, y + h + 2); ctx.lineTo(x0 + dx, y + h + 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
-  return { C, T, FONT, font, rgba, ease, fmt, sign, rr, text, label, chip, cell, bar, wire, arrow, bracket };
+  // Strict token/vector convention (STYLE.md): identity labels stay outside component cells.
+  // Context is added by attention mixing, not by projection, position rotation or cache storage.
+  function contextBadge(ctx, x, y, { alpha = 1, align = 'center', size = 12, fit } = {}) {
+    if (alpha < .05) return;
+    ctx.save(); ctx.save(); ctx.font = font(size, 600); const w = Math.ceil(ctx.measureText('Context added').width) + 12, h = size + 6;
+    const left = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+    ctx.globalAlpha = alpha; rr(ctx, left, y - h / 2, w, h, 4); ctx.fillStyle = C.bg; ctx.fill(); ctx.strokeStyle = rgba(C.q, .8); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    text(ctx, 'Context added', left + w / 2, y, size, C.q, { weight: 600, alpha, kind: 'context-badge', fit });ctx.restore();
+  }
+  // Decorate existing numeric cells without changing their values, positions, or animation.
+  function vectorFrame(ctx, x, y, w, h, { color = C.q, alpha = 1, context = false, badge = false, badgeX, badgeY, badgeAlign = 'center', pad = 2 } = {}) {
+    if (alpha < .02) return;
+    ctx.save();bracket(ctx, x - pad, y, w + 2 * pad, h, color, { alpha, ear: Math.min(5, h / 3) });
+    if (context) {
+      ctx.save(); ctx.globalAlpha = alpha; rr(ctx, x - pad - 2, y - 2, w + 2 * pad + 4, h + 4, 6); ctx.strokeStyle = rgba(C.q, .8); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      if (badge) contextBadge(ctx, badgeX ?? x + w + 12, badgeY ?? y + h / 2, { alpha, align: badgeAlign });
+    }
+    ctx.restore();
+  }
+  // A schematic projection/cache vector. Equal cell sizes and fills encode no numeric magnitude.
+  function vectorGlyph(ctx, x, y, w, h, { color = C.q, alpha = 1, components = 4, context = false, badge = false, badgeX, badgeY } = {}) {
+    if (alpha < .02) return;
+    const inset = Math.min(10, w * .14), gap = Math.min(4, w * .04), cw = (w - 2 * inset - gap * (components - 1)) / components;
+    const ch = Math.min(18, h - 8), top = y + (h - ch) / 2;
+    ctx.save(); ctx.globalAlpha = alpha;
+    for (let i = 0; i < components; i++) { rr(ctx, x + inset + i * (cw + gap), top, cw, ch, Math.min(2, cw / 3)); ctx.fillStyle = rgba(color, .08); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.restore();
+    vectorFrame(ctx, x + 2, top - 2, w - 4, ch + 4, { color, alpha, context, badge, badgeX, badgeY, pad: 0 });
+  }
+  function vectorNumbers(ctx, values, x, y, w, h, { color = C.q, alpha = 1, context = false, badge = false, badgeX, badgeY } = {}) {
+    const cw = w / values.length;
+    values.forEach((v, i) => cell(ctx, x + i * cw, y, cw, h, v, { outline: color, alpha, nums: true }));
+    vectorFrame(ctx, x, y, w, h, { color, alpha, context, badge, badgeX, badgeY });
+  }
+  // Compact moving token state: a separate identity label, four component cells, optional context frame.
+  function tokenVector(ctx, name, x, y, { color = C.q, alpha = 1, context = 0, fit } = {}) {
+    context = clamp(context);
+    if (context > 0) {
+      ctx.save(); ctx.globalAlpha = alpha * context; rr(ctx, x - 57, y - 14, 114, 28, 7); ctx.fillStyle = rgba(C.q, .045); ctx.fill(); ctx.strokeStyle = rgba(C.q, .5); ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+      contextBadge(ctx, x, y - 20, { alpha: alpha * context, fit });
+    }
+    for (let i = 0; i < 4; i++) { ctx.save(); ctx.globalAlpha = alpha; rr(ctx, x - 28.5 + i * 15, y - 8, 12, 16, 2); ctx.fillStyle = rgba(color, .08); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.beginPath();
+    ctx.moveTo(x - 31, y - 10); ctx.lineTo(x - 35, y - 10); ctx.lineTo(x - 35, y + 10); ctx.lineTo(x - 31, y + 10);
+    ctx.moveTo(x + 31, y - 10); ctx.lineTo(x + 35, y - 10); ctx.lineTo(x + 35, y + 10); ctx.lineTo(x + 31, y + 10); ctx.stroke(); ctx.restore();
+    text(ctx, name, x - (45 + 20 * context), y, 13, color, { weight: 600, alpha, align: 'right', kind: 'vector-name', fit });
+  }
+  return { C, T, FONT, font, rgba, ease, fmt, sign, rr, text, label, chip, cell, bar, wire, arrow, bracket, contextBadge, vectorFrame, vectorGlyph, vectorNumbers, tokenVector };
 })();
 
 // "toy numbers" (or another short note): 14 px grey, 12 px in from the stage's top-right corner, the same place on every page.

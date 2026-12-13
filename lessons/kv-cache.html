@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <title>KV cache, step by step</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../ui.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;overscroll-behavior:none}
@@ -155,22 +156,23 @@ function cacheShelf(b,t){
   const a=i===5?arrival:1;if(a<=0)return;
   label(TOK[i],x,top-25,i===5?C.q:C.fg,15,a);
   [[C.k,'K',0],[C.v,'V',kh+7]].forEach(([col,name,dy])=>{
-   card(x-width/2,top+dy,width,kh,col,a);
-   label(name==='K'?'key':'value',x,top+dy+kh/2,col,14,a);
+   INK.vectorGlyph(ctx,x-width/2,top+dy,width,kh,{color:col,alpha:a,components:DK});
   });
   label(i===5?'new':'saved',x,top+2*kh+29,i===5?C.q:C.mute,14,a);
   if(read||mix){const a=INK.ease(lin(t,.05+i*.08,.28+i*.08));card(x-width/2-3,top-4,width+6,2*kh+15,read?C.k:C.v,a*.7);if(mix)label(pct(A[i]),x,top+2*kh+54,C.w,14,a);}
  });
+ label('K',xs[0]-width/2-24,top+kh/2,C.k,14);label('V',xs[0]-width/2-24,top+kh+7+kh/2,C.v,14);
  const qy=SH*.78;
  if(b===0){label('Five keys + five values saved during prefill',SW/2,qy,C.fg);label('Each layer keeps its own cache · no old queries or attention weights',SW/2,qy+28);label('With RoPE: save keys after their position rotation',SW/2,qy+54,C.k);return;}
  if(b<3){
-  card(SW/2-94,qy-20,188,40,C.q,1);label('Query of new “mat”',SW/2,qy,C.q);
+  INK.vectorGlyph(ctx,SW/2-94,qy-20,188,40,{color:C.q,components:DK});label('Query of new “mat”',SW/2,qy-32,C.q);
   label(read?'READ all six keys · compute fresh scores': 'COMPUTE new Q/K/V · SAVE only K/V',SW/2,qy+47,C.fg);
  }else{
   const combine=INK.ease(lin(t,.25,.7));
   xs.forEach((x,i)=>{ctx.globalAlpha=combine*(.18+A[i]);ctx.strokeStyle=C.w;ctx.lineWidth=1+4*A[i];ctx.beginPath();ctx.moveTo(x,top+2*kh+66);ctx.quadraticCurveTo(x,qy-55,SW/2,qy-55);ctx.stroke();ctx.globalAlpha=1;});
   label('Attention output for “mat” · three toy components',SW/2,qy-21,C.out);
   OUT.forEach((v,i)=>INK.cell(ctx,SW/2+(i-1.5)*58,qy,58,42,v,{outline:C.out,alpha:INK.ease(lin(t,.55,.85)),nums:true}));
+  INK.vectorFrame(ctx,SW/2-87,qy,174,42,{color:C.out,alpha:INK.ease(lin(t,.55,.85)),context:true,badge:true,badgeX:SW/2+145,badgeY:qy+21});
   label('Attention weights rounded · same output as full-prefix recomputation',SW/2,qy+68,C.fg);
  }
 }
@@ -178,7 +180,7 @@ function projectionMeaning(t){
  const cx=SW/2,inputX=SW*.2,matrixX=SW*.53,outX=SW*.82,cy=SH*.48;
  label('WHAT COUNTS AS ONE VECTOR PROJECTION?',cx,25,C.fg,16);
  label('One token’s vector × one learned matrix = one new vector',cx,56);
- card(inputX-79,cy-28,158,56,C.fg);label('Token vector x',inputX,cy,C.fg,17);
+ INK.vectorGlyph(ctx,inputX-79,cy-28,158,56,{color:C.fg});label('Token vector x',inputX,cy-41,C.fg,17);
  const branches=[['Q','query',C.q],['K','key',C.k],['V','value',C.v]];
  branches.forEach(([name,meaning,col],i)=>{
   const yy=cy+(i-1)*88,a=INK.ease(lin(t,.06+i*.16,.35+i*.16));
@@ -186,11 +188,11 @@ function projectionMeaning(t){
   card(matrixX-69,yy-25,138,50,col,.3+.7*a);
   INK.text(ctx,'× W',matrixX,yy,19,col,{sub:name,alpha:a,weight:700});
   INK.wire(ctx,matrixX+74,yy,outX-51,yy,{color:col,alpha:a*.65});
-  card(outX-46,yy-22,92,44,col,.3+.7*a);label(name+' · '+meaning,outX,yy,col,15,a);
+  INK.vectorGlyph(ctx,outX-46,yy-22,92,44,{color:col,alpha:.3+.7*a,components:DK});label(name+' · '+meaning,outX,yy-34,col,15,a);
  });
  label('1 token × 3 learned transforms = 3 vector projections per layer',cx,SH-67,C.fg,16);
  label('Q, K and V include all heads here. “3” counts vectors, not their components.',cx,SH-39);
- label('These are mathematical operations; software may fuse them into one call.',cx,SH-15);
+ label('Glyph cells are schematic; software may fuse these transforms into one call.',cx,SH-15);
 }
 const DRAW={
  overview(b,t){

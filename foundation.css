@@ -1,0 +1,12 @@
+/* Shared foundation lessons: the same cinema shell, with a persistent architecture context. */
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{position:fixed;inset:0;font:15px var(--font);color:var(--fg);-webkit-tap-highlight-color:transparent}
+#app{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+.zone{position:absolute;box-sizing:border-box}
+#stage{display:block}
+#take{overflow:auto;touch-action:pan-y}
+#take:focus{outline:none}
+#cap[hidden]{display:none!important}
+body.lesson-refresh #cap .head{justify-content:center;gap:12px}
+#question-lens{color:var(--fg2);font-size:11px;letter-spacing:.08em;border-left:1px solid var(--edge);padding-left:12px}
+.lesson-recap .nextbox a:not(.nav a){color:var(--go)}
