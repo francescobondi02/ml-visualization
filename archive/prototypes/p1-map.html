@@ -1,0 +1,517 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway): P1 zoomable model map. Question: does a semantic-zoom canvas teach a transformer better than text cards? -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE · P1 Zoomable model map</title>
+<style>
+:root{--bg:#0b0c10;--blue:#58C4DD;--yel:#FFFF66;--fg:#ECECEC;--line:#2a2f3c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas.drag{cursor:grabbing}
+.ui{position:fixed;z-index:2}
+button{font:inherit;color:var(--fg);background:#15171ecc;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;backdrop-filter:blur(6px)}
+button:hover{border-color:var(--blue)}
+button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+#crumb{top:12px;left:12px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:60vw}
+#crumb button{padding:4px 10px;font-size:13px}
+#crumb button[aria-current]{color:var(--blue);border-color:var(--blue)}
+#crumb span{opacity:.4}
+#ctrl{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+#ctrl button{min-width:40px}
+#run{background:#58C4DD26;border-color:var(--blue);color:#d4f4ff;font-weight:600;white-space:nowrap}
+#panel{top:12px;right:12px;width:380px;max-height:calc(100vh - 190px);overflow:auto;background:#11131add;border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px)}
+#panel.closed{width:auto}
+#panel.closed #pbody{display:none}
+#phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#phead h2{margin:0;font-size:16px;color:var(--blue);font-weight:600}
+#ptog{padding:2px 10px;font-size:13px}
+#desc{margin:8px 0 10px;opacity:.85}
+#mathBtn{font-size:13px;padding:4px 12px}
+#math{margin-top:10px;padding:10px 8px;border-radius:10px;background:#07080b;border:1px solid var(--line);overflow-x:auto;color:#fff}
+#math math{font-size:1em;margin:8px 0;max-width:100%;overflow-x:auto;font-family:"STIX Two Math","Cambria Math","Latin Modern Math","DejaVu Sans",serif}
+#math p{margin:6px 2px 0;font-size:12px;opacity:.6}
+#note{bottom:20px;left:14px;font-size:12px;opacity:.5}
+#cap{bottom:66px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));height:68px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 18px;font-size:16px;line-height:1.4;background:#11131acc;border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);transition:opacity .25s}
+#cap b{color:var(--yel);font-weight:600}
+@media (prefers-reduced-motion:reduce){#cap{transition:none}}
+@media (max-width:640px){
+  #panel{top:76px;left:8px;right:8px;width:auto;max-height:40vh}
+  #panel.closed{left:auto}
+  #note{bottom:auto;top:46px}
+  #note span{display:none}
+  #cap{height:96px;font-size:14.5px;padding:6px 12px}
+  #crumb{max-width:94vw}
+}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Interactive map of a small transformer language model"></canvas>
+<nav id="crumb" class="ui" aria-label="Zoom path"></nav>
+<aside id="panel" class="ui closed" aria-live="polite">
+  <div id="phead"><h2 id="ptitle">Model</h2><button id="ptog" aria-expanded="false" aria-controls="pbody">Details</button></div>
+  <div id="pbody">
+    <p id="desc"></p>
+    <button id="mathBtn" aria-expanded="false" aria-controls="math">Show math</button>
+    <div id="math" hidden></div>
+  </div>
+</aside>
+<div id="ctrl" class="ui">
+  <button id="back" aria-label="Zoom out one level (Escape)">←</button>
+  <button id="zout" aria-label="Zoom out">−</button>
+  <button id="run">▶ Run inference</button>
+  <button id="zin" aria-label="Zoom in">+</button>
+  <button id="fit" aria-label="Show whole model">⤢</button>
+</div>
+<div id="cap" class="ui" aria-live="polite"></div>
+<div id="note" class="ui">Illustrative values<span> · drag to pan · scroll / pinch to zoom · click a part</span></div>
+<script>
+const $ = s => document.querySelector(s);
+const C = $('#c'), X = C.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+const COL = {blue:'#58C4DD', yel:'#FFFF66', teal:'#5CD0B3', red:'#FC6255', green:'#83C167', purple:'#B189C6', gold:'#F0AC5F', white:'#ECECEC'};
+let W = 0, H = 0, DPR = 1, time = 0;
+
+// ---- illustrative model data ----
+const BASE = ['The','cat','sat','on','the'];
+let tokens = BASE.slice(), extra = '';
+const PRED = [[['mat',.62],['floor',.13],['bed',.09],['couch',.06],['roof',.04]],
+              [['.',.46],[',',.18],['and',.12],['with',.07],['while',.05]]];
+let shown = 0, grow = 1, run = null;
+const LG = 80, LY = i => 110 + i*LG, HL = 5*LG+60, MID = LY(2.5), BX = [240,700,1160];   // lane gap, lane y, lane-column height
+const laneA = [1,1,1,1,1,.15];
+
+const clamp = (v,a=0,b=1) => Math.max(a, Math.min(b, v));
+const ease = t => t*t*(3-2*t);
+const gelu = x => .5*x*(1+Math.tanh(.7978845608*(x+.044715*x*x*x)));
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>((a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296)}
+const emb = w => {const r=rng(hash(w));return Array.from({length:8},()=>r()*2-1)};
+const FW = BX.map((_,k) => {const r=rng(99+k);return{
+  W1:Array.from({length:12},()=>Array.from({length:5},()=>(r()*2-1)*1.3)),
+  W2:Array.from({length:5},()=>Array.from({length:12},()=>(r()*2-1)*.9))}});
+function ffnAct(k,i){
+  const w = tokens[i]||'?', e = emb(w), r = rng(hash(w)+k*7);
+  const x = e.slice(0,5).map(v => Math.tanh(v + (r()-.5)*.8*k));
+  const h = FW[k].W1.map(row => gelu(row.reduce((s,wt,j) => s+wt*x[j], 0)));
+  const y = FW[k].W2.map(row => Math.tanh(.6*row.reduce((s,wt,j) => s+wt*h[j], 0)));
+  return {x,h,y};
+}
+function attnW(k,i){
+  const r = rng(hash(tokens[i])+k*31+i), s = [];
+  for (let j=0;j<=i;j++) s.push(r()*1.6 + (j===i-1?1.4:0) + (j===0?.7:0) + (tokens[i]==='sat'&&tokens[j]==='cat'?2:0) + (tokens[i]==='mat'&&tokens[j]==='sat'?1.5:0));
+  const m = Math.max(...s), e = s.map(v => Math.exp(v-m)), z = e.reduce((a,b) => a+b);
+  return e.map(v => v/z);
+}
+
+// ---- components (world coordinates) ----
+const items = [{id:'model',name:'Model',kind:'model',x:-12,y:-14,w:2044,h:HL+116}];
+items.push({id:'tok',name:'Tokens',kind:'tokens',x:0,y:80,w:100,h:HL,parent:'model'},
+           {id:'emb',name:'Embedding',kind:'embed',x:122,y:80,w:84,h:HL,parent:'model'});
+BX.forEach((bx,k) => {
+  const b = 'b'+k;
+  items.push({id:b,name:'Block '+(k+1),kind:'block',k,x:bx,y:66,w:420,h:HL+28,parent:'model'},
+    {id:b+'ln1',name:'LayerNorm',kind:'ln',k,x:bx+14,y:80,w:18,h:HL,parent:b},
+    {id:b+'at',name:'Attention',kind:'attn',k,x:bx+44,y:80,w:150,h:HL,parent:b},
+    {id:b+'ln2',name:'LayerNorm',kind:'ln',k,x:bx+226,y:80,w:18,h:HL,parent:b});
+  for (let i=0;i<6;i++) items.push({id:b+'f'+i,name:'FFN',kind:'ffn',k,lane:i,x:bx+262,y:LY(i)-LG/2+6,w:130,h:LG-12,parent:b});
+});
+items.push({id:'un',name:'Unembedding',kind:'unembed',x:1622,y:80,w:58,h:HL,parent:'model'},
+           {id:'out',name:'Next-token probabilities',kind:'out',x:1720,y:MID-135,w:300,h:270,parent:'model'});
+const byId = Object.fromEntries(items.map(it => [it.id, it]));
+const nameOf = it => it.kind==='ffn' ? `FFN · “${tokens[it.lane]}”` : it.kind==='attn'||it.kind==='ln' ? `${it.name} (${it.k+1})` : it.name;
+
+// ---- panel text + MathML ----
+const m = s => `<math display="block">${s.replace(/<mo>([()[\]{}|∣])<\/mo>/g, '<mo stretchy="false">$1</mo>').replace(/<mi>([α-ω])<\/mi>/g, '<mi mathvariant="normal">$1</mi>')}</math>`;
+const sub = (a,b) => `<msub><mi>${a}</mi>${b}</msub>`;
+const INFO = {
+  model:['A tiny GPT-style model. Each word rides its own lane left to right; the last lane predicts the next word.',
+    m(`<mi>P</mi><mo>(</mo>${sub('t','<mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>')}<mo>∣</mo>${sub('t','<mn>1</mn>')}<mo>,</mo><mo>…</mo><mo>,</mo>${sub('t','<mi>n</mi>')}<mo>)</mo>`)],
+  tokens:['Text is cut into tokens. Each token gets its own lane.',
+    m(`${sub('t','<mi>i</mi>')}<mo>∈</mo><mo>{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mo>|</mo><mi>V</mi><mo>|</mo><mo>}</mo>`)+'<p>V = vocabulary</p>'],
+  embed:['Each token is looked up in a table and becomes a vector: a list of numbers (the colored cells).',
+    m(`${sub('x','<mi>i</mi>')}<mo>=</mo>${sub('W','<mi>E</mi>')}<mo>[</mo>${sub('t','<mi>i</mi>')}<mo>]</mo><mo>+</mo>${sub('W','<mi>P</mi>')}<mo>[</mo><mi>i</mi><mo>]</mo>`)+'<p>token embedding + position embedding</p>'],
+  block:['Tokens first share information (Attention), then each is processed alone (FFN). Each result is added back onto its lane.',
+    m(`<mi>h</mi><mo>←</mo><mi>h</mi><mo>+</mo><mtext>Attn</mtext><mo>(</mo>${sub('LN','<mn>1</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo><mo>)</mo>`)+
+    m(`<mi>h</mi><mo>←</mo><mi>h</mi><mo>+</mo><mtext>FFN</mtext><mo>(</mo>${sub('LN','<mn>2</mn>')}<mo>(</mo><mi>h</mi><mo>)</mo><mo>)</mo>`)+'<p>the “+” is the residual stream (the lane)</p>'],
+  ln:['Rescales each token vector to mean 0 and spread 1, then applies a learned scale and shift.',
+    m(`<mtext>LN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>γ</mi><mo>⊙</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mi>μ</mi></mrow><msqrt><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mi>ε</mi></msqrt></mfrac><mo>+</mo><mi>β</mi>`)+
+    m(`<mi>μ</mi><mo>=</mo><mfrac><mn>1</mn><mi>d</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover>${sub('x','<mi>i</mi>')}<mo>,</mo><mspace width="0.8em"/><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mfrac><mn>1</mn><mi>d</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover><msup><mrow><mo>(</mo>${sub('x','<mi>i</mi>')}<mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>`)],
+  attn:['Each token looks back at earlier tokens and pulls in what it needs. Thicker line = looks harder.',
+    m(`<mtext>Attention</mtext><mo>(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo>)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo stretchy="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mo>⊤</mo></msup></mrow><msqrt>${sub('d','<mi>k</mi>')}</msqrt></mfrac><mo>+</mo><mi>M</mi><mo stretchy="true">)</mo></mrow><mi>V</mi>`)+
+    m(`<mi>Q</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>Q</mi>')}<mo>,</mo><mspace width="0.5em"/><mi>K</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>K</mi>')}<mo>,</mo><mspace width="0.5em"/><mi>V</mi><mo>=</mo><mi>X</mi>${sub('W','<mi>V</mi>')}`)+
+    '<p>M = causal mask: −∞ on future tokens, so no token looks ahead. Shown: one head.</p>'],
+  ffn:['The same small neural network runs on every token separately. Neurons: yellow = positive activation, blue = negative, brighter = stronger. Edges: blue = positive weight, red = negative.',
+    m(`<mtext>FFN</mtext><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${sub('W','<mn>2</mn>')}<mspace width="0.2em"/><mtext>GELU</mtext><mo>(</mo>${sub('W','<mn>1</mn>')}<mi>x</mi><mo>+</mo>${sub('b','<mn>1</mn>')}<mo>)</mo><mo>+</mo>${sub('b','<mn>2</mn>')}`)+
+    m(`<mtext>GELU</mtext><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo><mi>u</mi><mspace width="0.2em"/><mtext>Φ</mtext><mo>(</mo><mi>u</mi><mo>)</mo>`)+'<p>Φ = standard normal CDF. Real models: hidden layer ≈ 4× wider than x.</p>'],
+  unembed:['The last token’s final vector is compared with every word in the vocabulary: one score (logit) per word.',
+    m(`<mi>z</mi><mo>=</mo>${sub('W','<mi>U</mi>')}<mspace width="0.2em"/>${sub('LN','<mi>f</mi>')}<mo>(</mo>${sub('h','<mi>n</mi>')}<mo>)</mo>`)+'<p>includes the final LayerNorm (not drawn)</p>'],
+  out:['Softmax turns scores into probabilities. The tallest bar is the prediction; it is appended and the model runs again.',
+    m(`<mi>P</mi><mo>(</mo><mi>w</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>e</mi>${sub('z','<mi>w</mi>')}</msup><mrow><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mi>e</mi>${sub('z','<mi>v</mi>')}</msup></mrow></mfrac>`)],
+};
+
+// ---- captions: what you see + why it matters ----
+const CAP = {
+  model:'A tiny GPT reads “The cat sat on the” and guesses the next word. Press <b>Run</b> to watch it work, or tap any part to zoom in.',
+  tokens:'<b>Tokens:</b> the sentence is cut into pieces, one lane each. The model never sees letters, only these pieces.',
+  embed:'<b>Embedding:</b> each token becomes a vector, a column of numbers (blue +, red −). Similar words get similar vectors, so meaning becomes geometry.',
+  block:'<b>Transformer block:</b> tokens first share information (attention), then each is refined alone (FFN). Stacking blocks builds deeper understanding.',
+  ln:'<b>LayerNorm</b> rescales each token’s vector to a standard size. This keeps the numbers stable through many blocks.',
+  attn:'<b>Attention:</b> each token looks back at earlier tokens; thicker curve = stronger look. This is the only place where tokens exchange information.',
+  ffn:'<b>FFN:</b> a small neural net works on one token’s vector; yellow neurons fire positive, blue negative. Much of the model’s stored knowledge lives here.',
+  unembed:'<b>Unembedding:</b> the last token’s final vector is compared with every word in the vocabulary. Each comparison gives a score for that word.',
+  out:'<b>Output:</b> softmax turns the scores into probabilities. The top word, “mat” (62%), is appended and the model runs again.',
+};
+const PHASE = {
+  embed:'<b>Embedding:</b> each token is swapped for its vector. From here on, the model only does math on numbers.',
+  attn:'<b>Attention mixing:</b> each token pulls in information from earlier tokens. Now “the” knows it follows “sat on”.',
+  ffn:'<b>FFN:</b> each token’s vector passes alone through a small neural net. Neurons light up when they detect a pattern.',
+  repeat:'<b>Blocks 2 and 3</b> repeat the same mix-then-refine. Each block makes the vectors more about what comes next.',
+  score:'<b>Scoring:</b> only the last token’s vector is used. It is compared with every word to give each a score.',
+  softmax:'<b>Softmax:</b> the scores become probabilities that add up to 100%. “mat” wins with 62%.',
+  append:'<b>“mat” is appended.</b> Generating text is just this loop: predict one token, add it, run again.',
+  pass2:'<b>Second pass:</b> the whole model runs again, now with “mat”. This time it predicts “.” to end the sentence.',
+  done:'<b>Done:</b> the model wrote “mat .” one token at a time. Tap any part to see how it works.',
+};
+const capEl = $('#cap'); let capTxt = '', capTimer;
+function caption(t){
+  if (t===capTxt) return; capTxt = t;
+  clearTimeout(capTimer); capEl.style.opacity = 0;
+  capTimer = setTimeout(() => { capEl.innerHTML = `<span>${t}</span>`; capEl.style.opacity = 1; }, RM.matches ? 0 : 250);
+}
+
+// ---- camera ----
+const cam = {x:1000,y:230,s:.6,cx:0,cy:0}, tgt = {...cam};
+let sel = byId.model;
+const panel = $('#panel');
+function viewRect(){
+  const p = panel.getBoundingClientRect(), r = {x:0, y:50, w:W, h:0};
+  if (W <= 640) r.y = p.bottom + 8;
+  else if (!panel.classList.contains('closed')) r.w = p.left - 10;
+  r.h = capEl.getBoundingClientRect().top - 10 - r.y;
+  return r;
+}
+function fit(it, instant){
+  const v = viewRect();
+  if (it.kind==='model' && v.w < v.h) it = {kind:'model', x:-12, y:-14, w:684, h:HL+116};   // portrait: tokens + Block 1, pan for the rest
+  const pad = {model:1.02, block:1.12, attn:1.08, ffn:1.2}[it.kind] || 1.4;
+  tgt.s = Math.min(v.w/(it.w*pad), v.h/(it.h*pad), 12);
+  tgt.x = it.x+it.w/2; tgt.y = it.y+it.h/2; tgt.cx = v.x+v.w/2; tgt.cy = v.y+v.h/2;
+  if (instant || RM.matches) Object.assign(cam, tgt);
+}
+const toWorld = (sx,sy,c=cam) => ({x:(sx-c.cx)/c.s+c.x, y:(sy-c.cy)/c.s+c.y});
+function zoomAt(sx,sy,f){
+  const w = toWorld(sx,sy,tgt);
+  tgt.s = clamp(tgt.s*f, .1, 40);
+  tgt.x = w.x-(sx-tgt.cx)/tgt.s; tgt.y = w.y-(sy-tgt.cy)/tgt.s;
+  if (RM.matches) Object.assign(cam, tgt);
+}
+
+// ---- selection, breadcrumb, panel ----
+function select(it, open=true){
+  sel = it;
+  if (open && it.kind!=='model') setPanel(true);
+  const [d, mathHtml] = INFO[it.kind];
+  $('#ptitle').textContent = nameOf(it); $('#desc').textContent = d; $('#math').innerHTML = mathHtml;
+  if (!run) caption(CAP[it.kind]);
+  const chain = []; for (let c=it; c; c=byId[c.parent]) chain.unshift(c);
+  const nav = $('#crumb'); nav.innerHTML = '';
+  chain.forEach((c,i) => {
+    if (i) nav.append(Object.assign(document.createElement('span'), {textContent:'›'}));
+    const b = Object.assign(document.createElement('button'), {textContent:nameOf(c)});
+    if (c===it) b.setAttribute('aria-current','location');
+    b.onclick = () => select(c);
+    nav.append(b);
+  });
+  fit(it);
+}
+function setPanel(open){
+  panel.classList.toggle('closed', !open);
+  $('#ptog').setAttribute('aria-expanded', open);
+  $('#ptog').textContent = open ? 'Hide' : 'Details';
+}
+const back = () => sel.parent && select(byId[sel.parent]);
+$('#ptog').onclick = () => { setPanel(panel.classList.contains('closed')); fit(sel); };
+$('#mathBtn').onclick = e => { const m = $('#math'); m.hidden = !m.hidden; e.target.setAttribute('aria-expanded', !m.hidden); e.target.textContent = m.hidden ? 'Show math' : 'Hide math'; };
+$('#back').onclick = back;
+$('#fit').onclick = () => select(byId.model);
+$('#zin').onclick = () => zoomAt(tgt.cx, tgt.cy, 1.5);
+$('#zout').onclick = () => zoomAt(tgt.cx, tgt.cy, 1/1.5);
+$('#run').onclick = () => {
+  tokens = BASE.slice(); extra = ''; shown = 0; grow = 0; run = {t:0, pass:0};
+  if (sel.lane >= tokens.length) select(byId[sel.parent]);
+};
+addEventListener('keydown', e => {
+  if (e.key==='Escape') back();
+  else if (e.target.tagName!=='BUTTON' && (e.key==='+'||e.key==='=')) $('#zin').click();
+  else if (e.target.tagName!=='BUTTON' && e.key==='-') $('#zout').click();
+});
+
+function pick(wx,wy){
+  let best = null, bd = -1;
+  for (const it of items) {
+    if (it.kind==='model' || (it.lane!=null && it.lane>=tokens.length)) continue;
+    if (wx<it.x || wx>it.x+it.w || wy<it.y || wy>it.y+it.h) continue;
+    const par = byId[it.parent];
+    if (par.kind!=='model' && par.w*cam.s < 300) continue;   // internals not yet visible
+    const d = par.kind==='model' ? 1 : 2;
+    if (d > bd) { best = it; bd = d; }
+  }
+  return best;
+}
+
+// ---- input: drag, wheel, pinch, click ----
+const ptr = new Map(); let moved = 0;
+C.addEventListener('pointerdown', e => { C.setPointerCapture(e.pointerId); ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); if (ptr.size===1) moved = 0; C.classList.add('drag'); });
+C.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return;
+  if (ptr.size===1) {
+    const dx = e.clientX-p.x, dy = e.clientY-p.y; moved += Math.abs(dx)+Math.abs(dy);
+    for (const c of [cam,tgt]) { c.x -= dx/c.s; c.y -= dy/c.s; }
+  } else if (ptr.size===2) {
+    const [a,b] = [...ptr.values()], d0 = Math.hypot(a.x-b.x, a.y-b.y);
+    p.x = e.clientX; p.y = e.clientY;
+    const d1 = Math.hypot(a.x-b.x, a.y-b.y); moved = 99;
+    if (d0 > 0) { zoomAt((a.x+b.x)/2, (a.y+b.y)/2, d1/d0); Object.assign(cam, tgt); }
+  }
+  p.x = e.clientX; p.y = e.clientY;
+});
+const up = e => {
+  if (ptr.delete(e.pointerId) && ptr.size===0) {
+    C.classList.remove('drag');
+    if (moved < 6 && e.type==='pointerup') { const w = toWorld(e.clientX, e.clientY), it = pick(w.x, w.y); if (it) select(it); }
+  }
+};
+C.addEventListener('pointerup', up); C.addEventListener('pointercancel', up);
+C.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY*.0015)); }, {passive:false});
+
+// ---- inference timeline: one glowing particle per token lane ----
+// segments [phase, seconds, x0, x1]: particles ease through each, pausing at the borders so captions can be read
+const SEG = [['embed',2.2,40,226],['attn',2.6,226,454],['ffn',2.6,454,660],['repeat',2.6,660,1600]];
+const T = SEG.reduce((a,q) => a+q[1], 0);
+function laneX(t){ for (const [,d,x0,x1] of SEG) { if (t < d) return x0+(x1-x0)*ease(t/d); t -= d; } return null; }
+function phase(){
+  if (run.pass) return 'pass2';
+  let t = run.t; for (const [n,d] of SEG) { if (t < d) return n; t -= d; }
+  return t < 1.6 ? 'score' : t < 3.4 ? 'softmax' : 'append';
+}
+function particles(){
+  if (!run) return [];
+  const L = tokens.length-1, out = [];
+  for (let i=0;i<=L;i++) {
+    const t = run.t-.1*i, x = t < 0 ? null : laneX(t);
+    if (x != null) out.push({i, x, y:LY(i)});
+    else if (i===L && t > T) { const r = clamp((t-T)/.8); if (r < 1) out.push({i, x:1600+r*170, y:LY(i)+(MID-LY(i))*ease(r)}); }
+  }
+  return out;
+}
+let P = [];
+function pulse(x0,x1,lane){
+  let v = 0;
+  for (const p of P) if (lane==null || p.i===lane) {
+    const d = p.x<x0 ? x0-p.x : p.x>x1 ? p.x-x1 : 0;
+    v = Math.max(v, Math.exp(-((d/45)**2)));
+  }
+  return RM.matches ? (v>.4 ? 1 : 0) : v;
+}
+function step(dt){
+  if (!run) return;
+  run.t += dt*(run.pass ? 2.5 : 1);
+  grow = clamp((run.t-T-1.6)/1.2);
+  if (run.pass===0 && run.t>T+3.4 && tokens.length<6) tokens.push('mat');
+  if (run.pass===0 && run.t>T+5.2) { run = {t:0, pass:1}; shown = 1; grow = 0; }
+  else if (run.pass===1 && run.t>T+3.4) { extra = ' .'; run = null; grow = 1; caption(PHASE.done); }
+  if (run) caption(PHASE[phase()]);
+}
+
+// ---- drawing helpers ----
+const rgba = (hex,a) => `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
+function rr(x,y,w,h,r){ X.beginPath(); X.roundRect(x,y,w,h,r); }
+function box(it,color,p,alpha=1,fillA=.07){
+  X.save(); X.globalAlpha = alpha;
+  X.shadowColor = color; X.shadowBlur = (8+30*p)*DPR;
+  rr(it.x,it.y,it.w,it.h,Math.min(12,it.w/3));
+  X.fillStyle = rgba(color, fillA+.28*p); X.fill();
+  X.lineWidth = (1.4+1.6*p)/cam.s; X.strokeStyle = color; X.stroke();
+  X.restore();
+}
+function text(t,x,y,size,color,align='center',alpha=1,font='system-ui,sans-serif'){
+  if (size*cam.s < 3.5 || alpha <= .01) return;
+  X.globalAlpha = alpha; X.fillStyle = color; X.textAlign = align; X.textBaseline = 'middle';
+  X.font = `${size}px ${font}`; X.fillText(t,x,y); X.globalAlpha = 1;
+}
+const da = (it,lo,hi) => clamp((it.w*cam.s-lo)/(hi-lo));   // semantic zoom: detail by on-screen size
+function dot(x,y,r,fill,glow){
+  X.beginPath(); X.arc(x,y,r,0,7); X.fillStyle = fill;
+  if (glow) { X.shadowColor = fill; X.shadowBlur = glow*DPR; }
+  X.fill(); X.shadowBlur = 0;
+}
+
+let attnF = 0;
+function drawBlock(k){
+  const b = byId['b'+k], bx = b.x, n = tokens.length;
+  const ia = Math.max(.45, da(b,300,520));
+  box(b, COL.blue, pulse(b.x,b.x+b.w)*.35, 1, .04);
+  text(b.name, bx+b.w/2, 44, 26, COL.blue, 'center', 1, 'Georgia,serif');
+  for (const id of ['ln1','ln2']) { const it = byId['b'+k+id]; box(it, COL.purple, pulse(it.x,it.x+it.w), ia, .12); text('LN', it.x+it.w/2, it.y-7, 8, COL.purple, 'center', ia); }
+  // Attention: curves from earlier tokens (left) into each token (right)
+  const at = byId['b'+k+'at'];
+  box(at, COL.gold, pulse(at.x, at.x+at.w), ia, .05);
+  text('Attention', at.x+at.w/2, at.y-9, 11, COL.gold, 'center', ia);
+  const af = sel===at ? attnF : 0;
+  for (let i=0;i<n;i++) {
+    const ws = attnW(k,i), pi = pulse(at.x, at.x+at.w, i);
+    for (let j=0;j<=i;j++) {
+      const w = ws[j];
+      const y0 = LY(j), y1 = LY(i), x0 = at.x+14, x1 = at.x+at.w-14;
+      X.beginPath(); X.moveTo(x0,y0); X.bezierCurveTo(at.x+at.w/2,y0, at.x+at.w/2,y1, x1,y1);
+      X.strokeStyle = rgba(pi>.05 ? COL.yel : COL.gold, ia*laneA[i]*(.18+.82*w)*(.55+.45*pi));
+      X.lineWidth = .6/cam.s + w*7; X.stroke();
+      if (af > .01 && w > .12) text(w.toFixed(2), at.x+at.w/2+(i===j?18:0), (y0+y1)/2-4, 6, COL.white, 'center', af*.9);
+    }
+    dot(at.x+14, LY(i), 3, rgba(COL.gold, ia)); dot(at.x+at.w-14, LY(i), 3, rgba(COL.gold, ia), pi*20);
+    text(tokens[i], at.x+4, LY(i)-9, 6, COL.white, 'left', af*.8, 'Georgia,serif');
+    text(tokens[i], at.x+at.w-4, LY(i)-9, 6, COL.yel, 'right', af*.8, 'Georgia,serif');
+  }
+  text('earlier tokens (keys)', at.x+6, at.y+at.h-6, 5, COL.white, 'left', af*.6);
+  text('each token (query)', at.x+at.w-6, at.y+at.h-6, 5, COL.yel, 'right', af*.6);
+  // residual adds (⊕)
+  const cr = Math.min(6, 16/cam.s), ch = cr*.58;
+  for (let i=0;i<6;i++) for (const ax of [bx+210, bx+406]) {
+    X.globalAlpha = ia*laneA[i]; X.beginPath(); X.arc(ax, LY(i), cr, 0, 7);
+    X.fillStyle = '#0b0c10'; X.fill(); X.strokeStyle = COL.yel; X.lineWidth = 1.2/cam.s + cr*.1; X.stroke();
+    X.beginPath(); X.moveTo(ax-ch,LY(i)); X.lineTo(ax+ch,LY(i)); X.moveTo(ax,LY(i)-ch); X.lineTo(ax,LY(i)+ch); X.stroke();
+    X.globalAlpha = 1;
+  }
+  text('+', bx+210, at.y-9, 10, COL.yel, 'center', ia*.8);
+  text('+', bx+406, at.y-9, 10, COL.yel, 'center', ia*.8);
+  text('residual stream: one lane per token', bx+210, 89.5+HL, 8, COL.blue, 'center', ia*.8, 'Georgia,serif');
+  for (let i=0;i<6;i++) drawFFN(k,i,ia);
+  text('FFN (per token)', bx+262+65, at.y-9, 11, COL.teal, 'center', ia);
+}
+
+function drawFFN(k,i,ia){
+  const it = byId['b'+k+'f'+i], la = laneA[i]*ia, p = pulse(it.x, it.x+it.w, i);
+  box(it, COL.teal, p, la, .06);
+  if (i >= tokens.length) return;
+  const nd = da(it, 260, 620), A = ffnAct(k,i), {W1,W2} = FW[k];
+  const L = [{u:16,v:A.x,r:2},{u:65,v:A.h,r:1.5},{u:114,v:A.y,r:2}];
+  const pos = (l,j) => [it.x+L[l].u, it.y+6+(it.h-12)*(j+.5)/L[l].v.length];
+  const part = P.find(q => q.i===i), px = part ? part.x : -1e9;
+  const lit = l => run ? (RM.matches ? (px > it.x+L[l].u ? 1 : .3) : .3+.7*Math.exp(-(((px-(it.x+L[l].u))/18)**2))) : .8;
+  if (nd > .02) {
+    for (const [Wm,l0] of [[W1,0],[W2,1]]) Wm.forEach((row,j) => row.forEach((w,m) => {
+      const [x0,y0] = pos(l0,m), [x1,y1] = pos(l0+1,j);
+      X.beginPath(); X.moveTo(x0,y0); X.lineTo(x1,y1);
+      X.strokeStyle = rgba(w>0 ? COL.blue : COL.red, la*nd*(.12+.5*Math.abs(w)/1.3)*(.6+.8*lit(l0+1)));
+      X.lineWidth = .12+Math.abs(w)*.35; X.stroke();
+    }));
+  }
+  L.forEach((l,li) => l.v.forEach((a,j) => {
+    const [x,y] = pos(li,j), v = (.2+.8*clamp(Math.abs(a)))*lit(li), c = a<0 ? [88,196,221] : [255,255,102];
+    X.globalAlpha = la;
+    dot(x, y, l.r, `rgb(${c.map((q,n) => Math.round([40,44,56][n]+(q-[40,44,56][n])*v))})`, nd>.3 && v>.5 ? 14*v : 0);
+    X.lineWidth = .25; X.strokeStyle = rgba(COL.white, .5*nd); X.stroke();
+    X.globalAlpha = 1;
+  }));
+  text('x', it.x+L[0].u, it.y-3, 3.2, COL.white, 'center', nd*la);
+  text('hidden · GELU', it.x+L[1].u, it.y-3, 3.2, COL.teal, 'center', nd*la);
+  text('out', it.x+L[2].u, it.y-3, 3.2, COL.white, 'center', nd*la);
+}
+
+function draw(){
+  const s = cam.s;
+  X.setTransform(DPR,0,0,DPR,0,0);
+  const g = X.createRadialGradient(W*.5,H*.45,0,W*.5,H*.45,Math.max(W,H)*.75);
+  g.addColorStop(0,'#13161e'); g.addColorStop(1,'#07080b');
+  X.fillStyle = g; X.fillRect(0,0,W,H);
+  X.translate(cam.cx, cam.cy); X.scale(s,s); X.translate(-cam.x, -cam.y);
+  // adaptive dot grid (gives a sense of depth while zooming)
+  let gs = 40; while (gs*s < 26) gs *= 2; while (gs*s > 52) gs /= 2;
+  const a = toWorld(0,0), b = toWorld(W,H);
+  X.fillStyle = 'rgba(88,196,221,.10)';
+  for (let x=Math.floor(a.x/gs)*gs; x<b.x; x+=gs) for (let y=Math.floor(a.y/gs)*gs; y<b.y; y+=gs) X.fillRect(x-.9/s, y-.9/s, 1.8/s, 1.8/s);
+
+  // sentence caption with blinking cursor
+  X.font = '30px Georgia,serif'; X.textBaseline = 'middle'; X.textAlign = 'left';
+  const cap = tokens.join(' '); X.fillStyle = COL.white; X.fillText(cap, 0, 6);
+  const cw = X.measureText(cap).width;
+  if (extra) { X.fillStyle = COL.yel; X.fillText(extra, cw, 6); }
+  else if (Math.floor(time*2)%2 || RM.matches) { X.fillStyle = COL.yel; X.fillRect(cw+8, -8, 3, 28); }
+
+  // residual stream lanes
+  X.setLineDash([10,8]); X.lineDashOffset = RM.matches ? 0 : -time*30;
+  for (let i=0;i<6;i++) {
+    X.beginPath(); X.moveTo(96, LY(i)); X.lineTo(1610, LY(i));
+    X.strokeStyle = rgba(COL.blue, .42*laneA[i]); X.lineWidth = 2/s; X.stroke();
+  }
+  X.setLineDash([]);
+
+  // tokens
+  text('Tokens', 50, 44, 22, COL.white, 'center', .9, 'Georgia,serif');
+  for (let i=0;i<6;i++) {
+    const has = i < tokens.length, p = has ? pulse(-100, 60, i) : 0;
+    box({x:6, y:LY(i)-18, w:88, h:36}, has ? COL.white : COL.yel, p, laneA[i], .05);
+    text(has ? tokens[i] : '?', 50, LY(i)+1, 20, has ? COL.white : COL.yel, 'center', laneA[i], 'Georgia,serif');
+  }
+  // embeddings: each token becomes a vector of colored cells
+  const em = byId.emb;
+  box(em, COL.green, pulse(em.x, em.x+em.w)*.5, 1, .04);
+  text('Embed', em.x+em.w/2, 44, 22, COL.green, 'center', .9, 'Georgia,serif');
+  for (let i=0;i<tokens.length;i++) {
+    const v = emb(tokens[i]), p = pulse(em.x, em.x+em.w, i);
+    v.forEach((x,j) => { X.fillStyle = rgba(x>0 ? COL.blue : COL.red, (.25+.75*Math.abs(x))*laneA[i]); X.fillRect(em.x+8+j*8.8, LY(i)-12, 7.4, 24); });
+    if (p > .05) { X.save(); X.shadowColor = COL.green; X.shadowBlur = 24*p*DPR; X.strokeStyle = rgba(COL.green, p); X.lineWidth = 2/s; X.strokeRect(em.x+5, LY(i)-15, 76, 30); X.restore(); }
+  }
+  for (let k=0;k<3;k++) drawBlock(k);
+
+  // unembedding + output bars
+  const un = byId.un, ou = byId.out, L = tokens.length-1;
+  box(un, COL.green, pulse(un.x-10, un.x+un.w+20), 1, .05);
+  text('Unembed', un.x+un.w/2, 44, 22, COL.green, 'center', .9, 'Georgia,serif');
+  X.beginPath(); X.moveTo(1610, LY(L)); X.lineTo(un.x+un.w/2, LY(L)); X.quadraticCurveTo(1700, LY(L), ou.x, MID);
+  X.strokeStyle = rgba(COL.yel, .55); X.lineWidth = 2/s; X.stroke();
+  text('Next token', ou.x+ou.w/2, 44, 22, COL.yel, 'center', .9, 'Georgia,serif');
+  box(ou, COL.yel, pulse(ou.x-20, ou.x+ou.w)*.6, 1, .03);
+  PRED[shown].forEach(([w,p],j) => {
+    const y = ou.y+34+j*48, len = 150*p/PRED[shown][0][1]*ease(grow), top = j===0;
+    text(w, ou.x+76, y, 20, top ? COL.yel : COL.white, 'right', top ? 1 : .8, 'Georgia,serif');
+    X.save(); if (top) { X.shadowColor = COL.yel; X.shadowBlur = 18*DPR*grow; }
+    rr(ou.x+86, y-12, Math.max(len, .1), 24, 4); X.fillStyle = top ? COL.yel : rgba(COL.blue, .75); X.fill(); X.restore();
+    text(Math.round(p*100*ease(grow))+'%', ou.x+92+len, y, 13, COL.white, 'left', .7*grow);
+  });
+
+  // particles with short trail (constant on-screen size)
+  if (!RM.matches) for (const p of P) {
+    for (let t=5;t>=0;t--) dot(p.x-t*7/s, p.y, (6-t*.8)/s, rgba(COL.yel, t ? .14 : 1), t ? 0 : 26);
+  }
+  if (sel.kind!=='model') {
+    X.setLineDash([6/s,5/s]); X.strokeStyle = rgba(COL.yel, .8); X.lineWidth = 1.5/s;
+    rr(sel.x-4, sel.y-4, sel.w+8, sel.h+8, 10); X.stroke(); X.setLineDash([]);
+  }
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now; time += dt;
+  const k = RM.matches ? 1 : 1-Math.exp(-dt*5);
+  for (const key of ['x','y','cx','cy']) cam[key] += (tgt[key]-cam[key])*k;
+  cam.s = Math.exp(Math.log(cam.s) + (Math.log(tgt.s)-Math.log(cam.s))*k);
+  step(dt); P = particles();
+  for (let i=0;i<6;i++) laneA[i] += ((i<tokens.length ? 1 : .15)-laneA[i])*k;
+  attnF += ((sel.kind==='attn' ? 1 : 0)-attnF)*k;
+  draw();
+  requestAnimationFrame(frame);
+}
+function resize(){
+  DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  C.width = Math.round(W*DPR); C.height = Math.round(H*DPR);
+  fit(sel, true);
+}
+addEventListener('resize', resize);
+resize(); select(byId.model, false); Object.assign(cam, tgt);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

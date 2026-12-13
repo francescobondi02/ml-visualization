@@ -1,0 +1,538 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway) — P2 "Animated scene player". 2D Canvas, no dependencies, works offline.
+     Scene = pure function of time t. Real forward/backward math on a 4→6→6→3 sigmoid MLP. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE P2 — How a neural network learns</title>
+<style>
+:root{--bg:#0b0d10;--blue:#58C4DD;--yellow:#F4D345;--teal:#5CD0B3;--red:#FC6255;--orange:#FF862F;--fg:#ececec}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+#bar{position:fixed;left:0;right:0;bottom:0;height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;background:linear-gradient(transparent,rgba(0,0,0,.7) 45%)}
+button{background:none;border:1px solid rgba(255,255,255,.2);color:var(--fg);border-radius:999px;height:34px;min-width:34px;padding:0 10px;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 10px rgba(88,196,221,.4)}
+#tl{position:relative;flex:1;height:40px}
+#track{-webkit-appearance:none;appearance:none;position:absolute;left:0;bottom:4px;width:100%;height:18px;margin:0;background:none;cursor:pointer;--p:0%}
+#track::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(255,255,255,.14) var(--p))}
+#track::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(255,255,255,.14) var(--p))}
+#track::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--blue)}
+#track::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--blue)}
+#track:focus{outline:none}
+#track:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--blue)}
+#track:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--blue)}
+.tick{position:absolute;bottom:7px;width:2px;height:12px;margin-left:-1px;background:rgba(255,255,255,.45);pointer-events:none}
+.tick button{position:absolute;bottom:12px;left:-2px;height:auto;padding:1px 4px;border:0;font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap;pointer-events:auto}
+#time{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.6);font-size:12px}
+#cap{position:fixed;left:0;right:0;bottom:64px;height:84px;max-width:880px;margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:17px;line-height:1.4;color:rgba(236,236,236,.92)}
+@media (max-width:600px){.tick button{display:none}#time{display:none}#cap{height:112px;font-size:14.5px;padding:0 14px}#bar{gap:8px;padding:0 10px}}
+#pop{position:fixed;max-width:min(340px,92vw);padding:12px 14px;border-radius:12px;background:rgba(18,20,25,.94);border:1px solid rgba(88,196,221,.35);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(88,196,221,.12);opacity:0;transform:scale(.92) translateY(6px);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1),visibility 0s .22s;pointer-events:none;visibility:hidden;outline:none}
+#pop.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:0s}
+.still #pop{transition:none}
+#sr{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pop h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--blue);letter-spacing:.02em}
+#pop .row{display:flex;justify-content:space-between;gap:18px;font-variant-numeric:tabular-nums;line-height:1.6}
+#pop .row b{font-weight:500;color:#fff}
+#pop button{height:26px;margin-top:8px;font-size:12px}
+#pop .math{display:none;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font-size:1.05em;overflow-x:auto}
+#pop.showmath .math{display:block}
+#pop .note{color:rgba(255,255,255,.55);font-size:12px;margin-top:4px}
+math{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="application" aria-label="Animated neural network. Arrow keys select a neuron, Enter shows its values."></canvas>
+<p id="cap" aria-live="polite"></p>
+<p id="sr" aria-live="polite"></p>
+<div id="pop" role="dialog" tabindex="-1"></div>
+<div id="bar">
+  <button id="play" aria-label="Play">▶</button>
+  <div id="tl"><input id="track" type="range" min="0" max="56" step="any" value="0" aria-label="Timeline"></div>
+  <span id="time"></span>
+  <button id="speed" aria-label="Speed">1×</button>
+  <button id="motion" aria-pressed="true">Motion on</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const BLUE = '#58C4DD', RED = '#FC6255', YELLOW = '#F4D345', TEAL = '#5CD0B3', ORANGE = '#FF862F', PURPLE = '#B189FF', WHITE = '#ECECEC', GREY = '#8a8f98', BG = '#0b0d10';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let still = RM; // static chapter end-states, no tweens/pulses; toggled by the Motion button
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const seg = (t, a, b) => ease(lin(t, a, b));
+const back = x => x <= 0 ? 0 : 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+const fmt = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${clamp(a)})`; };
+const wc = w => w >= 0 ? BLUE : RED;
+const bc = v => v >= 0 ? ORANGE : PURPLE; // blame sign: orange = lowering this cuts the loss, violet = raising it does
+
+// ---------- real network: 4 → 6 → 6 → 3, sigmoid, L = ½Σ(a−y)², plain gradient descent ----------
+const SIZES = [4, 6, 6, 3], X = [0.9, 0.2, 0.7, 0.4], Y = [1, 0, 0], ETA = 1.5, STEPS = 60;
+let sd = 11;
+const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let r = Math.imul(sd ^ sd >>> 15, 1 | sd); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+const sig = z => 1 / (1 + Math.exp(-z));
+function compute(W, B) {
+  const A = [X.slice()], Z = [null];
+  for (let l = 1; l < 4; l++) { const z = W[l].map((row, j) => row.reduce((s, w, i) => s + w * A[l - 1][i], B[l][j])); Z.push(z); A.push(z.map(sig)); }
+  const L = 0.5 * A[3].reduce((s, a, k) => s + (a - Y[k]) ** 2, 0);
+  const D = []; D[3] = A[3].map((a, k) => (a - Y[k]) * a * (1 - a));
+  for (let l = 2; l >= 1; l--) D[l] = A[l].map((a, j) => W[l + 1].reduce((s, row, k) => s + row[j] * D[l + 1][k], 0) * a * (1 - a));
+  const G = [null]; for (let l = 1; l < 4; l++) G[l] = W[l].map((row, j) => row.map((_, i) => D[l][j] * A[l - 1][i]));
+  return { W, B, A, Z, D, G, L };
+}
+let W0 = [null], B0 = [null];
+for (let l = 1; l < 4; l++) {
+  W0[l] = [...Array(SIZES[l])].map(() => [...Array(SIZES[l - 1])].map(() => (rnd() * 2 - 1) * 1.8));
+  B0[l] = [...Array(SIZES[l])].map(() => (rnd() * 2 - 1) * .5);
+}
+const SN = [];
+for (let s = 0, W = W0, B = B0; s <= STEPS; s++) {
+  const S = compute(W, B); SN.push(S);
+  W = W.map((m, l) => m && m.map((row, j) => row.map((w, i) => w - ETA * S.G[l][j][i])));
+  B = B.map((b, l) => b && b.map((v, j) => v - ETA * S.D[l][j]));
+}
+const L0 = SN[0].L;
+const gMax = Math.max(...SN[0].G.slice(1).flat(2).map(Math.abs));
+const dMax = Math.max(...SN[0].D.slice(1).flat().map(Math.abs));
+const cMax = Math.max(...[2, 3].flatMap(l => SN[0].W[l].flatMap((row, j) => row.map(w => Math.abs(w * SN[0].D[l][j])))));
+
+// ---------- timeline ----------
+// [name, start, static end-state shown in still mode]
+const CH = [['Build', 0, 5.2], ['Forward', 6, 12.45], ['Neuron', 12.6, 21], ['Loss', 24, 30.5], ['Backprop', 31, 38.5], ['Update', 39, 40.5], ['Train', 42, 55.7]], T_END = 56;
+const CAPS = [
+  [0, 'A neural network: columns of neurons joined by weighted edges. Blue edges are positive weights, red are negative, and thicker means stronger.'],
+  [6, 'Forward pass: the inputs light up and the signal flows left to right, one layer at a time. A neuron’s brightness is its activation, a number between 0 and 1.'],
+  [12.6, 'Zoom in on one neuron. It multiplies each input by its weight, adds a bias, and squashes the sum with σ into the single number it passes on.'],
+  [24, 'Compare each output (teal bar) with its target (yellow line). The red gaps are the residuals a − y; the loss squares each gap, adds them, and halves the sum.'],
+  [31, 'Backprop: blame flows backward. Each edge carries w·δ, its weight times the blame at its end; orange says “lower this neuron”, violet says “raise it”.'],
+  [39, 'Update: each weight’s gradient is δ·a, the blame at its end times the activity at its start. Every weight steps against it: orange weights go down, violet go up.'],
+  [42.4, 'Training repeats forward, backward, update 60 times. The loss curve (top right) falls as the outputs move toward their targets.'],
+];
+const TL = 1, TJ = 2; // zoomed neuron
+const termAt = i => 14.8 + i * 0.9;
+const stepF = t => t < 39 ? 0 : t < 42.5 ? seg(t, 39, 41) : 1 + (STEPS - 1) * lin(t, 42.5, 54.5);
+const snapAt = t => SN[Math.floor(stepF(t) + 1e-9)];
+const reveal = (l, t) => l === 0 ? seg(t, 6.2, 7.2) : seg(t, 8.6 + (l - 1) * 1.6, 9.2 + (l - 1) * 1.6);
+const fwdWin = l => 7.2 + (l - 1) * 1.6; // pulses into layer l, 1.4 s
+const bwdWin = l => 32.5 + (3 - l) * 2.3; // gradient pulses on edges into layer l, 1.8 s
+const ringAt = l => [0, 36.8, 34.4, 31.6][l];
+const nodeIn = (l, j, t) => back(lin(t, .3 + l * .55 + j * .05, .9 + l * .55 + j * .05));
+const edgeIn = (l, j, i, t) => seg(t, 1.6 + l * .8 + (j * SIZES[l - 1] + i) * .012, 2.5 + l * .8 + (j * SIZES[l - 1] + i) * .012);
+const nodeR = (l, j, t, cam) => R * nodeIn(l, j, t) * (l === TL && j === TJ ? 1 + .5 * cam.k : 1); // drawn radius, shared with hit testing
+
+// ---------- layout ----------
+let VW, VH, H, dpr, P, R, SX, SY, portrait, BL, vignette;
+function layout() {
+  dpr = devicePixelRatio || 1; VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
+  portrait = VW < VH;
+  H = VH - 64 - $('cap').offsetHeight; // the caption band below the scene is never drawn over
+  const x0 = portrait ? VW * .14 : VW * .16, x1 = portrait ? VW * .6 : VW * .62;
+  SX = (x1 - x0) / 3; SY = Math.min(H * .66, portrait ? VW * 1.2 : H) / 5;
+  R = clamp(Math.min(SX, SY) * .22, 8, 22);
+  BL = portrait ? VW * .2 : Math.min(VW * .17, 240);
+  P = SIZES.map((n, l) => [...Array(n)].map((_, j) => ({ x: x0 + l * SX, y: H * .5 + (j - (n - 1) / 2) * SY })));
+  vignette = ctx.createRadialGradient(VW * .45, VH * .45, 0, VW * .45, VH * .45, Math.max(VW, VH) * .75);
+  vignette.addColorStop(0, '#141a22'); vignette.addColorStop(1, BG);
+  dirty = true; hidePop();
+}
+
+function camera(t) {
+  const k = seg(t, 12.6, 14) * (1 - seg(t, 21.5, 23.4)), n = P[TL][TJ];
+  const sxT = portrait ? VW * .45 : VW * .3, syT = H * (portrait ? .2 : .36);
+  const sZ = portrait ? 1.5 : clamp((sxT - 40) / SX, 1.4, 2.4);
+  return { k, s: lerp(1, sZ, k), x: lerp(VW / 2, n.x - (sxT - VW / 2) / sZ, k), y: lerp(VH / 2, n.y - (syT - VH / 2) / sZ, k) };
+}
+const toScreen = (p, c) => ({ x: (p.x - c.x) * c.s + VW / 2, y: (p.y - c.y) * c.s + VH / 2 });
+
+// ---------- drawing helpers ----------
+function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur * dpr; }
+function noGlow() { ctx.shadowBlur = 0; }
+function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 7); }
+function line(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+const mix = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
+const mathFont = f => `italic ${f}px "STIX Two Math","Cambria Math","Latin Modern Math",Georgia,serif`;
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function wrap(s, maxW) { // split text into lines that fit maxW in the current font
+  const out = []; let cur = '';
+  for (const w of s.split(' ')) { const n = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(n).width > maxW) { out.push(cur); cur = w; } else cur = n; }
+  return [...out, cur];
+}
+
+// ---------- scene ----------
+function render(t) {
+  // one snapshot drives every value on screen; fr only animates highlights
+  const S = snapAt(t), f = stepF(t), fr = f - Math.floor(f);
+  const cam = camera(t);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, VW, H); ctx.clip(); // keep the zoomed scene out of the caption band
+  ctx.translate(VW / 2, VH / 2); ctx.scale(cam.s, cam.s); ctx.translate(-cam.x, -cam.y);
+  ctx.lineCap = 'round';
+
+  const nudge = still ? 0 : Math.sin(Math.PI * lin(t, 39, 41.3));
+  const trainFlash = t > 42.5 && t < 54.6 ? Math.pow(1 - fr, 3) : 0;
+  const bwdFade = 1 - seg(t, 39, 39.5), ringFade = 1 - seg(t, 40.5, 41);
+  const hl = seg(t, 39, 39.5) * ringFade + trainFlash; // weight-gradient highlight (update phase, then each training step)
+
+  // edges
+  for (let l = 1; l < 4; l++) for (let j = 0; j < SIZES[l]; j++) for (let i = 0; i < SIZES[l - 1]; i++) {
+    const e = edgeIn(l, j, i, t); if (e <= 0) continue;
+    const a = P[l - 1][i], b = P[l][j], w = S.W[l][j][i], aw = Math.abs(w);
+    const into = l === TL && j === TJ;
+    const shine = into ? seg(t, termAt(i) - .2, termAt(i) + .2) * cam.k : 0;
+    const dim = into ? 1 : 1 - .8 * cam.k;
+    let width = .6 + 2.8 * clamp(aw / 2.5);
+    if (nudge) width *= 1 + .7 * nudge * Math.sin(t * 38 + i * 1.7 + j * 2.9 + l);
+    ctx.strokeStyle = rgba(wc(w), ((.2 + .55 * clamp(aw / 2)) * dim + shine * .5) * (.4 + .6 * e));
+    ctx.lineWidth = width + shine * 2;
+    if (shine) glow(wc(w), 14 * shine * cam.s);
+    line(a, mix(a, b, e)); noGlow();
+
+    // backprop: blame w·δ travels from neuron j back to neuron i (signed; inputs get none)
+    const u = l > 1 ? seg(t, bwdWin(l), bwdWin(l) + 1.8) : 0;
+    if (u > 0 && bwdFade > 0) {
+      const c = w * S.D[l][j], cb = Math.sqrt(Math.abs(c) / cMax), end = mix(b, a, u);
+      ctx.strokeStyle = rgba(bc(c), (.15 + .85 * cb) * bwdFade); ctx.lineWidth = 1 + 4 * cb;
+      glow(bc(c), 16 * cb); line(b, end);
+      if (u < 1 && !still) { ctx.fillStyle = rgba(WHITE, .4 + .6 * cb); circle(end.x, end.y, 2 + 4 * cb); ctx.fill(); }
+      noGlow();
+    }
+    if (hl > 0) {
+      const g = S.G[l][j][i], gt = Math.sqrt(Math.abs(g) / gMax);
+      ctx.strokeStyle = rgba(bc(g), .85 * gt * hl); ctx.lineWidth = 1 + 3 * gt; line(a, b);
+    }
+    // forward pulses
+    const fu = still ? 0 : lin(t, fwdWin(l), fwdWin(l) + 1.4);
+    if (fu > 0 && fu < 1) {
+      const sgl = w * S.A[l - 1][i], p = mix(a, b, ease(fu)), m = clamp(Math.abs(sgl) / 1.5);
+      ctx.fillStyle = rgba(sgl >= 0 ? '#BDEFFF' : '#FFB3AA', (.35 + .65 * m) * Math.sin(Math.PI * fu));
+      glow(wc(sgl), 12 + 10 * m); circle(p.x, p.y, 1.6 + 3.4 * m); ctx.fill(); noGlow();
+    }
+    // zoom pulses into the focused neuron
+    if (into && cam.k > .5 && !still) {
+      const zu = lin(t, termAt(i) - .7, termAt(i));
+      if (zu > 0 && zu < 1) { const p = mix(a, b, ease(zu)); ctx.fillStyle = rgba(YELLOW, Math.sin(Math.PI * zu)); glow(YELLOW, 18); circle(p.x, p.y, 3.5); ctx.fill(); noGlow(); }
+    }
+  }
+
+  // nodes
+  for (let l = 0; l < 4; l++) for (let j = 0; j < SIZES[l]; j++) {
+    const sc = nodeIn(l, j, t); if (sc <= 0) continue;
+    const p = P[l][j], tgt = l === TL && j === TJ;
+    const r = nodeR(l, j, t, cam);
+    const dim = tgt ? 1 : 1 - .7 * cam.k;
+    const refill = tgt ? clamp(1 - seg(t, 13.2, 13.8) + seg(t, 20.4, 21)) : 1;
+    const act = S.A[l][j] * reveal(l, t) * refill;
+    const stroke = l === 0 ? YELLOW : l === 3 ? TEAL : BLUE;
+    ctx.fillStyle = BG; circle(p.x, p.y, r); ctx.fill();
+    if (act > 0) {
+      glow(stroke, (6 + 22 * act) * cam.s);
+      ctx.fillStyle = rgba(l === 0 ? YELLOW : WHITE, act * .92 * dim); circle(p.x, p.y, r * (.3 + .7 * ease(clamp(act * 1.2)))); ctx.fill(); noGlow();
+    }
+    ctx.strokeStyle = rgba(stroke, .9 * dim); ctx.lineWidth = 1.6; circle(p.x, p.y, r); ctx.stroke();
+    if (tgt && refill < 1 && cam.k > 0) { ctx.strokeStyle = rgba(YELLOW, .6 * cam.k); ctx.setLineDash([3, 4]); circle(p.x, p.y, r + 6); ctx.stroke(); ctx.setLineDash([]); }
+    if (l > 0) { // δ rings, signed like the blame pulses
+      const ra = Math.max(seg(t, ringAt(l), ringAt(l) + .5) * ringFade, trainFlash), d = S.D[l][j], db = Math.sqrt(Math.abs(d) / dMax);
+      if (ra > 0) { ctx.strokeStyle = rgba(bc(d), ra * (.25 + .75 * db)); ctx.lineWidth = 1.5 + 2.5 * db; glow(bc(d), 14 * db); circle(p.x, p.y, r + 4 + 6 * db); ctx.stroke(); noGlow(); }
+    }
+    if (sel && sel.l === l && sel.j === j && cv.matches(':focus-visible')) { // keyboard selection
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); circle(p.x, p.y, r + 12); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  // input values + layer labels
+  ctx.textBaseline = 'middle';
+  const fs = clamp(R * .62, 10, 13);
+  ctx.font = `${fs}px system-ui,sans-serif`; ctx.textAlign = 'right';
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = rgba(YELLOW, reveal(0, t) * (1 - .6 * cam.k)); ctx.fillText(fmt(X[i]), P[0][i].x - R - 6, P[0][i].y); }
+  ctx.textAlign = 'center';
+  ['input', 'hidden', 'hidden', 'output'].forEach((s, l) => { ctx.fillStyle = rgba(GREY, seg(t, 4.3, 5.2) * .8 * (1 - cam.k)); ctx.fillText(s, P[l][0].x, P[1][5].y + SY * .75); });
+
+  // loss visuals (world space, next to outputs)
+  const la = seg(t, 24.3, 25.2);
+  if (la > 0) {
+    const bh = R * .55, bx = P[3][0].x + R + 14;
+    for (let k = 0; k < 3; k++) {
+      const p = P[3][k], a = S.A[3][k], tx = bx + Y[k] * BL;
+      ctx.fillStyle = rgba(WHITE, .07 * la); rrect(bx, p.y - bh / 2, BL, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = rgba(TEAL, .9 * la); glow(TEAL, 10); rrect(bx, p.y - bh / 2, Math.max(1, a * BL * seg(t, 24.5, 25.5)), bh, bh / 2); ctx.fill(); noGlow();
+      ctx.font = `${fs}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = rgba(TEAL, la);
+      ctx.fillText(fmt(a), bx, p.y - bh / 2 - fs * .8);
+      const ta = seg(t, 25.5, 26.2);
+      ctx.strokeStyle = rgba(YELLOW, ta); ctx.lineWidth = 2.5; glow(YELLOW, 10 * ta);
+      line({ x: tx, y: p.y - bh * 1.3 }, { x: tx, y: p.y + bh * 1.3 }); noGlow();
+      ctx.textAlign = 'center'; ctx.fillStyle = rgba(YELLOW, ta); ctx.fillText('y=' + Y[k], tx, p.y + bh * 1.3 + fs * .9);
+      const ga = seg(t, 26.5, 27.3);
+      if (ga > 0) {
+        ctx.strokeStyle = rgba(RED, ga); ctx.lineWidth = 3; glow(RED, 12); line({ x: bx + a * BL, y: p.y }, { x: lerp(bx + a * BL, tx, ga), y: p.y }); noGlow();
+        ctx.textAlign = 'left'; ctx.fillStyle = rgba(RED, ga); ctx.fillText((portrait ? '' : 'a−y = ') + fmt(a - Y[k]), bx + BL + 8, p.y);
+      }
+    }
+    const ly = P[3][2].y + SY * .95, lf = seg(t, 28, 29.5);
+    if (lf > 0) {
+      const grd = ctx.createLinearGradient(bx, 0, bx + BL, 0); grd.addColorStop(0, ORANGE); grd.addColorStop(1, RED);
+      ctx.fillStyle = rgba(WHITE, .07 * lf); rrect(bx, ly - bh / 2, BL, bh, bh / 2); ctx.fill();
+      ctx.globalAlpha = lf; ctx.fillStyle = grd; glow(RED, 14); rrect(bx, ly - bh / 2, Math.max(1, S.L / L0 * BL * lf), bh, bh / 2); ctx.fill(); noGlow();
+      ctx.textAlign = 'left'; ctx.fillStyle = WHITE;
+      const maxW = Math.min(VW - bx - 8, 320);
+      let y = ly + bh + fs * 1.1;
+      ctx.font = mathFont(fs * 1.25);
+      for (const s of portrait ? ['L = ½Σ(a−y)²', '= ' + S.L.toFixed(3)] : [`L = ½Σ(a−y)² = ${S.L.toFixed(3)}`]) { ctx.fillText(s, bx, y); y += fs * 1.6; }
+      ctx.font = `${fs}px system-ui,sans-serif`; ctx.fillStyle = GREY;
+      for (const s of wrap('Square each gap, add them, halve the sum.', maxW)) { ctx.fillText(s, bx, y); y += fs * 1.35; }
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+
+  drawEquation(t, S, cam);
+  drawCurve(t, f);
+  const cap = $('cap'), c = CAPS.findLast(c => t >= c[0])[1];
+  if (cap.textContent !== c) { cap.textContent = c; if (!still) cap.animate([{ opacity: 0 }, { opacity: 1 }], 300); }
+}
+
+function drawEquation(t, S, cam) {
+  const al = seg(t, 13.8, 14.4) * (1 - seg(t, 21.2, 21.9)); if (al <= 0) return;
+  const n = toScreen(P[TL][TJ], cam), rr = R * cam.s * (1 + .5 * cam.k);
+  const w = S.W[TL][TJ], b = S.B[TL][TJ], z = S.Z[TL][TJ], a = S.A[TL][TJ], sub = '₁₂₃₄';
+  const toks = [{ p: [['a', WHITE], [' = ', GREY], ['σ(', TEAL]], at: 14 }];
+  for (let i = 0; i < 4; i++) {
+    if (i) toks.push({ p: [[' + ', GREY]], at: termAt(i) - .15 });
+    toks.push({ p: [['w' + sub[i], wc(w[i])], ['x' + sub[i], YELLOW]], num: w[i] * X[i], at: termAt(i) });
+  }
+  toks.push({ p: [[' + ', GREY]], at: 18.25 }, { p: [['b', WHITE]], num: b, at: 18.4 }, { p: [[')', TEAL]], at: 18.8 });
+  let fs = portrait ? 24 : 32;
+  const measure = () => { ctx.font = mathFont(fs); toks.forEach(k => k.w = k.p.reduce((s, [str]) => s + ctx.measureText(str).width, 0)); return toks.reduce((s, k) => s + k.w, 0); };
+  let tw = measure();
+  const maxW = portrait ? VW - 40 : VW - (n.x + rr + 40) - 30;
+  if (tw > maxW) { fs *= maxW / tw; tw = measure(); }
+  const x0 = portrait ? (VW - tw) / 2 : n.x + rr + 44, y0 = portrait ? n.y + rr + fs * 1.5 : n.y - fs * .3;
+  const pw = Math.min(tw * .6, 240), ph = pw * .42, py = y0 + fs * 3.2;
+
+  ctx.globalAlpha = al;
+  ctx.fillStyle = 'rgba(11,13,16,.82)'; rrect(x0 - 18, y0 - fs * 1.1, tw + 36, py + ph + fs * 1.2 - (y0 - fs * 1.1), 14); ctx.fill();
+  ctx.strokeStyle = rgba(BLUE, .18); ctx.lineWidth = 1; ctx.stroke();
+  if (!portrait) { ctx.strokeStyle = rgba(YELLOW, .35); ctx.setLineDash([2, 5]); line({ x: n.x + rr + 6, y: n.y }, { x: x0 - 20, y: n.y }); ctx.setLineDash([]); }
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  let x = x0;
+  for (const k of toks) {
+    const e = seg(t, k.at, k.at + .45);
+    if (e > 0) {
+      ctx.save(); ctx.globalAlpha = al * e; ctx.translate(x + k.w / 2, y0 + (1 - e) * fs * .6); ctx.scale(.6 + .4 * e, .6 + .4 * e);
+      let xx = -k.w / 2; ctx.font = mathFont(fs);
+      for (const [str, c] of k.p) { ctx.fillStyle = c; glow(c, 8 * e); ctx.fillText(str, xx, 0); xx += ctx.measureText(str).width; }
+      noGlow(); ctx.restore();
+      if (k.num !== undefined) {
+        const ne = seg(t, k.at + .3, k.at + .8);
+        ctx.globalAlpha = al * ne; ctx.font = `${fs * .55}px system-ui,sans-serif`; ctx.textAlign = 'center';
+        ctx.fillStyle = k.num >= 0 ? BLUE : RED; ctx.fillText(fmt(k.num), x + k.w / 2, y0 + fs * 1.1 + (1 - ne) * 8);
+        ctx.textAlign = 'left'; ctx.globalAlpha = al;
+      }
+    }
+    x += k.w;
+  }
+  // result line
+  ctx.font = mathFont(fs);
+  let rx = x0 + ctx.measureText('a ').width;
+  [[`= σ(`, TEAL, 19.2], [fmt(z), WHITE, 19.35], [`) = `, TEAL, 19.5], [a.toFixed(3), YELLOW, 20.6]].forEach(([str, c, at]) => {
+    const e = seg(t, at, at + .4); ctx.globalAlpha = al * e; ctx.fillStyle = c; ctx.fillText(str, rx, y0 + fs * 2.3 + (1 - e) * 10); rx += ctx.measureText(str).width;
+  });
+  // sigmoid plot
+  const pa = seg(t, 19.6, 20.1);
+  if (pa > 0) {
+    const px = x0, map = (zz, s) => ({ x: px + (clamp(zz, -6, 6) + 6) / 12 * pw, y: py + ph - s * ph });
+    ctx.globalAlpha = al * pa; ctx.strokeStyle = rgba(WHITE, .2); ctx.lineWidth = 1;
+    line({ x: px, y: py + ph }, { x: px + pw, y: py + ph }); line({ x: px + pw / 2, y: py }, { x: px + pw / 2, y: py + ph });
+    ctx.strokeStyle = TEAL; ctx.lineWidth = 2.5; glow(TEAL, 10); ctx.beginPath();
+    const cu = lin(t, 19.6, 20.3);
+    for (let s = 0; s <= 60 * cu; s++) { const zz = -6 + s / 5, q = map(zz, sig(zz)); s ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+    ctx.stroke(); noGlow();
+    const de = seg(t, 20.2, 20.8);
+    if (de > 0) {
+      const zz = lerp(-6, z, de), q = map(zz, sig(zz));
+      ctx.strokeStyle = rgba(YELLOW, .6); ctx.setLineDash([3, 4]); line({ x: q.x, y: py + ph }, q); ctx.setLineDash([]);
+      ctx.fillStyle = YELLOW; glow(YELLOW, 16); circle(q.x, q.y, 5); ctx.fill(); noGlow();
+    }
+    ctx.font = `${Math.max(11, fs * .4)}px system-ui,sans-serif`; ctx.fillStyle = GREY;
+    ctx.fillText('z', px + pw + 4, py + ph); ctx.fillText('σ(z)', px + pw / 2 + 5, py + 6);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawCurve(t, f) {
+  const ca = seg(t, 42, 43); if (ca <= 0) return;
+  const w = portrait ? VW * .5 : Math.min(VW * .22, 300), h = w * .58, x = VW - w - 18, y = 18, pad = 14;
+  ctx.globalAlpha = ca;
+  ctx.fillStyle = 'rgba(255,255,255,.035)'; rrect(x, y, w, h, 12); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
+  const map = (s, L) => ({ x: x + pad + s / STEPS * (w - 2 * pad), y: y + h - pad - L / L0 * (h - 2 * pad - 14) });
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; line(map(0, 0), map(STEPS, 0));
+  const k = Math.floor(f + 1e-9), head = map(k, SN[k].L);
+  ctx.strokeStyle = ORANGE; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; glow(ORANGE, 10); ctx.beginPath();
+  for (let s = 0; s <= k; s++) { const q = map(s, SN[s].L); s ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+  ctx.stroke();
+  ctx.fillStyle = '#FFD2A8'; circle(head.x, head.y, 4 + (still ? 0 : 3 * Math.pow(1 - (f - k), 3))); ctx.fill(); noGlow();
+  ctx.font = '12px system-ui,sans-serif'; ctx.textBaseline = 'top';
+  ctx.fillStyle = GREY; ctx.textAlign = 'left'; ctx.fillText(`loss · step ${k}`, x + pad, y + 8);
+  ctx.fillStyle = ORANGE; ctx.textAlign = 'right'; ctx.fillText(SN[k].L.toFixed(3), x + w - pad, y + 8);
+  ctx.globalAlpha = 1; ctx.textBaseline = 'middle';
+}
+
+// ---------- player ----------
+let t = 0, playing = false, speed = 1, last = 0, dirty = true, sel = null;
+const track = $('track'), STOPS = CH.map(c => c[2]);
+CH.forEach(([name, at, end]) => {
+  const d = document.createElement('div'), b = document.createElement('button');
+  d.className = 'tick'; d.style.left = `calc(7px + (100% - 14px) * ${at / T_END})`; // align with the thumb centre
+  b.textContent = name; b.onclick = () => seekTo(still ? end : at);
+  d.appendChild(b); $('tl').appendChild(d);
+});
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const chapterIdx = () => CH.reduce((k, c, i) => t >= c[1] - 1e-6 ? i : k, 0);
+function updateBar() {
+  const v = `${mmss(t)} / ${mmss(T_END)}`;
+  track.value = t; track.style.setProperty('--p', t / T_END * 100 + '%'); $('time').textContent = v;
+  track.setAttribute('aria-valuetext', `${v}, ${CH[chapterIdx()][0]}`);
+}
+function setPlaying(v) {
+  if (v && t >= T_END) t = 0; playing = v;
+  $('play').textContent = still ? 'Next ›' : v ? '❚❚' : '▶'; $('play').setAttribute('aria-label', still ? 'Next chapter' : v ? 'Pause' : 'Play');
+  if (v) hidePop();
+}
+function seekTo(s) { t = clamp(s, 0, T_END); dirty = true; hidePop(); }
+function stepStop(d) { seekTo((d > 0 ? STOPS.find(s => s > t + .01) : STOPS.findLast(s => s < t - .01)) ?? (d > 0 ? STOPS.at(-1) : STOPS[0])); }
+const toggle = () => still ? stepStop(1) : setPlaying(!playing);
+function setStill(v) {
+  still = v; document.body.classList.toggle('still', v);
+  $('motion').textContent = v ? 'Motion off' : 'Motion on'; $('motion').setAttribute('aria-pressed', !v);
+  setPlaying(false); if (v) seekTo(STOPS.find(s => s >= t - .01) ?? STOPS.at(-1));
+}
+window.seek = s => { setPlaying(false); seekTo(s); };
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (playing) { t += dt * speed; if (t >= T_END) { t = T_END; setPlaying(false); } dirty = true; }
+  if (dirty) { render(t); updateBar(); dirty = false; }
+  requestAnimationFrame(frame);
+}
+$('play').onclick = toggle;
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? .5 : 1; $('speed').textContent = speed + '×'; };
+$('motion').onclick = () => setStill(!still);
+track.oninput = () => { setPlaying(false); seekTo(+track.value); };
+addEventListener('keydown', e => {
+  if (e.target === track && e.key.startsWith('Arrow')) return; // native slider keys
+  if (e.code === 'Space') { if (e.target.closest?.('button')) return; e.preventDefault(); toggle(); }
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !pop.contains(e.target)) {
+    e.preventDefault(); const i = chapterIdx();
+    if (still) stepStop(e.key === 'ArrowRight' ? 1 : -1);
+    else if (e.key === 'ArrowRight') seekTo((CH[i + 1] || [0, T_END])[1]);
+    else seekTo(CH[t - CH[i][1] > 1 ? i : Math.max(0, i - 1)][1]);
+  }
+  else if (e.key === 'Escape') hidePop();
+});
+addEventListener('resize', layout);
+// keyboard inspection: arrows move a selection ring over the neurons, Enter opens the popover
+cv.addEventListener('keydown', e => {
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (d) {
+    e.preventDefault(); e.stopPropagation(); setPlaying(false); hidePop();
+    const l = sel ? clamp(sel.l + d[0], 0, 3) : 0; sel = { l, j: sel ? clamp(sel.j + d[1], 0, SIZES[l] - 1) : 0 };
+    $('sr').textContent = `${['Input', 'Hidden', 'Hidden', 'Output'][l]} neuron ${sel.j + 1}, layer ${l}: value ${fmt(snapAt(t).A[l][sel.j], 3)}. Press Enter for details.`;
+    dirty = true;
+  } else if (e.key === 'Enter' && sel && nodeIn(sel.l, sel.j, t) > .5) {
+    e.preventDefault(); setPlaying(false); const s = toScreen(P[sel.l][sel.j], camera(t)); showPop(sel, s.x, s.y, true);
+  }
+});
+cv.onfocus = cv.onblur = () => dirty = true;
+
+// ---------- click → popover ----------
+const pop = $('pop'); let showMath = false, opener = null;
+function hidePop() {
+  if (!pop.classList.contains('on')) return;
+  const back = pop.contains(document.activeElement); pop.classList.remove('on'); // CSS hides it from focus/AT once closed
+  if (back) opener?.focus();
+}
+function pick(sx, sy) {
+  const c = camera(t), wx = (sx - VW / 2) / c.s + c.x, wy = (sy - VH / 2) / c.s + c.y;
+  let best = null, bd = Infinity;
+  for (let l = 0; l < 4; l++) for (let j = 0; j < SIZES[l]; j++) {
+    const d = Math.hypot(wx - P[l][j].x, wy - P[l][j].y);
+    if (nodeIn(l, j, t) > .5 && d < Math.max(nodeR(l, j, t, c), 20 / c.s) && d < bd) { bd = d; best = { l, j }; } // drawn radius, 40 px touch minimum
+  }
+  if (best) return best;
+  bd = 7 / c.s;
+  for (let l = 1; l < 4; l++) for (let j = 0; j < SIZES[l]; j++) for (let i = 0; i < SIZES[l - 1]; i++) {
+    if (edgeIn(l, j, i, t) < 1) continue;
+    const a = P[l - 1][i], b = P[l][j], dx = b.x - a.x, dy = b.y - a.y;
+    const u = clamp(((wx - a.x) * dx + (wy - a.y) * dy) / (dx * dx + dy * dy)), d = Math.hypot(wx - a.x - u * dx, wy - a.y - u * dy);
+    if (d < bd) { bd = d; best = { l, j, i }; }
+  }
+  return best;
+}
+const N = (v, d = 3) => `<mn>${fmt(v, d)}</mn>`;
+const fmtG = v => (v < 0 ? '−' : '') + Math.abs(v).toPrecision(3), NG = v => `<mn>${fmtG(v)}</mn>`;
+const M = s => `<math display="block">${s}</math>`;
+const frac = (a, b) => `<mfrac><mrow>${a}</mrow><mrow>${b}</mrow></mfrac>`;
+const dL = v => frac('<mo>∂</mo><mi>L</mi>', `<mo>∂</mo>${v}`);
+const row = (k, v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
+function popHTML(h) {
+  const S = snapAt(t), step = Math.floor(stepF(t) + 1e-9), stepNote = `<div class="note">values at training step ${step}</div>`;
+  if (h.i !== undefined) {
+    const { l, j, i } = h, w = S.W[l][j][i], d = S.D[l][j], ap = S.A[l - 1][i], g = S.G[l][j][i];
+    return `<h3>Weight w — layer ${l - 1} #${i + 1} → layer ${l} #${j + 1}</h3>` +
+      row("w", fmt(w, 4)) + row('∂L/∂w', fmtG(g)) + row('after one step', fmt(w - ETA * g, 4)) + stepNote +
+      `<div class="math">` +
+      M(`${dL('<mi>w</mi>')}<mo>=</mo>${dL('<mi>z</mi>')}<mo>·</mo>${frac('<mo>∂</mo><mi>z</mi>', '<mo>∂</mo><mi>w</mi>')}<mo>=</mo><mi mathvariant="normal">δ</mi><mo>·</mo><msub><mi>a</mi><mtext>prev</mtext></msub>`) +
+      M(`<mo>=</mo>${NG(d)}<mo>×</mo>${N(ap)}<mo>=</mo>${NG(g)}`) +
+      M(`<mi>w</mi><mo>←</mo><mi>w</mi><mo>−</mo><mi mathvariant="normal">η</mi>${dL('<mi>w</mi>')}`) +
+      M(`<mo>=</mo>${N(w, 4)}<mo>−</mo><mn>${ETA}</mn><mo>×</mo>${NG(g)}<mo>=</mo>${N(w - ETA * g, 4)}`) +
+      `</div><button data-m>${showMath ? 'Hide' : 'Show'} math</button>`;
+  }
+  const { l, j } = h;
+  if (l === 0) return `<h3>Input x${'₁₂₃₄'[j]}</h3>` + row('x', fmt(X[j])) + `<div class="note">Given data. Inputs have no weights to learn.</div>`;
+  const z = S.Z[l][j], a = S.A[l][j], d = S.D[l][j], out = l === 3;
+  const deltaMath = out
+    ? M(`<mi mathvariant="normal">δ</mi><mo>=</mo>${dL('<mi>z</mi>')}<mo>=</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mi>y</mi><mo stretchy="false">)</mo><mspace width="0.2em"/><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo>`) +
+      M(`<mo>=</mo><mo stretchy="false">(</mo>${N(a)}<mo>−</mo><mn>${Y[j]}</mn><mo stretchy="false">)</mo><mo>×</mo>${N(a * (1 - a))}<mo>=</mo>${NG(d)}`)
+    : M(`<mi mathvariant="normal">δ</mi><mo>=</mo>${dL('<mi>z</mi>')}<mo>=</mo><mo stretchy="false">(</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>w</mi><mi>k</mi></msub><msub><mi mathvariant="normal">δ</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mspace width="0.2em"/><mi>a</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo>`) +
+      M(`<mo>=</mo>${NG(d / (a * (1 - a)))}<mo>×</mo>${N(a * (1 - a))}<mo>=</mo>${NG(d)}`);
+  return `<h3>${out ? 'Output' : 'Hidden'} neuron — layer ${l} #${j + 1}</h3>` +
+    row('z (weighted sum)', fmt(z, 3)) + row('a = σ(z)', fmt(a, 3)) + (out ? row('target y', Y[j]) : '') + row('δ = ∂L/∂z', fmtG(d)) + stepNote +
+    `<div class="math">` +
+    M(`<mi>z</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>w</mi><mi>i</mi></msub><msub><mi>a</mi><mi>i</mi></msub><mo>+</mo><mi>b</mi><mo>=</mo>${N(z)}`) +
+    M(`<mi>a</mi><mo>=</mo><mi mathvariant="normal">σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>${frac('<mn>1</mn>', '<mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup>')}<mo>=</mo>${N(a)}`) +
+    deltaMath + `</div><button data-m>${showMath ? 'Hide' : 'Show'} math</button>`;
+}
+function showPop(h, sx, sy, focus) {
+  pop.innerHTML = popHTML(h); pop.classList.toggle('showmath', showMath);
+  pop.setAttribute('aria-label', pop.querySelector('h3').textContent);
+  if (!pop.contains(document.activeElement)) opener = document.activeElement;
+  // offsetWidth/Height ignore the CSS scale of the closed state
+  const place = () => { pop.style.left = clamp(sx + 14, 8, VW - pop.offsetWidth - 8) + 'px'; pop.style.top = clamp(sy + 14, 8, VH - 72 - pop.offsetHeight) + 'px'; };
+  place(); pop.classList.add('on');
+  if (focus) pop.focus();
+  const btn = pop.querySelector('[data-m]');
+  if (btn) btn.onclick = () => { showMath = !showMath; pop.classList.toggle('showmath', showMath); btn.textContent = (showMath ? 'Hide' : 'Show') + ' math'; place(); };
+}
+cv.addEventListener('pointerdown', e => {
+  const h = pick(e.clientX, e.clientY);
+  if (!h) return hidePop();
+  if (playing) setPlaying(false);
+  showPop(h, e.clientX, e.clientY);
+});
+window.openPop = (l, j, i, math) => { // screenshot hook: openPop(layer, j[, i for edge], showMath)
+  showMath = !!math; const c = camera(t), p = i === undefined ? P[l][j] : mix(P[l - 1][i], P[l][j], .5), s = toScreen(p, c);
+  showPop(i === undefined ? { l, j } : { l, j, i }, s.x, s.y);
+};
+
+layout();
+setStill(RM); if (!still) setPlaying(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

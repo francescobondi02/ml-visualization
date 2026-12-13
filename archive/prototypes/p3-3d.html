@@ -1,0 +1,464 @@
+<!doctype html>
+<!-- PROTOTYPE (throwaway): P3 "3D living network". Question: does a 3D glowing net teach inference/backprop visually? -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neural net, live in 3D (prototype)</title>
+<style>
+html,body{margin:0;height:100%;background:#03040a;overflow:hidden;font:14px/1.45 system-ui,sans-serif;color:#d6e6ff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+#modes{top:16px}
+#layers{bottom:16px}
+button{background:rgba(18,28,58,.6);border:1px solid #34548f;color:#dbe9ff;border-radius:999px;padding:8px 16px;font:inherit;white-space:nowrap;cursor:pointer;backdrop-filter:blur(6px)}
+button:hover{border-color:#7aa2ff}
+button[aria-pressed=true]{background:#2450e0;border-color:#8fb0ff;box-shadow:0 0 18px #2a5cff}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#layers button{width:40px;height:40px;padding:0;font-style:italic}
+#loss{position:fixed;left:16px;bottom:16px;width:220px;height:90px;border-radius:10px;background:rgba(6,10,24,.55);border:1px solid #1f2f58;z-index:2}
+#hint{position:fixed;right:16px;bottom:16px;opacity:.45;font-size:12px}
+#panel{position:fixed;top:0;right:0;height:100%;width:300px;box-sizing:border-box;padding:20px;background:rgba(6,10,24,.8);border-left:1px solid #1e2f5a;backdrop-filter:blur(8px);transform:translateX(100%);transition:transform .45s ease;z-index:3;overflow:auto}
+#panel.open{transform:none}
+#panel h2{margin:8px 0 6px;font-size:20px;font-weight:600}
+#panel p{margin:0 0 12px;opacity:.85}
+#bars{width:100%;height:70px;display:block;margin:8px 0 12px}
+#math{margin-top:12px;display:grid;gap:10px;font-size:15px}
+.eq{max-width:100%;overflow-x:auto}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","DejaVu Sans",serif}
+.leg{font-size:12px;opacity:.75}.leg b{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+@media (max-width:600px){
+  #modes{top:10px;gap:6px}#modes button{padding:7px 11px;font-size:13px}
+  #loss{top:58px;bottom:auto;left:8px;width:160px;height:66px}
+  #hint{display:none}
+  #panel{top:auto;bottom:0;width:100%;height:auto;max-height:52%;border-left:0;border-top:1px solid #1e2f5a;transform:translateY(100%)}
+}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D neural network. Use the buttons to run it."></canvas>
+<div id="modes" class="bar" role="toolbar" aria-label="Mode">
+  <button id="infer" aria-pressed="false">▶ Inference</button>
+  <button id="back" aria-pressed="false">◀ Backprop</button>
+  <button id="train" aria-pressed="false">⟳ Train</button>
+</div>
+<div id="layers" class="bar" role="toolbar" aria-label="Zoom to layer">
+  <button data-l="0" aria-label="Zoom to input layer">x</button>
+  <button data-l="1" aria-label="Zoom to hidden layer 1">h₁</button>
+  <button data-l="2" aria-label="Zoom to hidden layer 2">h₂</button>
+  <button data-l="3" aria-label="Zoom to output layer">ŷ</button>
+</div>
+<canvas id="loss" width="440" height="180" hidden aria-label="Loss curve"></canvas>
+<div id="hint">drag · scroll · click a layer</div>
+<aside id="panel" aria-label="Layer detail" inert>
+  <button id="close" aria-label="Back (Escape)">← Back</button>
+  <h2 id="ptitle"></h2>
+  <p id="ptext"></p>
+  <canvas id="bars" width="520" height="140" aria-hidden="true"></canvas>
+  <div class="leg"><b style="background:#8fdcff"></b>activation &nbsp; <b style="background:#ff8a2a"></b>|gradient| &nbsp; <b style="background:#4f8cff"></b>w&gt;0 &nbsp; <b style="background:#ff5a1a"></b>w&lt;0</div>
+  <p style="margin-top:14px"><button id="mathbtn" aria-expanded="false" aria-controls="math">Show math</button></p>
+  <div id="math" hidden></div>
+</aside>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SIZES = [16, 12, 12, 4], L = SIZES.length, ETA = 0.15;
+const CLASSES = ['horizontal line', 'vertical line', 'diagonal ╲', 'diagonal ╱'];
+
+// ---------- tiny real MLP: 16 → ReLU 12 → ReLU 12 → softmax 4, cross-entropy ----------
+const rnd = () => Math.random() * 2 - 1;
+const W = [], B = [];
+for (let l = 1; l < L; l++) {
+  const n = SIZES[l], m = SIZES[l - 1], s = Math.sqrt(6 / (n + m));
+  W[l] = Array.from({ length: n }, () => Array.from({ length: m }, () => rnd() * s));
+  B[l] = new Array(n).fill(0);
+}
+function forward(x) {
+  const a = [x];
+  for (let l = 1; l < L; l++) {
+    const z = W[l].map((row, j) => row.reduce((s, w, i) => s + w * a[l - 1][i], B[l][j]));
+    if (l < L - 1) a[l] = z.map(v => Math.max(0, v));
+    else { const m = Math.max(...z), e = z.map(v => Math.exp(v - m)), s = e.reduce((p, q) => p + q); a[l] = e.map(v => v / s); }
+  }
+  return { a };
+}
+function backward(f, y) { // d[l] = ∂L/∂z^(l); d[0] = ∂L/∂x (shown only)
+  const d = [];
+  d[L - 1] = f.a[L - 1].map((v, j) => v - (j === y ? 1 : 0));
+  for (let l = L - 2; l >= 0; l--) {
+    d[l] = f.a[l].map((al, j) => {
+      const s = W[l + 1].reduce((acc, row, k) => acc + row[j] * d[l + 1][k], 0);
+      return l > 0 ? s * (al > 0) : s;
+    });
+  }
+  return d;
+}
+function update(f, d) {
+  const dW = [];
+  for (let l = 1; l < L; l++) {
+    dW[l] = W[l].map((row, j) => row.map((w, i) => { const g = ETA * d[l][j] * f.a[l - 1][i]; row[i] = w - g; return g; }));
+    B[l] = B[l].map((b, j) => b - ETA * d[l][j]);
+  }
+  return dW;
+}
+const lossOf = (f, y) => -Math.log(f.a[L - 1][y] + 1e-9);
+const argmax = v => v.indexOf(Math.max(...v));
+function sample() { // 4×4 image of one of 4 line patterns, with noise
+  const y = Math.random() * 4 | 0, r = Math.random() * 4 | 0, x = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const on = y === 0 ? i === r : y === 1 ? j === r : y === 2 ? i === j : i + j === 3;
+    x.push(on ? 0.75 + Math.random() * 0.25 : Math.random() * 0.2);
+  }
+  return { x, y };
+}
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03040a);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
+const phone = () => innerWidth / innerHeight < 1;
+camera.position.set(...(phone() ? [-34, 12, 40] : [-9, 7, 22]));
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 4; controls.maxDistance = 80;
+controls.autoRotateSpeed = 0.45;
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.3, 0.75);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const dotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+
+{ // star field
+  const n = 1500, p = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { const v = new THREE.Vector3(rnd(), rnd(), rnd()).normalize().multiplyScalar(90 + Math.random() * 80); p.set([v.x, v.y, v.z], k * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9, map: dotTex, color: 0x6f86c8, transparent: true, opacity: 0.6, depthWrite: false })));
+}
+
+// layout: layers along x, neurons on a grid in the y–z plane
+const GRID = [[4, 4], [4, 3], [4, 3], [4, 1]], GAP = 1.25, LX = 7;
+const centers = SIZES.map((_, l) => new THREE.Vector3((l - 1.5) * LX, 0, 0));
+const base = SIZES.map((n, l) => Array.from({ length: n }, (_, i) => {
+  const [r, c] = GRID[l], row = i / c | 0, col = i % c;
+  return new THREE.Vector3(0, ((r - 1) / 2 - row) * GAP * (l === L - 1 ? 1.3 : 1), (col - (c - 1) / 2) * GAP);
+}));
+const spread = [1, 1, 1, 1], spreadT = [1, 1, 1, 1];
+const S = SIZES.map(n => ({ a: new Float32Array(n), aT: new Float32Array(n), g: new Float32Array(n), gT: new Float32Array(n), f: new Float32Array(n) }));
+
+const sph = new THREE.SphereGeometry(0.3, 24, 16);
+const neurons = SIZES.map(n => Array.from({ length: n }, () => {
+  const m = new THREE.Mesh(sph, new THREE.MeshBasicMaterial({ color: 0x223355 })); scene.add(m); return m;
+}));
+const tileGeo = new THREE.PlaneGeometry(1.05, 1.05);
+const tiles = neurons[0].map(() => {
+  const m = new THREE.Mesh(tileGeo, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.y = Math.PI / 2; scene.add(m); return m;
+});
+const hits = SIZES.map((_, l) => {
+  const [r, c] = GRID[l];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, r * GAP * (l === L - 1 ? 1.3 : 1) + 0.4, c * GAP + 0.4), new THREE.MeshBasicMaterial());
+  m.visible = false; m.userData.l = l; m.position.copy(centers[l]); scene.add(m); return m;
+});
+const labels = CLASSES.map((_, k) => { // pattern icons next to outputs
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const on = k === 0 ? i === 1 : k === 1 ? j === 1 : k === 2 ? i === j : i + j === 3;
+    g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.13)'; g.fillRect(4 + j * 15, 4 + i * 15, 12, 12);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.scale.setScalar(0.95); scene.add(s); return s;
+});
+
+const edges = [];
+for (let l = 1; l < L; l++) {
+  const k = SIZES[l] * SIZES[l - 1], geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(k * 6), col = new Float32Array(k * 6);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const line = new THREE.LineSegments(geo, mat);
+  line.frustumCulled = false; scene.add(line);
+  edges[l] = { geo, pos, col, mat, fl: new Float32Array(k) };
+}
+
+const PN = 3000, pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3);
+const pg = new THREE.BufferGeometry();
+pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.5, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+pts.frustumCulled = false; scene.add(pts);
+const parts = Array.from({ length: PN }, () => ({ on: false }));
+let pi = 0;
+function spawn(l, i, j, t0, dur, back, r, g, b) { Object.assign(parts[pi], { on: true, l, i, j, t0, dur, back, r, g, b }); pi = (pi + 1) % PN; }
+function flow(l, val, back, T) { // one glowing streak per edge, brightness ∝ |val|
+  const n = SIZES[l], m = SIZES[l - 1], v = [], now = performance.now();
+  let mx = 1e-9;
+  for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const x = val(j, i); v.push(x); mx = Math.max(mx, Math.abs(x)); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {
+    const x = v[j * m + i], u = Math.abs(x) / mx;
+    if (u < 0.1) continue;
+    const [r, g, b] = back ? [1.8, 0.55, 0.12] : x > 0 ? [0.55, 0.95, 1.8] : [1.6, 0.35, 0.2];
+    const d0 = Math.random() * T * 0.15;
+    [1, 0.5, 0.25].forEach((s, q) => spawn(l, i, j, now + d0 + q * 40, T * 0.85, back, r * u * s, g * u * s, b * u * s));
+  }
+}
+
+// ---------- state + modes ----------
+const vis = (l, v) => l > 0 && l < L - 1 ? v.map(x => 1 - Math.exp(-2 * x)) : v; // ReLU output → 0..1 brightness
+let run = 0, busy = false, winner = -1, target = -1, cur = null;
+const hist = [];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const btn = { infer: $('#infer'), back: $('#back'), train: $('#train') };
+function setMode(m) { busy = !!m; for (const k in btn) btn[k].setAttribute('aria-pressed', String(k === m)); }
+function showInstant(f) {
+  for (let l = 0; l < L; l++) S[l].aT.set(vis(l, f.a[l]));
+  winner = argmax(f.a[L - 1]);
+}
+async function forwardAnim(f, T, id) {
+  winner = -1;
+  for (let l = 0; l < L; l++) { S[l].gT.fill(0); if (l) S[l].aT.fill(0); }
+  S[0].aT.set(f.a[0]); f.a[0].forEach((v, i) => S[0].f[i] = v * 0.8);
+  for (let l = 1; l < L; l++) {
+    if (T >= 100 && !RM) flow(l, (j, i) => W[l][j][i] * f.a[l - 1][i], false, T);
+    await wait(T); if (id !== run) return false;
+    const v = vis(l, f.a[l]); S[l].aT.set(v); v.forEach((x, i) => S[l].f[i] = Math.max(S[l].f[i], x));
+  }
+  winner = argmax(f.a[L - 1]); S[L - 1].f[winner] = 1;
+  return true;
+}
+function flicker(dW) {
+  let mx = 1e-9;
+  for (let l = 1; l < L; l++) for (const row of dW[l]) for (const g of row) mx = Math.max(mx, Math.abs(g));
+  for (let l = 1; l < L; l++) dW[l].forEach((row, j) => row.forEach((g, i) => edges[l].fl[j * SIZES[l - 1] + i] = Math.sqrt(Math.abs(g) / mx)));
+}
+function showGrads(d, upTo) {
+  const G = Math.max(...d[L - 1].map(Math.abs)) || 1;
+  for (let l = L - 1; l >= upTo; l--) S[l].gT.set(d[l].map(v => Math.min(1, Math.sqrt(Math.abs(v) / G))));
+}
+async function backwardAnim(f, d, y, T, id) {
+  target = y; showGrads(d, L - 1); S[L - 1].f[y] = 1.2;
+  await wait(T * 0.5); if (id !== run) return false;
+  for (let l = L - 1; l >= 1; l--) {
+    if (T >= 100 && !RM) flow(l, (j, i) => W[l][j][i] * d[l][j], true, T);
+    await wait(T); if (id !== run) return false;
+    showGrads(d, l - 1);
+  }
+  flicker(update(f, d));
+  return true;
+}
+function say(f, s) {
+  const w = argmax(f.a[L - 1]);
+  $('#live').textContent = `Guess: ${CLASSES[w]} (${Math.round(f.a[L - 1][w] * 100)}%)` + (s ? `, truth: ${CLASSES[s.y]}` : '');
+}
+
+btn.infer.onclick = async () => {
+  const id = ++run; setMode('infer'); target = -1;
+  const s = sample(), f = forward(s.x); cur = { s };
+  if (await forwardAnim(f, RM ? 120 : 650, id)) { setMode(null); say(f, s); }
+};
+btn.back.onclick = async () => {
+  const id = ++run; setMode('back');
+  if (!cur) cur = { s: sample() };
+  const f = forward(cur.s.x), d = backward(f, cur.s.y);
+  showInstant(f); for (const s of S) s.gT.fill(0);
+  hist.push(lossOf(f, cur.s.y)); drawLoss();
+  if (await backwardAnim(f, d, cur.s.y, RM ? 120 : 650, id)) {
+    const f2 = forward(cur.s.x); showInstant(f2); setMode(null);
+    $('#live').textContent = `Loss ${lossOf(f, cur.s.y).toFixed(2)} → ${lossOf(f2, cur.s.y).toFixed(2)}`;
+  }
+};
+btn.train.onclick = async () => {
+  if (btn.train.getAttribute('aria-pressed') === 'true') { run++; setMode(null); return; }
+  const id = ++run; setMode('train');
+  for (let k = 0; k < 150; k++) {
+    const s = sample(), f = forward(s.x), d = backward(f, s.y);
+    cur = { s }; hist.push(lossOf(f, s.y)); drawLoss();
+    const T = RM ? 0 : 1800 * 0.85 ** k; // starts slow, then fast-forwards
+    if (T >= 600) {
+      if (!await forwardAnim(f, T / 6, id) || !await backwardAnim(f, d, s.y, T / 6, id)) return;
+    } else {
+      showInstant(f); target = s.y; showGrads(d, 0); flicker(update(f, d));
+      await wait(RM ? 30 : 60); if (id !== run) return;
+    }
+  }
+  setMode(null); $('#live').textContent = `Trained 150 steps. Loss ${ema().toFixed(2)}`;
+};
+
+// ---------- loss overlay ----------
+const lc = $('#loss'), lx = lc.getContext('2d');
+const ema = () => hist.reduce((e, v, i) => i ? e * 0.9 + v * 0.1 : v, 0);
+function drawLoss() {
+  lc.hidden = false;
+  const w = lc.width, h = lc.height, n = hist.length, mx = Math.max(1.6, ...hist), X = i => 16 + i / Math.max(n - 1, 1) * (w - 32), Y = v => h - 14 - v / mx * (h - 44);
+  lx.clearRect(0, 0, w, h);
+  lx.fillStyle = 'rgba(255,150,70,.35)';
+  hist.forEach((v, i) => lx.fillRect(X(i) - 2, Y(v) - 2, 4, 4));
+  lx.beginPath(); let e = 0;
+  hist.forEach((v, i) => { e = i ? e * 0.9 + v * 0.1 : v; i ? lx.lineTo(X(i), Y(e)) : lx.moveTo(X(i), Y(e)); });
+  lx.strokeStyle = '#ffb070'; lx.lineWidth = 4; lx.shadowColor = '#ff7a20'; lx.shadowBlur = 14; lx.stroke(); lx.shadowBlur = 0;
+  lx.fillStyle = '#c9d8ff'; lx.font = '22px system-ui'; lx.fillText(`loss ${e.toFixed(2)}`, 16, 28);
+}
+
+// ---------- layer focus + panel ----------
+const T_ = (b, l) => `<msup><mi>${b}</mi><mrow><mo>(</mo><mn>${l}</mn><mo>)</mo></mrow></msup>`;
+const TT = (b, l) => `<msup><mrow><mo>(</mo>${T_(b, l)}<mo>)</mo></mrow><mi>⊤</mi></msup>`;
+const M = s => `<div class="eq"><math display="block">${s.replace(/<mi>([α-ω])<\/mi>/g, '<mi mathvariant="normal">$1</mi>')}</math></div>`; // upright Greek: math-italic Greek glyphs are missing from most fonts
+const upd = l => M(`${T_('W', l)}<mo>←</mo>${T_('W', l)}<mo>−</mo><mi>η</mi>${T_('δ', l)}${TT('a', l - 1)}`) + M(`${T_('b', l)}<mo>←</mo>${T_('b', l)}<mo>−</mo><mi>η</mi>${T_('δ', l)}`);
+const INFO = [
+  ['Input', '16 pixels. Brighter sphere = brighter pixel.',
+    M(`${T_('a', 0)}<mo>=</mo><mi>x</mi><mo>∈</mo><msup><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow><mn>16</mn></msup>`)],
+  ...[1, 2].map(l => [`Hidden ${l}`, l === 1 ? 'Each neuron weighs all 16 pixels, adds a bias, keeps only positive results (ReLU).' : 'Each neuron mixes the 12 features below into a new one.',
+    M(`${T_('a', l)}<mo>=</mo><mi>ReLU</mi><mo>(</mo>${T_('W', l)}${T_('a', l - 1)}<mo>+</mo>${T_('b', l)}<mo>)</mo>`) +
+    M(`${T_('W', l)}<mo>∈</mo><msup><mi>ℝ</mi><mrow><mn>12</mn><mo>×</mo><mn>${SIZES[l - 1]}</mn></mrow></msup>`) +
+    M(`${T_('δ', l)}<mo>=</mo><mo>(</mo>${TT('W', l + 1)}${T_('δ', l + 1)}<mo>)</mo><mo>⊙</mo><msup><mi>ReLU</mi><mo>′</mo></msup><mo>(</mo>${T_('z', l)}<mo>)</mo>`) +
+    M(`<msup><mi>ReLU</mi><mo>′</mo></msup><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mtext>1 if</mtext><mspace width="0.3em"/><mi>z</mi><mo>&gt;</mo><mn>0</mn><mtext>, else 0</mtext>`) +
+    upd(l)]),
+  ['Output', '4 patterns. Softmax turns scores into odds; brightest wins.',
+    M(`${T_('a', 3)}<mo>=</mo><mi>softmax</mi><mo>(</mo>${T_('W', 3)}${T_('a', 2)}<mo>+</mo>${T_('b', 3)}<mo>)</mo>`) +
+    M(`<mi>ℒ</mi><mo>=</mo><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>y</mi><mi>k</mi></msub><mi>log</mi><msubsup><mi>a</mi><mi>k</mi><mrow><mo>(</mo><mn>3</mn><mo>)</mo></mrow></msubsup>`) +
+    M(`${T_('δ', 3)}<mo>=</mo><mfrac><mrow><mo>∂</mo><mi>ℒ</mi></mrow><mrow><mo>∂</mo>${T_('z', 3)}</mrow></mfrac><mo>=</mo>${T_('a', 3)}<mo>−</mo><mi>y</mi>`) +
+    upd(3)],
+];
+const panel = $('#panel'), mathEl = $('#math'), mathBtn = $('#mathbtn');
+let focus = -1, home = null, fly = null, offX = 0, opener = null;
+function flyTo(p1, t1) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1, t1, s: performance.now(), d: RM ? 1 : 1300 }; }
+function focusLayer(l, from) {
+  if (focus < 0) { home = { p: camera.position.clone(), t: controls.target.clone() }; opener = from || null; }
+  focus = l; spreadT.fill(1); spreadT[l] = 1.7;
+  const c = centers[l], ph = phone();
+  flyTo(c.clone().add(ph ? new THREE.Vector3(-6.3, 3, 13) : new THREE.Vector3(-6.3, 2.5, 5.5)), c.clone().add(new THREE.Vector3(0, ph ? -3 : 0, 0)));
+  const [t, p, m] = INFO[l];
+  $('#ptitle').textContent = t; $('#ptext').textContent = p; mathEl.innerHTML = m;
+  panel.classList.add('open'); panel.inert = false; $('#close').focus({ preventScroll: true });
+}
+function unfocus() {
+  if (focus < 0) return;
+  focus = -1; spreadT.fill(1); flyTo(home.p, home.t);
+  panel.classList.remove('open'); panel.inert = true; opener?.focus({ preventScroll: true });
+}
+mathBtn.onclick = () => {
+  const open = mathEl.hidden; mathEl.hidden = !open;
+  mathBtn.setAttribute('aria-expanded', String(open)); mathBtn.textContent = open ? 'Hide math' : 'Show math';
+};
+$('#close').onclick = unfocus;
+addEventListener('keydown', e => { if (e.key === 'Escape') unfocus(); });
+document.querySelectorAll('#layers button').forEach(b => b.onclick = () => focusLayer(+b.dataset.l, b));
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const pick = e => { ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(hits)[0]; };
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const h = pick(e); h ? focusLayer(h.object.userData.l) : unfocus();
+});
+renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') renderer.domElement.style.cursor = pick(e) ? 'pointer' : ''; });
+
+const bc = $('#bars'), bx = bc.getContext('2d');
+function drawBars(l) {
+  const n = SIZES[l], w = bc.width, h = bc.height, bw = w / n;
+  bx.clearRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) {
+    bx.fillStyle = '#8fdcff'; bx.fillRect(i * bw + 3, h / 2 - S[l].a[i] * (h / 2 - 4), bw / 2 - 4, S[l].a[i] * (h / 2 - 4));
+    bx.fillStyle = '#ff8a2a'; bx.fillRect(i * bw + bw / 2, h / 2, bw / 2 - 4, S[l].g[i] * (h / 2 - 4));
+  }
+}
+
+// ---------- loop ----------
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock(), col = new THREE.Color();
+const POS = [0.25, 0.55, 1], NEG = [1, 0.33, 0.08];
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), now = performance.now(), t = now / 1000, k = RM ? 1 : Math.min(1, dt * 5);
+  for (let l = 0; l < L; l++) {
+    spread[l] += (spreadT[l] - spread[l]) * (RM ? 1 : Math.min(1, dt * 4));
+    hits[l].scale.set(1, spread[l], spread[l]);
+    const s = S[l];
+    for (let i = 0; i < SIZES[l]; i++) {
+      s.a[i] += (s.aT[i] - s.a[i]) * k; s.g[i] += (s.gT[i] - s.g[i]) * k; s.f[i] *= Math.exp(-dt * 2.5);
+      const a = s.a[i], g = s.g[i], f = s.f[i], br = RM ? 0 : 0.02 * Math.sin(t * 1.7 + i * 0.9 + l * 2), m = neurons[l][i];
+      m.position.copy(base[l][i]).multiplyScalar(spread[l]).add(centers[l]);
+      const e = a ** 1.5; // dark stays dark; only strong activations glow
+      m.material.color.setRGB(0.03 + br + 1.5 * e + 1.5 * g + 0.4 * f, 0.06 + br + 1.15 * e + 0.45 * g + 0.4 * f, 0.16 + 2 * br + 0.65 * e + 0.05 * g + 0.4 * f);
+      m.scale.setScalar(0.55 + 0.75 * a + 0.3 * g + 0.3 * f);
+      if (l === 0) { tiles[i].position.copy(m.position).x -= 0.45; tiles[i].scale.setScalar(spread[0]); tiles[i].material.color.setRGB(0.12 * a, 0.3 * a, 0.55 * a); }
+    }
+  }
+  labels.forEach((sp, j) => {
+    sp.position.copy(neurons[L - 1][j].position).x += 1.25;
+    const v = j === winner ? 1.5 + (RM ? 0 : 0.25 * Math.sin(t * 6)) : 0.3;
+    sp.material.color.setRGB(j === target ? 0.4 * v : v, v, j === target ? 0.5 * v : v);
+  });
+  for (let l = 1; l < L; l++) {
+    const E = edges[l], n = SIZES[l], m = SIZES[l - 1], op = focus < 0 || l === focus || l === focus + 1 ? 1 : 0.05;
+    E.mat.opacity += (op - E.mat.opacity) * (RM ? 1 : Math.min(1, dt * 4));
+    let wmax = 1e-6; for (const row of W[l]) for (const w of row) wmax = Math.max(wmax, Math.abs(w));
+    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {
+      const q = j * m + i, a = neurons[l - 1][i].position, b = neurons[l][j].position, w = W[l][j][i], fl = E.fl[q];
+      E.pos.set([a.x, a.y, a.z, b.x, b.y, b.z], q * 6);
+      const v = (0.012 + 0.13 * Math.abs(w) / wmax) * (1 + 6 * fl * (RM ? 1 : 0.55 + 0.45 * Math.sin(t * 45 + q))), C = w > 0 ? POS : NEG;
+      for (const o of [0, 3]) { E.col[q * 6 + o] = C[0] * v; E.col[q * 6 + o + 1] = C[1] * v; E.col[q * 6 + o + 2] = C[2] * v; }
+      E.fl[q] = fl * Math.exp(-dt * 2);
+    }
+    E.geo.attributes.position.needsUpdate = E.geo.attributes.color.needsUpdate = true;
+  }
+  if (!busy && !RM && Math.random() < dt * 25) { // idle: faint signals drifting forward
+    const l = 1 + (Math.random() * 3 | 0), i = Math.random() * SIZES[l - 1] | 0, j = Math.random() * SIZES[l] | 0, C = W[l][j][i] > 0 ? POS : NEG;
+    spawn(l, i, j, now, 1600, false, C[0] * 0.5, C[1] * 0.5, C[2] * 0.5);
+  }
+  for (let q = 0; q < PN; q++) {
+    const p = parts[q], u = p.on ? (now - p.t0) / p.dur : -1;
+    if (u > 1) p.on = false;
+    if (!p.on || u < 0) { pCol[q * 3] = pCol[q * 3 + 1] = pCol[q * 3 + 2] = 0; continue; }
+    const A = neurons[p.l - 1][p.i].position, Bp = neurons[p.l][p.j].position, e = u * u * (3 - 2 * u), fade = Math.sqrt(Math.sin(Math.PI * u));
+    const [s0, s1] = p.back ? [Bp, A] : [A, Bp];
+    pPos[q * 3] = s0.x + (s1.x - s0.x) * e; pPos[q * 3 + 1] = s0.y + (s1.y - s0.y) * e; pPos[q * 3 + 2] = s0.z + (s1.z - s0.z) * e;
+    const o = fade * edges[p.l].mat.opacity;
+    pCol[q * 3] = p.r * o; pCol[q * 3 + 1] = p.g * o; pCol[q * 3 + 2] = p.b * o;
+  }
+  pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+
+  if (fly) {
+    const u = Math.min(1, (now - fly.s) / fly.d), e = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (u >= 1) fly = null;
+  }
+  controls.enabled = !fly; controls.autoRotate = !RM && focus < 0 && !fly;
+  controls.update();
+  const ox = focus >= 0 && !phone() ? 150 : 0;
+  offX += (ox - offX) * (RM ? 1 : Math.min(1, dt * 4));
+  camera.setViewOffset(innerWidth, innerHeight, offX, 0, innerWidth, innerHeight);
+  if (focus >= 0) drawBars(focus);
+  composer.render();
+});
+
+// first sample so the net is alive from the start
+cur = { s: sample() }; showInstant(forward(cur.s.x));
+</script>
+</body>
+</html>
